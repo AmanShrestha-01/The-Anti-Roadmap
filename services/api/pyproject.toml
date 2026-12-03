@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anti-roadmap-api"
+version = "0.1.0"
+description = "API service for The Anti-Roadmap (Milestone 1: health check only)."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+# Runtime dependencies are pinned exactly so local, CI and future deploys match.
+dependencies = [
+  "fastapi==0.165.0",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.3",
+  "uvicorn==0.55.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "httpx2==2.17.0",
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "ruff==0.17.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# pytest relies on bare asserts.
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+# Type-check the tests too, so fixtures and assertions can't drift from the typed API.
+files = ["src/anti_roadmap_api", "tests"]

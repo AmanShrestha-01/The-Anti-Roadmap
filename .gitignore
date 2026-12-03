@@ -1,0 +1,47 @@
+# --- Secrets and local environment -------------------------------------------
+# Real environment files must never be committed. Only the template is tracked.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Founder data: never commit real or confidential founder documents.
+# Put local test uploads here; use synthetic fixtures in tests instead.
+local-data/
+uploads/
+
+# --- Node / Next.js ------------------------------------------------------------
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.vercel/
+
+# --- Python --------------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+
+# --- Editors and OS ------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# --- Claude Code local settings -----------------------------------------------
+.claude/settings.local.json

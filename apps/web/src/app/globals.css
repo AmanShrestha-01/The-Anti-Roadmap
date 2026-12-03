@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. A single light "paper" theme: warm neutrals for structure and
+ * three semantic colours reserved for the DO / DEFER / DROP verdicts.
+ */
+@theme {
+  --color-paper: #f7f4ee;
+  --color-paper-2: #efe9dd;
+  --color-ink: #17150f;
+  --color-ink-soft: #3d3a33;
+  --color-muted: #66615a;
+  --color-line: #ddd5c4;
+
+  --color-do: #1d6b45;
+  --color-do-soft: #e2efe6;
+  --color-defer: #855600;
+  --color-defer-soft: #f5e8cc;
+  --color-drop: #a8241b;
+  --color-drop-soft: #f6dfdb;
+  --color-drop-bright: #e0442f;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-instrument-serif);
+}
+
+:root {
+  color-scheme: light;
+}
+
+::selection {
+  background: var(--color-defer-soft);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
