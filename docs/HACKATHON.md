@@ -41,8 +41,7 @@ Planned demo flow (end of the roadmap, not available today):
 
 - The landing page, explaining the product, both workflows, and the output format, with
   honest built/planned labels.
-- The API health endpoint and passing local checks (`make check`). CI is configured but
-  has not run yet, so it cannot be shown as green.
+- The API health endpoint and a passing GitHub Actions CI run (initial commit `ecbe51b`).
 - The documentation set and engineering standards.
 
 ## Judging-relevant evidence

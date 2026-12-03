@@ -8,9 +8,9 @@ uncertainty and opportunity cost. The founder approves every final decision.
 Built for the HETIC AI Agents for Founders Challenge 2026.
 
 > **Status: Milestone 1 (foundation).** What exists today is a landing page, an API
-> service with a `/health` endpoint, tests and a CI workflow (configured, but not yet run on
-> GitHub). **No AI, database, uploads,
-> authentication or prioritisation logic exists yet.** See
+> service with a `/health` endpoint, tests and a GitHub Actions CI workflow (passing for the
+> initial commit). **No AI, database, uploads, authentication or prioritisation logic
+> exists yet.** See
 > [docs/ROADMAP.md](docs/ROADMAP.md) for what is built and what is planned.
 
 ## Repository layout
@@ -80,7 +80,8 @@ Interactive API docs are at http://localhost:8000/docs unless `API_ENV=productio
 ## Tests and checks
 
 `make check` runs the same checks as the CI workflow (CI additionally smoke-tests a running
-Uvicorn server). The workflow has not run on GitHub yet. Individually:
+Uvicorn server). Known open engineering risks are listed in
+[docs/ROADMAP.md](docs/ROADMAP.md#known-open-risks). Individually:
 
 | Check                 | Command                                                       |
 | --------------------- | ------------------------------------------------------------- |

@@ -28,9 +28,11 @@ the suite.
 `.github/workflows/ci.yml` is configured to run all of the above on every push to `main`
 and every pull request, plus a smoke test that starts Uvicorn and polls `/health`.
 
-**Status: not yet run.** The repository has no commits on GitHub, so the workflow has never
-executed. Only the local equivalent (`make check` plus a manual Uvicorn smoke test) has
-been verified.
+**Status:** the first run, for the initial commit `ecbe51b` ([run 47010440570](https://github.com/AmanShrestha-01/The-Anti-Roadmap/actions/runs/47010440570),
+2026-12-03 UTC), passed both jobs. Web: `npm ci` (0 vulnerabilities), lint, type-check,
+build. API: Ruff lint and format, mypy over 12 files, 8 pytest tests, and the Uvicorn
+`/health` smoke test. Every later commit gets its own run; check the Actions tab rather
+than assuming a commit passed.
 
 ## Running tests
 

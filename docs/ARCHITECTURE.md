@@ -53,7 +53,7 @@ agents (see [DECISIONS.md](DECISIONS.md), ADR-001).
 ### Tooling
 
 - CI (`.github/workflows/ci.yml`): web lint, type-check, build; API Ruff, mypy strict,
-  pytest, and a live `/health` smoke test. Configured but not yet run on GitHub.
+  pytest, and a live `/health` smoke test. Passed on GitHub for the initial commit.
 - Root `Makefile` wraps all commands.
 
 ## Target design [Planned]
@@ -100,6 +100,9 @@ Planned request path for a commitment review:
 - No rate limiting, request size limits or upload validation (no uploads exist yet).
 - No automated secret scanning or dependency auditing in CI yet; a manual review was done
   for Milestone 1.
+- No Python lockfile: only direct dependencies are pinned, so transitive versions resolve
+  at install time.
+- GitHub Actions are pinned to mutable `@v7` tags rather than commit SHAs.
 - No prompt-injection defences yet, because no LLM integration exists. Planned approach:
   treat documents as data within delimited context, validate all model output against
   schemas, never grant the model tools that act without approval.

@@ -59,9 +59,9 @@ into code.
 
 ### Continuous integration
 
-Once the repository is pushed, GitHub Actions will run the same checks on a clean machine
-for every push to `main` and every pull request, so "works on my machine" problems surface
-early. It has not run yet. The workflow has read-only permissions.
+GitHub Actions runs the same checks on a clean machine for every push to `main` and every
+pull request, so "works on my machine" problems surface early. The first run, for the
+initial commit, passed. The workflow has read-only permissions.
 
 ## Coming next (concepts to explain when introduced)
 

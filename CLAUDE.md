@@ -9,8 +9,8 @@ commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportu
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
 **Current milestone: 1 (foundation).** Only the landing page, `/health`, tests, docs and
-a CI workflow (not yet run on GitHub) exist. Check `docs/ROADMAP.md` before adding anything. Do not start a new milestone
-without the project owner's explicit approval.
+a GitHub Actions CI workflow exist. Check `docs/ROADMAP.md` before adding anything. Do
+not start a new milestone without the project owner's explicit approval.
 
 ## Repository map
 

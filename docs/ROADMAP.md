@@ -1,11 +1,11 @@
 # Roadmap
 
-Legend: ✅ built and verified locally · 🟡 written, not yet verified · ⏳ planned · ❓ open question
+Legend: ✅ built and verified · 🟡 written, not yet verified · ⏳ planned · ❓ open question
 
 Milestones after 1 are a proposal. Each needs the project owner's approval before work
 starts, and scope may change.
 
-## Milestone 1: Foundation ✅ (CI first run pending)
+## Milestone 1: Foundation ✅
 
 | Item                                                        | Status |
 | ----------------------------------------------------------- | ------ |
@@ -16,12 +16,32 @@ starts, and scope may change.
 | pytest suite (8 tests)                                      | ✅     |
 | mypy `--strict` covers source and tests                     | ✅     |
 | Ruff, mypy `--strict`, ESLint, `tsc` type-check             | ✅     |
-| GitHub Actions CI workflow for web and API (not yet run: nothing pushed) | 🟡 |
+| GitHub Actions CI for web and API (passed for initial commit `ecbe51b`) | ✅ |
 | `.gitignore`, `.env.example`, setup instructions, `CLAUDE.md` | ✅   |
 | Product, architecture, decisions, testing, hackathon and learning docs | ✅ |
 
 Not included, by design: LLM integration, LangGraph, database, uploads, authentication,
 prioritisation logic, web ↔ API integration.
+
+### Known open risks
+
+Accepted for Milestone 1 and carried forward. None blocks the foundation; each should be
+resolved or consciously re-accepted before it starts to matter.
+
+- **No Python lockfile.** `pyproject.toml` pins direct dependencies only; transitive
+  versions (Starlette, pydantic-core, AnyIO, ...) resolve at install time, so CI and local
+  environments can drift.
+- **No automated secret scanning or Python dependency audit.** gitleaks/trufflehog and
+  pip-audit have never run. Coverage so far is a manual pattern-based scan and `npm audit`
+  (also reported by `npm ci` in CI: 0 vulnerabilities). Planned for Milestone 5.
+- **Actions pinned to mutable tags.** `actions/checkout`, `setup-node` and `setup-python`
+  use `@v7`, not commit SHAs.
+- **No automated web tests.** The responsive layout (375 / 768 / 1440 px) was checked
+  manually in headless Chrome only. Playwright is planned for Milestone 2.
+- **Python 3.13 untested.** README lists 3.12 and 3.13 as supported; local and CI runs
+  use 3.12 only.
+- **`@types/node` ^20 on a Node 26 runtime.** Accepted in ADR-012; revisit when server
+  code uses Node APIs.
 
 ## Milestone 2: Deterministic core and strategic context ⏳ (proposed)
 

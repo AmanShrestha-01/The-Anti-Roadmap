@@ -150,7 +150,7 @@ export const buildStatus: readonly { label: string; detail: string; status: Buil
   },
   {
     label: "Automated checks",
-    detail: "Lint, type-check, tests and build pass locally. A GitHub Actions workflow is configured but has not run yet.",
+    detail: "Lint, type-check, tests and build run in GitHub Actions on pushes to main and on pull requests.",
     status: "built",
   },
   {
