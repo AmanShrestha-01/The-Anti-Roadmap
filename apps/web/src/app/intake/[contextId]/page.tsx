@@ -1,0 +1,94 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { ContextSummary, formatUtc } from "@/components/intake/context-summary";
+import { DraftWorkspace } from "@/components/intake/draft-workspace";
+import { getStrategicContext } from "@/lib/strategic-context/api-client";
+import { isContextId, type StrategicContext } from "@/lib/strategic-context/types";
+
+export const metadata: Metadata = {
+  title: "Review your strategic context · The Anti-Roadmap",
+  // Draft URLs act as the only key to a draft until accounts exist; keep them out of indexes.
+  robots: { index: false, follow: false },
+};
+
+export default async function ContextPage({ params }: PageProps<"/intake/[contextId]">) {
+  const { contextId } = await params;
+  if (!isContextId(contextId)) notFound();
+
+  const result = await getStrategicContext(contextId);
+  if (!result.ok) {
+    if (result.kind === "not_found") notFound();
+    return <Unavailable message={result.message} />;
+  }
+
+  const context = result.data;
+  return context.status === "confirmed" ? (
+    <Confirmed context={context} />
+  ) : (
+    <>
+      <Heading
+        step="Step 2 of 2 · Review and confirm"
+        title="Is this right?"
+        intro="Check the draft, fix anything that is off, then confirm. Only confirmed context will be used by later reviews."
+      />
+      <div className="mt-12">
+        {/* Keyed by version: a saved edit re-mounts the workspace with fresh state. */}
+        <DraftWorkspace key={context.version} context={context} />
+      </div>
+    </>
+  );
+}
+
+function Heading({ step, title, intro }: { step: string; title: string; intro: string }) {
+  return (
+    <div className="max-w-2xl">
+      <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">{step}</p>
+      <h1 className="mt-3 font-display text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
+      <p className="mt-4 text-lg leading-relaxed text-ink-soft">{intro}</p>
+    </div>
+  );
+}
+
+function Confirmed({ context }: { context: StrategicContext }) {
+  return (
+    <>
+      <Heading
+        step="Confirmed"
+        title="Strategic context confirmed."
+        intro="This is now the baseline for your reviews. It can no longer be edited."
+      />
+      <div className="mt-10 max-w-2xl rounded-2xl border border-line bg-white/70 p-6">
+        <p className="font-mono text-xs uppercase tracking-wider text-muted">
+          Confirmed {context.confirmed_at ? formatUtc(context.confirmed_at) : ""} · version{" "}
+          {context.version}
+        </p>
+        <div className="mt-4">
+          <ContextSummary details={context.details} />
+        </div>
+      </div>
+      <p className="mt-6 max-w-2xl text-sm text-muted">
+        The weekly review and new commitment review that will use this context are planned for a
+        later milestone. It is held in the API&apos;s memory only and is lost when the API restarts.
+      </p>
+      <Link
+        href="/intake"
+        className="mt-8 inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
+      >
+        Start another intake
+      </Link>
+    </>
+  );
+}
+
+function Unavailable({ message }: { message: string }) {
+  return (
+    <div className="max-w-2xl">
+      <Heading step="Founder intake" title="We couldn't load this draft." intro={message} />
+      <p className="mt-6 text-sm text-muted">
+        This error did not change your draft.
+      </p>
+    </div>
+  );
+}

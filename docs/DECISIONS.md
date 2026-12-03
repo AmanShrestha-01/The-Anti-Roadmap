@@ -118,3 +118,91 @@ Status values: Accepted, Superseded, Proposed.
   floor (`node >= 20.9.0`).
 - **Trade-offs:** If server code starts using Node 22+ APIs, raise `@types/node` to match
   `.nvmrc` at that point, in a separate dependency change.
+
+## ADR-013: The web app calls the API from its server, not the browser
+
+- **Status:** Accepted (M2.1). Replaces the roadmap's "CORS for the web origin".
+- **Decision:** Intake pages read with Server Components and write with Server Actions;
+  both call FastAPI through a `server-only` client. The browser talks only to Next.js.
+- **Trade-offs:** No CORS policy to get wrong, the API address stays private, and forms
+  keep working through Next.js's built-in action handling. Every request makes one extra
+  hop through the Next.js server, and Server Actions are public POST endpoints, so they
+  re-validate every argument.
+
+## ADR-014: In-memory storage behind a repository port
+
+- **Status:** Accepted (M2.1). To be replaced by PostgreSQL in Milestone 4.
+- **Decision:** `domain/repository.py` defines the storage interface;
+  `InMemoryStrategicContextRepository` implements it with a lock, compare-and-set saves
+  and a 1,000-entry cap that evicts the oldest entry.
+- **Trade-offs:** No database to run during the hackathon. Data is lost on restart and not
+  shared between Uvicorn workers; the UI says so. The port means the database swap won't
+  touch routes or rules.
+
+## ADR-015: Versioned drafts and explicit, version-bound confirmation
+
+- **Status:** Accepted (M2.1). First implementation of ADR-004 (mandatory approval).
+- **Decision:** Every draft has a version. Edits and confirmation must name the version
+  the founder was looking at; a mismatch returns 409 and changes nothing. Confirmation
+  needs `confirmed: true`, the JSON boolean, and, in the UI, a ticked checkbox that the Server
+  Action re-checks. The confirm button is disabled while the editor has unsaved changes,
+  so the founder can only confirm the version shown in the summary. Confirmed context is
+  final.
+- **Trade-offs:** One more field in each request, and a reload when two tabs collide. In
+  exchange, nobody confirms a version they did not see.
+- **Note:** Pydantic's `Literal[True]` accepts `1` and `1.0` (they equal `True`), and
+  Pydantic 2.14 cannot apply `strict=True` to a `Literal`. A `BeforeValidator` checks that
+  the value *is* `True`, so only the JSON boolean confirms.
+
+## ADR-016: One error envelope that never echoes input
+
+- **Status:** Accepted (M2.1)
+- **Decision:** All error responses use `{"error": {"code", "message", "fields"}}`.
+  Validation errors list field paths relative to the details and a short reason, with
+  friendlier wording for common cases; submitted values are never included. Keys are
+  input too: a path segment is shown only if it looks like a field name (letters, digits,
+  underscores, at most 64 characters), otherwise it reads `(unrecognised field)`;
+  duplicates are merged, at most 20 problems are listed and messages are capped at 200
+  characters.
+- **Trade-offs:** Replaces FastAPI's default 422 body, which echoes the input. Founder text
+  stays out of error logs, and the web app maps errors to fields with one parser. A
+  mistyped key with spaces in it is reported less precisely.
+
+## ADR-017: Goal deadlines are time-zone-free dates, checked against every time zone
+
+- **Status:** Accepted (M2.1 correction)
+- **Decision:** `goal_deadline` is a calendar date with no time zone, and the API does not
+  ask for the founder's. A deadline is "in the past" only if it is earlier than the
+  earliest date in use anywhere (UTC−12:00); the five-year horizon is counted from the
+  latest date in use (UTC+14:00). The server clock is the only time source; nothing the
+  browser sends affects the rule.
+- **Trade-offs:** A founder's own "today" is never refused, wherever they are, without
+  trusting a client-supplied time zone. The price is up to 26 hours of tolerance: a date
+  that has just ended for the founder is accepted until it has ended everywhere (just
+  after midnight in UTC+14, that includes the date two days earlier). The founder sees
+  the date in the draft before confirming.
+
+## ADR-018: Say what is known after a failed write; never retry automatically
+
+- **Status:** Accepted (M2.1 correction)
+- **Decision:** The web client distinguishes failures that prove nothing was written
+  (connection refused, host not found) from ones that leave the outcome unknown (timeout,
+  dropped connection, 5xx, unreadable answer). For the latter it says the outcome is
+  unknown and offers a read-only check of the draft's current version; it never retries a
+  create, save or confirmation on its own. Re-sending a save or confirmation is safe
+  because both are bound to a version: if the first attempt went through, the second gets
+  a 409 instead of being applied twice.
+- **Trade-offs:** No false "not saved" messages, and no idempotency keys yet. A create
+  that timed out cannot be checked (there is no id), so the founder is told that submitting
+  again at worst leaves an unused draft behind.
+
+## ADR-019: Web unit tests with Node's built-in test runner
+
+- **Status:** Accepted (M2.1 correction)
+- **Decision:** Pure web modules (for example `src/lib/strategic-context/outcomes.ts`) are
+  tested with `node --test`, which runs TypeScript directly on Node 26. `tsconfig.json`
+  sets `allowImportingTsExtensions` (valid with `noEmit`) so tests can import `./x.ts`.
+  `npm test` runs in `make check` and CI.
+- **Trade-offs:** No new dependency. Only modules without Next.js or React imports can be
+  tested this way; components and pages still rely on the browser checks until Playwright
+  arrives.

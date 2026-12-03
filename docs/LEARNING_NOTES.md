@@ -63,6 +63,28 @@ GitHub Actions runs the same checks on a clean machine for every push to `main` 
 pull request, so "works on my machine" problems surface early. The first run, for the
 initial commit, passed. The workflow has read-only permissions.
 
+## Milestone 2.1 concepts
+
+### Server Actions
+
+A Server Action is a function marked `"use server"` that a form can submit to. Next.js
+turns it into a POST endpoint on the web server. The founder intake uses them so the
+browser never needs to know where the API is. Because anyone can POST to them, each
+action re-checks its inputs, just like an API route would.
+
+### Optimistic concurrency (versions)
+
+Each draft carries a version number. To change or confirm it, you send the version you
+were looking at. If someone changed it in the meantime, the versions don't match and the
+API answers 409 instead of silently overwriting. This is how the product makes sure a
+founder confirms exactly what they reviewed.
+
+### Ports and adapters
+
+The domain code depends on a small interface (`StrategicContextRepository`), not on a
+particular database. Today an in-memory adapter implements it; a PostgreSQL adapter can
+replace it later without touching the rules or the routes.
+
 ## Coming next (concepts to explain when introduced)
 
 - Deterministic domain logic vs LLM reasoning.

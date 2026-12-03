@@ -14,7 +14,7 @@ help:
 	@echo "dev-api    Run the FastAPI dev server on http://localhost:8000"
 	@echo "lint       ESLint (web) + Ruff lint and format check (API)"
 	@echo "typecheck  tsc (web) + mypy --strict (API)"
-	@echo "test       pytest (API)"
+	@echo "test       Web unit tests (node --test) + pytest (API)"
 	@echo "build      Production build of the web app"
 	@echo "check      Everything CI runs: lint, typecheck, test, build"
 
@@ -42,6 +42,7 @@ typecheck:
 	cd $(API) && .venv/bin/mypy
 
 test:
+	cd $(WEB) && npm test
 	cd $(API) && .venv/bin/pytest
 
 build:

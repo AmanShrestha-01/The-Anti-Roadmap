@@ -1,8 +1,8 @@
 # Architecture
 
 > **Built vs planned.** Sections are marked **[Built]** (exists in this repository and is
-> tested) or **[Planned]** (design intent, not implemented). Milestone 1 builds only the
-> foundation.
+> tested) or **[Planned]** (design intent, not implemented). Built so far: the Milestone 1
+> foundation and M2.1 founder intake.
 
 ## Overview
 
@@ -12,16 +12,19 @@ hackathon-scale team gets clear boundaries without the operational cost of distr
 agents (see [DECISIONS.md](DECISIONS.md), ADR-001).
 
 ```
-┌──────────────────────────┐   HTTPS/JSON    ┌───────────────────────────────────────────┐
-│ apps/web  (Next.js)      │ ──────────────▶ │ services/api  (FastAPI)                   │
-│ presentation only        │   [Planned]     │                                           │
-│ [Built: landing page]    │                 │  api/            HTTP routers   [Built]   │
-└──────────────────────────┘                 │  schemas/        Pydantic I/O   [Built]   │
-                                             │  core/           config         [Built]   │
-                                             │  orchestration/  LangGraph      [Planned] │
-                                             │  domain/         rules + maths  [Planned] │
-                                             │  infrastructure/ DB, LLM, files [Planned] │
-                                             └───────────────────────────────────────────┘
+browser
+   │  pages and form posts (Server Actions)
+   ▼
+apps/web (Next.js), presentation only                     [Built: landing, founder intake]
+   │  HTTP/JSON from the Next.js server only, no CORS      [Built]
+   ▼
+services/api (FastAPI)
+   api/             HTTP routers, error envelope           [Built]
+   schemas/         Pydantic request/response contracts    [Built]
+   core/            configuration                          [Built]
+   domain/          rules and maths                        [Built: strategic context]
+   orchestration/   LangGraph workflows                    [Planned]
+   infrastructure/  storage, model client, files           [Built: in-memory store]
 ```
 
 ## Current state [Built]
@@ -37,7 +40,28 @@ agents (see [DECISIONS.md](DECISIONS.md), ADR-001).
   Verdict colours (DO green, DEFER amber, DROP red) are reserved for verdicts only.
 - Baseline security headers set in `next.config.ts`: `X-Content-Type-Options`,
   `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` removed.
-- The web app does **not** call the API yet.
+- **Founder intake (M2.1):** `/intake` (static form) and `/intake/[contextId]` (rendered
+  per request). Forms submit to Server Actions in `src/app/intake/actions.ts`, which
+  re-validate ids and versions and call the API through `src/lib/strategic-context/api-client.ts`
+  (marked `server-only`). The browser never calls the API, so no CORS policy is needed
+  and the API address (`API_BASE_URL`) stays private (ADR-013).
+- The API client sets a 5-second timeout, never retries, checks the shape of every
+  response at runtime, and turns failures into typed results (`validation`,
+  `not_found`, `conflict`, `unavailable`, `unexpected`) that the UI shows as messages,
+  keeping what the founder typed. Messages say only what is known (ADR-018): a refused
+  connection means nothing was written; after a timeout, dropped connection, 5xx or
+  unreadable answer to a create, save or confirm the outcome is unknown, so the UI says so
+  and offers "Check the saved draft", a read-only Server Action that reports the current
+  version without re-rendering the form. Load failures are worded as load failures.
+- Logs record method, path (draft ids shortened to their first 8 characters) and failure
+  type, never form input. In development, `next.config.ts` excludes draft URLs from
+  Next.js's request log. It also turns off Server Function logging, as a precaution:
+  the Next.js docs say that log can show a call's arguments, and we have not checked
+  what it prints for these actions.
+- After a submission comes back with field errors, focus moves to the first invalid field;
+  typed values and the `role="alert"` message are kept.
+- The web app holds no business rules: it maps form text to the request body (lines →
+  list, digits → number) and shows the API's field errors next to the fields.
 
 ### services/api
 
@@ -49,10 +73,29 @@ agents (see [DECISIONS.md](DECISIONS.md), ADR-001).
 - `api/health.py`: `GET /health` returns `{"status","service","version"}` with a Pydantic
   response model. It checks no dependencies (none exist yet).
 - OpenAPI docs (`/docs`, `/openapi.json`) are disabled when `API_ENV=production`.
+- **Strategic context (M2.1):**
+  - `domain/strategic_context.py`: input limits (the schemas import them), the deadline
+    rule (not in the past in any time zone, at most five years ahead of the latest local
+    date; ADR-017), case-insensitive de-duplication of
+    list items, and the lifecycle `new_draft` → `revise_draft`* → `confirm`. Every change
+    names the version it applies to; confirmed context is final. Pure functions with an
+    injected clock.
+  - `domain/repository.py`: the storage port. `infrastructure/memory_repository.py`
+    implements it in process memory with a lock, compare-and-set `replace`, and a
+    1,000-entry cap (ADR-014).
+  - `api/strategic_context.py`: thin routes; `api/errors.py`: one error envelope
+    `{"error": {"code", "message", "fields": [{"field", "message"}]}}` for 404, 409, 422
+    and other HTTP errors, which never echoes submitted values. Unknown keys are named
+    only when they look like a field name, and at most 20 problems are listed (ADR-016).
+  - Confirmation requires `{"version": n, "confirmed": true}`, where `true` is the JSON
+    boolean (`1`, `1.0` and `"true"` are refused), and fails with 409 if the draft
+    changed since the founder loaded it (ADR-015).
+  - `core/log_redaction.py`: a filter on Uvicorn's access logger that shortens every UUID
+    in a logged path to its first 8 characters, since a draft id is its only access key.
 
 ### Tooling
 
-- CI (`.github/workflows/ci.yml`): web lint, type-check, build; API Ruff, mypy strict,
+- CI (`.github/workflows/ci.yml`): web lint, type-check, unit tests, build; API Ruff, mypy strict,
   pytest, and a live `/health` smoke test. Passed on GitHub for the initial commit.
 - Root `Makefile` wraps all commands.
 
@@ -88,16 +131,25 @@ Planned request path for a commitment review:
 - Strict settings validation; production disables API docs.
 - Health response exposes no configuration.
 - Baseline HTTP security headers on the web app.
+- Strict request schemas: unknown fields rejected, strict integers, length limits, and
+  error bodies that never echo input. Founder text is rendered as React text, never HTML.
+- Draft ids, the only key to a draft, are shortened in API access logs and web error logs.
+- Server Actions re-validate every id and version they receive and rely on Next.js's
+  built-in Origin check against cross-site form posts. Draft pages are `noindex`.
 - CI runs with read-only repository permissions.
 
 ### Known limitations
 
-- No authentication or authorisation (no user data exists yet).
+- No authentication or authorisation. A strategic context's random UUID is the only key
+  to it; anyone with the link or network access to the API can read, edit or confirm it.
+  Acceptable for a local demo with synthetic data only.
 - No Content-Security-Policy on the web app yet; to be added before user content or
   third-party scripts are rendered.
 - No CORS configuration on the API, so browsers on other origins cannot call it. This is
-  intentional until the web app integrates with it.
-- No rate limiting, request size limits or upload validation (no uploads exist yet).
+  intentional: the web app calls the API from its server (ADR-013).
+- No rate limiting or API request-size limit (field limits bound accepted values, not raw
+  body size; Next.js caps Server Action bodies at 1 MB). No uploads exist yet.
+- Strategic contexts live in process memory: lost on restart, not shared between workers.
 - No automated secret scanning or dependency auditing in CI yet; a manual review was done
   for Milestone 1.
 - No Python lockfile: only direct dependencies are pinned, so transitive versions resolve

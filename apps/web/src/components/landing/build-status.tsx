@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { buildStatus } from "@/content/landing";
 import { SectionHeading } from "./section-heading";
 import { StatusPill } from "./status-pill";
@@ -10,7 +12,7 @@ export function BuildStatusSection() {
           id="status-title"
           eyebrow="Build status"
           title="What exists today, and what doesn't."
-          intro="This is Milestone 1: the foundation. No AI features are live yet, and nothing on this page analyses your data."
+          intro="Milestone 2 is under way. You can now record and confirm your strategic context. No AI features are live yet, and nothing analyses your data."
         />
         <ul className="mt-12 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white/60">
           {buildStatus.map((item) => (
@@ -26,6 +28,12 @@ export function BuildStatusSection() {
             </li>
           ))}
         </ul>
+        <Link
+          href="/intake"
+          className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft"
+        >
+          Try the founder intake
+        </Link>
       </div>
     </section>
   );

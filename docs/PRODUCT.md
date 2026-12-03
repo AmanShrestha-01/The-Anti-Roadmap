@@ -1,7 +1,6 @@
 # Product
 
-> **Built vs planned.** As of Milestone 1, only the landing page that *describes* this
-> product exists. Every workflow and capability below is **planned** unless marked
+> **Built vs planned.** Every workflow and capability below is **planned** unless marked
 > **[Built]**. Track progress in [ROADMAP.md](ROADMAP.md).
 
 ## Problem
@@ -26,11 +25,12 @@ leaves the final decision to the founder.
 
 ### 0. Strategic context setup (first use)
 
-1. The founder describes the company, goals, direction and constraints (manual entry,
-   optionally with PDF / Markdown / plain-text uploads).
-2. The AI asks clarifying questions where information is missing or ambiguous.
-3. The founder confirms the resulting **strategic context** (current goal, weekly capacity,
-   constraints). Only confirmed context is used for later reviews.
+1. The founder describes the company, goals, direction and constraints (manual entry
+   **[Built]**, optionally with PDF / Markdown / plain-text uploads, planned).
+2. The AI asks clarifying questions where information is missing or ambiguous (planned).
+3. The founder reviews and edits the structured draft, then explicitly confirms the
+   **strategic context** (current goal, weekly capacity, constraints) **[Built]**. Only
+   confirmed context will be used for later reviews.
 
 ### 1. Weekly strategic review
 
@@ -93,3 +93,8 @@ without founder approval.
 - **[Built]** Landing page introducing the product and both workflows, clearly labelled as
   an early preview. It contains one static, labelled example of the recommendation format
   using the demo inputs. It performs no analysis.
+- **[Built, M2.1]** Founder intake at `/intake`: company, product, stage, team size,
+  current goal and optional target date, up to three other goals, weekly capacity in whole
+  hours, and up to five constraints. The API validates and structures the input into a
+  draft; the founder edits it and confirms it with an explicit checkbox. No AI is involved,
+  and drafts are held in memory only.

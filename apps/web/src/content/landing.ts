@@ -154,8 +154,14 @@ export const buildStatus: readonly { label: string; detail: string; status: Buil
     status: "built",
   },
   {
-    label: "Strategic context setup",
-    detail: "Describe your company, goals and constraints; the AI clarifies and you confirm.",
+    label: "Founder intake and confirmation",
+    detail:
+      "Enter your company, goals and weekly capacity, review and edit the structured draft, then confirm it explicitly. Manual entry only; drafts are held in memory, not a database.",
+    status: "built",
+  },
+  {
+    label: "AI clarifying questions",
+    detail: "Before you confirm, the AI asks about anything missing or ambiguous in your context.",
     status: "planned",
   },
   {

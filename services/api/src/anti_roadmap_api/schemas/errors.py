@@ -1,0 +1,35 @@
+"""The error envelope every non-2xx JSON response uses."""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
+
+ErrorCode = Literal[
+    "validation_error",
+    "not_found",
+    "version_conflict",
+    "already_confirmed",
+    "http_error",
+]
+
+
+class FieldError(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    field: str
+    message: str
+
+
+class ErrorBody(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    code: ErrorCode
+    message: str
+    # Never contains the submitted values, only which field failed and why.
+    fields: list[FieldError] = []
+
+
+class ErrorResponse(BaseModel):
+    model_config = ConfigDict(frozen=True)
+
+    error: ErrorBody
