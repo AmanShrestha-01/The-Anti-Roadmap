@@ -98,3 +98,9 @@ without founder approval.
   hours, and up to five constraints. The API validates and structures the input into a
   draft; the founder edits it and confirms it with an explicit checkbox. No AI is involved,
   and drafts are held in memory only.
+- **[Built, M2.2]** Capacity check at `/intake/[id]/capacity`, after confirmation: the
+  founder lists this week's existing commitments and one proposed commitment with
+  estimated hours. The API reports allocated and remaining hours, the total with the
+  proposal, any surplus or shortfall, and the minimum existing work that would have to
+  give way. Missing estimates are reported, never assumed to be zero. It makes no
+  DO / DEFER / DROP recommendation, changes no commitment and stores nothing.

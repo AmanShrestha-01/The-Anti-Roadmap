@@ -7,10 +7,12 @@ uncertainty and opportunity cost. The founder approves every final decision.
 
 Built for the HETIC AI Agents for Founders Challenge 2026.
 
-> **Status: Milestone 2 in progress (M2.1 built).** What exists today is a landing page,
-> a founder intake flow (enter company, goal and weekly capacity → review and edit the
-> structured draft → confirm it explicitly), the API behind it, tests and CI.
-> **No AI, database, uploads, authentication or prioritisation logic exists yet.** Drafts
+> **Status: Milestone 2 in progress (M2.1 and M2.2 built).** What exists today is a
+> landing page, a founder intake flow (enter company, goal and weekly capacity → review
+> and edit the structured draft → confirm it explicitly), a deterministic capacity check
+> of a new commitment against the confirmed weekly hours, the API behind them, tests and
+> CI. **No AI, database, uploads, authentication or DO / DEFER / DROP recommendations
+> exist yet.** Drafts
 > live in the API's memory. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is built and
 > what is planned.
 
@@ -79,7 +81,8 @@ The web app reads one variable, `API_BASE_URL` (default `http://127.0.0.1:8000`)
 server only. Next.js does not read the root `.env`: set it in the shell or in
 `apps/web/.env.local`.
 
-To try the founder intake, run both servers and open http://localhost:3000/intake.
+To try the founder intake, run both servers and open http://localhost:3000/intake. After
+confirming, the context page links to the capacity check.
 
 Check the API is up:
 

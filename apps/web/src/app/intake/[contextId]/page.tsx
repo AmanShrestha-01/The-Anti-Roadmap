@@ -69,15 +69,25 @@ function Confirmed({ context }: { context: StrategicContext }) {
         </div>
       </div>
       <p className="mt-6 max-w-2xl text-sm text-muted">
-        The weekly review and new commitment review that will use this context are planned for a
-        later milestone. It is held in the API&apos;s memory only and is lost when the API restarts.
+        You can now check whether a new commitment fits your weekly capacity. That check only
+        calculates hours; recommendations and the full weekly review are planned for a later
+        milestone. This context is held in the API&apos;s memory only and is lost when the API
+        restarts.
       </p>
-      <Link
-        href="/intake"
-        className="mt-8 inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
-      >
-        Start another intake
-      </Link>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link
+          href={`/intake/${context.id}/capacity`}
+          className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft"
+        >
+          Check a commitment against capacity
+        </Link>
+        <Link
+          href="/intake"
+          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
+        >
+          Start another intake
+        </Link>
+      </div>
     </>
   );
 }
@@ -85,9 +95,9 @@ function Confirmed({ context }: { context: StrategicContext }) {
 function Unavailable({ message }: { message: string }) {
   return (
     <div className="max-w-2xl">
-      <Heading step="Founder intake" title="We couldn't load this draft." intro={message} />
+      <Heading step="Founder intake" title="We couldn't load this strategic context." intro={message} />
       <p className="mt-6 text-sm text-muted">
-        This error did not change your draft.
+        This error did not change your strategic context.
       </p>
     </div>
   );

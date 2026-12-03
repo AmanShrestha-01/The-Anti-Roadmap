@@ -8,6 +8,7 @@ import {
   type Failure,
   type Operation,
 } from "./outcomes";
+import { isCapacityAssessment, type AssessmentRequest, type CapacityAssessment } from "../capacity/types";
 import {
   FIELD_NAMES,
   STAGES,
@@ -34,12 +35,17 @@ export type ApiFailure = {
   /** API error code when the API sent one, e.g. "already_confirmed". */
   code: string | null;
   message: string;
+  /** Strategic-context field errors, keyed by form field. */
   fieldErrors: FieldErrors;
+  /** Every field error as the API sent it (paths such as "existing.2.estimated_hours"). */
+  fields: ApiFieldError[];
   /** True when a write may or may not have been applied (timeout, 5xx, ...). */
   outcomeUnknown: boolean;
 };
 
-export type ApiResult = { ok: true; data: StrategicContext } | ApiFailure;
+export type ApiFieldError = { field: string; message: string };
+
+export type ApiResult<T = StrategicContext> = { ok: true; data: T } | ApiFailure;
 
 function apiBaseUrl(): string {
   return (process.env.API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
@@ -48,7 +54,7 @@ function apiBaseUrl(): string {
 function failure(
   kind: ApiFailureKind,
   message: string,
-  extra: Partial<Pick<ApiFailure, "code" | "fieldErrors" | "outcomeUnknown">> = {},
+  extra: Partial<Pick<ApiFailure, "code" | "fieldErrors" | "fields" | "outcomeUnknown">> = {},
 ): ApiFailure {
   return {
     ok: false,
@@ -56,6 +62,7 @@ function failure(
     message,
     code: extra.code ?? null,
     fieldErrors: extra.fieldErrors ?? {},
+    fields: extra.fields ?? [],
     outcomeUnknown: extra.outcomeUnknown ?? false,
   };
 }
@@ -100,13 +107,20 @@ function isStrategicContext(value: unknown): value is StrategicContext {
   );
 }
 
-type ErrorEnvelope = { code: string | null; message: string | null; fieldErrors: FieldErrors };
+type ErrorEnvelope = {
+  code: string | null;
+  message: string | null;
+  fieldErrors: FieldErrors;
+  fields: ApiFieldError[];
+};
 
 function parseErrorEnvelope(body: unknown): ErrorEnvelope {
   const error = isRecord(body) && isRecord(body.error) ? body.error : {};
   const fieldErrors: FieldErrors = {};
+  const fields: ApiFieldError[] = [];
   for (const item of Array.isArray(error.fields) ? error.fields : []) {
     if (!isRecord(item) || !isString(item.field) || !isString(item.message)) continue;
+    fields.push({ field: item.field, message: item.message });
     // "constraints.2" → "constraints": list items map back to their textarea.
     const name = item.field.split(".")[0];
     if ((FIELD_NAMES as readonly string[]).includes(name)) {
@@ -117,14 +131,16 @@ function parseErrorEnvelope(body: unknown): ErrorEnvelope {
     code: isString(error.code) ? error.code : null,
     message: isString(error.message) ? error.message : null,
     fieldErrors,
+    fields,
   };
 }
 
-async function request(
+async function request<T>(
   operation: Operation,
   path: string,
   init: { method: string; body?: unknown },
-): Promise<ApiResult> {
+  isExpected: (value: unknown) => value is T,
+): Promise<ApiResult<T>> {
   // Never log request bodies, and never a full draft id (it is the only key to a draft).
   const where = `[api] ${init.method} ${redactIds(path)}`;
   let response: Response;
@@ -152,7 +168,7 @@ async function request(
   }
 
   if (response.ok) {
-    if (isStrategicContext(body)) return { ok: true, data: body };
+    if (isExpected(body)) return { ok: true, data: body };
     console.error(`${where}: unexpected response shape`);
     return transportFailure(operation, "unreadable");
   }
@@ -163,13 +179,14 @@ async function request(
       return failure("validation", envelope.message ?? "Some fields need attention.", {
         code: envelope.code,
         fieldErrors: envelope.fieldErrors,
+        fields: envelope.fields,
       });
     case 404:
-      return failure("not_found", envelope.message ?? "This draft does not exist.", {
+      return failure("not_found", envelope.message ?? "This strategic context does not exist.", {
         code: envelope.code,
       });
     case 409:
-      return failure("conflict", envelope.message ?? "This draft changed.", {
+      return failure("conflict", envelope.message ?? "This strategic context changed.", {
         code: envelope.code,
       });
     default:
@@ -181,11 +198,11 @@ async function request(
 const contextPath = (id: string) => `/strategic-contexts/${encodeURIComponent(id)}`;
 
 export function createStrategicContext(details: DetailsInput): Promise<ApiResult> {
-  return request("create", "/strategic-contexts", { method: "POST", body: details });
+  return request("create", "/strategic-contexts", { method: "POST", body: details }, isStrategicContext);
 }
 
 export function getStrategicContext(id: string): Promise<ApiResult> {
-  return request("load", contextPath(id), { method: "GET" });
+  return request("load", contextPath(id), { method: "GET" }, isStrategicContext);
 }
 
 export function updateStrategicContext(
@@ -193,12 +210,24 @@ export function updateStrategicContext(
   version: number,
   details: DetailsInput,
 ): Promise<ApiResult> {
-  return request("save", contextPath(id), { method: "PUT", body: { version, details } });
+  return request("save", contextPath(id), { method: "PUT", body: { version, details } }, isStrategicContext);
 }
 
 export function confirmStrategicContext(id: string, version: number): Promise<ApiResult> {
-  return request("confirm", `${contextPath(id)}/confirmation`, {
-    method: "POST",
-    body: { version, confirmed: true },
-  });
+  return request(
+    "confirm",
+    `${contextPath(id)}/confirmation`,
+    { method: "POST", body: { version, confirmed: true } },
+    isStrategicContext,
+  );
+}
+
+/** Read-only: the API calculates and returns capacity facts; it stores nothing. */
+export function assessCapacity(id: string, body: AssessmentRequest): Promise<ApiResult<CapacityAssessment>> {
+  return request(
+    "assess",
+    `${contextPath(id)}/capacity-assessments`,
+    { method: "POST", body },
+    isCapacityAssessment,
+  );
 }

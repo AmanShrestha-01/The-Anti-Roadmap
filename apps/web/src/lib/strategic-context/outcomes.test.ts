@@ -85,6 +85,21 @@ describe("loading a draft", () => {
       const message = failureMessage("load", failure);
       assert.match(message, /could not be loaded/);
       assert.doesNotMatch(message, /sav(e|ing)\b/i);
+      // Also used for confirmed contexts (the capacity page): never call them drafts.
+      assert.doesNotMatch(message, /draft/i);
+    }
+  });
+});
+
+describe("capacity check (read-only)", () => {
+  test("never reports an unknown outcome, and says nothing was changed", () => {
+    for (const failure of ["unreachable", "timeout", "interrupted", "server_error", "unreadable", "rejected"] as const) {
+      assert.equal(isOutcomeUnknown("assess", failure), false);
+      const message = failureMessage("assess", failure);
+      assert.match(message, /capacity check could not run/);
+      assert.match(message, /nothing was changed/);
+      assert.doesNotMatch(message, /can't tell/);
+      assert.doesNotMatch(message, /draft/i);
     }
   });
 });

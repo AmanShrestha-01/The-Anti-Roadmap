@@ -2,8 +2,6 @@
 
 import { useEffect, type RefObject } from "react";
 
-import type { FieldErrors } from "@/lib/strategic-context/types";
-
 // Text inputs carry aria-invalid; the stage radios are marked on their fieldset.
 const FIRST_INVALID = '[aria-invalid="true"], fieldset[data-invalid="true"] input';
 
@@ -14,7 +12,7 @@ const FIRST_INVALID = '[aria-invalid="true"], fieldset[data-invalid="true"] inpu
  */
 export function useFocusFirstInvalid(
   formRef: RefObject<HTMLFormElement | null>,
-  state: { fieldErrors: FieldErrors },
+  state: { fieldErrors: Readonly<Record<string, string | undefined>> },
 ): void {
   useEffect(() => {
     if (Object.keys(state.fieldErrors).length === 0) return;

@@ -11,18 +11,22 @@
 | `test_strategic_context_domain.py` | Pure rules: de-duplication, deadline window (past, today, five-year edge) and its time-zone boundaries (UTC−12 and UTC+14 edges, non-UTC clocks, naive clock refused), draft creation, revision and confirmation, stale versions, edits after confirmation, error messages that carry only an 8-character id prefix |
 | `test_memory_repository.py` | Store/get, compare-and-set conflicts leave stored data unchanged, not-found, eviction order, capacity guard |
 | `test_strategic_context_api.py` | Create (201, trimming, de-duplication, optional fields); 16 invalid-value cases, unknown fields, malformed JSON and the no-echo rule (422), including free-text and 5,000-character keys and a bounded list of problems; a date that is still today west of UTC is accepted; read (200/404/invalid id); revise (version bump, 409 on stale version, field paths); confirmation (only the JSON boolean `true`: missing, `false`, `null`, `1`, `1.0`, `"true"`, `"yes"`, `[true]` and extra `status`/`confirmed_at` fields are refused; 409 when stale or already confirmed); LaunchPad AI end-to-end |
+| `test_capacity_domain.py` | Pure capacity maths (66 tests). **LaunchPad AI:** 12 h allocated, 3 h remaining, 22 h total, 7 h shortfall, all added by the proposal, and 7 h to displace. **Shortfall split:** a proposal larger than the whole week gets no displacement figure plus an exact unavoidable shortfall, also on top of existing overload. Existing overload is kept separate from what the proposal adds, and overload with a 0 h proposal adds nothing. **Boundaries:** exact fit, a proposal equal to capacity, zero capacity, empty lists, zero-hour work. **Exhaustive grid:** for every small combination it checks that the shortfall equals the existing overage plus the added shortfall, that the added shortfall is between 0 and the proposal's hours, that the displacement figure is possible, sufficient and minimal (or absent exactly when the proposal alone exceeds capacity), and that the unavoidable part is max(proposal − capacity, 0). **Missing estimates:** bounds, "at most 0 h" normalised to exact 0 h, and the added shortfall becomes exact once it equals the proposal. Also quarter-hour conversion; ISO weeks (W53 only in long years, ASCII digits only, so Arabic-Indic, Persian, fullwidth, Devanagari and superscript numerals are refused); the confirmed-context, version, duplicate-id and week-mismatch rules; explanation wording (no "at least 0 h", existing overload explained apart from the proposal); and the absence of any verdict |
+| `test_capacity_api.py` | The endpoint end to end (49 tests). **Results:** LaunchPad figures, including `added_shortfall` and `unavoidable_shortfall`; traceability to the context and its version; `recommendation: null`; repeated calls give identical results and leave the context unchanged. **Scenarios:** a proposal alone over capacity (`minimum_displacement: null`, 5 h unavoidable, no wording that suggests displacement helps); a proposal equal to capacity; existing overload not attributed to the proposal; exact fit; zero work; quarter hours; missing estimates; explanations without "at least 0 h" or "at most 0 h". **Errors:** a draft context (409 `context_not_confirmed`), a stale version (409, message without "draft"), an unknown context (404). **Invalid input:** hours (non-quarter, negative → "Enter 0 or more.", over 168 → "Enter 168 or less.", strings, booleans, lists); weeks, including lookalike numerals; commitment fields; plain-language limit messages for a long description, too many commitments and version 0; duplicate ids; week mismatch; the no-echo rule |
 | `test_log_redaction.py` | Draft ids in Uvicorn access-log records are shortened to 8 characters; other fields kept; the filter is installed once |
 
-105 tests (8 from Milestone 1, 97 for M2.1). pytest runs with `filterwarnings = error`, so any new deprecation warning fails
+220 tests (8 from Milestone 1, 97 for M2.1, 115 for M2.2). pytest runs with `filterwarnings = error`, so any new deprecation warning fails
 the suite.
 
 ### Web (`apps/web`, `node --test`)
 
 | Test file | What it checks |
 | --------- | -------------- |
-| `src/lib/strategic-context/outcomes.test.ts` | Fetch errors are classified (timeout, refused, reset); after a timeout, dropped connection, 5xx or unreadable answer, create/save/confirm messages say the outcome is unknown and never "not saved"; refused connections say nothing was written; load failures never mention saving; draft ids are redacted |
+| `src/lib/strategic-context/outcomes.test.ts` | Fetch errors are classified (timeout, refused, reset); after a timeout, dropped connection, 5xx or unreadable answer, create/save/confirm messages say the outcome is unknown and never "not saved"; refused connections say nothing was written; load failures never mention saving; draft ids are redacted; capacity-check failures say nothing was changed |
+| `src/lib/capacity/form.test.ts` | Form → request mapping for the capacity check (LaunchPad, skipped blank rows, rows with hours but no description still sent), hours parsing (blank → no estimate, negative numbers sent as numbers so the API explains the range, other text forwarded for the API to reject), API field paths mapped back to the right input |
+| `src/lib/capacity/present.test.ts` | **Rows:** the result rows the page builds from the API's figures, with no arithmetic. A proposal larger than the week is shown as "None would be enough", never as a displacement figure. Existing overload is shown apart from what the proposal adds. An exact fit has no added-shortfall row. "At least 0 h" is shown as "Unknown (0 h estimated)". **Announcements:** the live-region text for a result and for out-of-date figures. **Labels:** a unique accessible name for every commitment field. **Shape check:** it requires the new shortfall fields and rejects a non-null recommendation |
 
-21 tests. Components and pages are covered by the browser checks below until Playwright.
+39 tests (21 from M2.1, 18 for M2.2). Components and pages are covered by the browser checks below until Playwright.
 
 ### Static checks
 
@@ -130,13 +134,69 @@ The wording that step 4 now uses for "same version" has not been run in a browse
 covered only by type-check, lint and build.
 - No horizontal overflow at 375, 768 and 1440 px on both intake pages; no browser errors.
 
+## M2.2 capacity checks: builder-reported, not independently verified
+
+Everything in this section was run by the builder. The automated tests in the tables
+above live in the repository, run in `make check`, and will run in CI once pushed. The
+checks below used temporary scripts kept outside the repository. They are not part of
+`make check` or CI, and nobody has re-run them independently. Treat their results as the
+builder's report until Playwright tests or an independent verifier cover the same
+ground.
+
+**First M2.2 build.** The builder ran real-HTTP and headless-Chrome scripts against the
+capacity page, but their output was not kept, so no results are recorded here. The
+independent verifier then rated M2.2 PASS WITH ISSUES. The correction pass below
+addresses its findings.
+
+**Correction pass (2026-12-02).** Run against Uvicorn and `next start` (a production
+build, with `API_BASE_URL` pointing at that Uvicorn), with a newly created and confirmed
+LaunchPad AI context (15 h a week).
+
+- **Real HTTP, a stdlib Python script (20 of 20 passed):**
+  - LaunchPad AI: 12 h allocated, 3 h remaining, 22 h total, 7 h short (all added by
+    the proposal), 7 h to displace, 0 h unavoidable, `recommendation: null`.
+  - A proposal of 20 h: 17 h short, `minimum_displacement: null`, 5 h unavoidable, and
+    the explanation says displacement cannot make it fit.
+  - Existing work of 18 h with a 1 h proposal: 3 h already over, 1 h added, 4 h short,
+    4 h to displace. Existing work of 18 h with a 20 h proposal: 23 h short (3 h already
+    over plus 20 h added), 5 h unavoidable, no displacement figure.
+  - Exact fit, and a proposal equal to capacity (12 h to displace).
+  - With missing estimates the explanation never says "at least 0 h" or "at most 0 h".
+  - Weeks in Arabic-Indic, fullwidth and Devanagari digits are refused (422).
+  - Range and length messages: "Enter 0 or more.", "Enter 168 or less.", "Use at most
+    200 characters."
+  - A stale version gets 409 with no "draft" in the message. An unconfirmed context gets
+    409 `context_not_confirmed`.
+  - The confirmed context is unchanged after all the checks.
+- **Headless Chrome over the DevTools protocol (36 of 36 passed):**
+  - **Labels:** all 14 commitment fields have unique accessible names from Chrome's
+    accessibility tree, such as "Existing commitment 1: What is the work?", and their
+    labels are visible.
+  - **Results:** the LaunchPad AI, proposal-larger-than-the-week, existing-overload,
+    exact-fit and unknown-estimate results are shown as the API returned them.
+  - **Announcements:** the result is announced through a status region that is always
+    in the page. Repeating an identical check still changes that region's text.
+  - **Out-of-date marking:** typing in an input marks the result as out of date and
+    announces it, without moving focus. The next check clears the mark.
+  - **Invalid input:** focus moves to the invalid field, all values are kept and the
+    API's message is shown. A negative number now gets "Enter 0 or more." The first run
+    of the script caught the old "Enter the hours as a number" message, which led to the
+    `hoursValue` change.
+  - **Other pages:** a draft context asks to be confirmed first, and an unknown context
+    shows "This strategic context doesn't exist", without the word "draft".
+  - **Layout:** no horizontal overflow at 375, 768 and 1440 px with a result shown, and
+    no browser errors.
+- **Not checked:** behaviour without JavaScript, a real screen reader (the
+  announcements were read from the DOM, not heard), and the API down during a capacity
+  check.
+
 ## Not yet covered [Planned]
 
-- **Web automated tests.** Playwright tests of the landing page and the intake flow are
+- **Web automated tests.** Playwright tests of the landing page, the intake flow and the capacity check are
   planned for later in Milestone 2; the checks above are manual until then.
-- **Domain unit tests**: exhaustive tests for capacity calculations and verdict rules
-  (Milestone 2), including property-based tests for edge cases (zero capacity, hours >
-  capacity).
+- **Verdict rules**: no DO / DEFER / DROP logic exists yet (Milestone 3). Capacity
+  calculations are covered by an exhaustive small-value grid rather than a
+  property-based testing library, to avoid a new dependency.
 - **LLM behaviour.** Tests will use a fake model client for determinism; a small evaluation
   set of scenarios (including LaunchPad AI) will check that model output validates against
   schemas and that injected instructions in documents are ignored.

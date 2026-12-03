@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from fastapi import FastAPI
 
 from anti_roadmap_api import __version__
+from anti_roadmap_api.api.capacity import router as capacity_router
 from anti_roadmap_api.api.dependencies import Clock, Services
 from anti_roadmap_api.api.errors import register_error_handlers
 from anti_roadmap_api.api.health import router as health_router
@@ -55,6 +56,7 @@ def create_app(
     install_access_log_redaction()
     app.include_router(health_router)
     app.include_router(strategic_context_router)
+    app.include_router(capacity_router)
     return app
 
 
