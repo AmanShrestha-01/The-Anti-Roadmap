@@ -54,6 +54,20 @@ Added by M2.1, accepted for local demo use only:
 - **No API request-size limit or rate limiting.** Field limits bound what is accepted, not
   the raw body size; Next.js caps Server Action bodies at 1 MB. Planned for Milestone 5.
 
+Added by M2.2, accepted as low priority (cosmetic; none gives a wrong figure or blocks a
+workflow):
+
+- **Malformed-JSON error field.** For a request body that is not valid JSON, the error's
+  `field` can be a character position (for example `"12"`) rather than a field name. The
+  message ("The request body is not valid JSON.") is correct, and the web app always sends
+  valid JSON.
+- **Redundant "0 h to displace" row.** When a proposal fits, the capacity result can still
+  show "Existing work to displace for it to fit: 0 h". The figure is correct, just
+  unnecessary.
+- **Interactive browser checks not automated.** The capacity page's accessibility,
+  out-of-date marking and result states were checked with temporary headless-Chrome
+  scripts outside the repo (see `docs/TESTING.md`), not in CI. Playwright is still planned.
+
 ## Milestone 2: Deterministic core and strategic context ⏳ (approved, in progress)
 
 ### M2.1 Founder intake and confirmation ✅
@@ -70,11 +84,21 @@ Added by M2.1, accepted for local demo use only:
 
 CORS is no longer needed: the web server calls the API server-side (ADR-013).
 
+### M2.2 Deterministic commitment and capacity core ✅
+
+| Item                                                                         | Status |
+| ---------------------------------------------------------------------------- | ------ |
+| `domain/capacity.py`: commitments (id, description, estimate, ISO week, committed/proposed), integer-minute arithmetic, bounds for missing estimates; existing overage kept apart from the shortfall the proposal adds; minimum displacement only when displacement can make it fit, otherwise the unavoidable shortfall; plain-language explanation (ADR-020) | ✅ |
+| `POST /strategic-contexts/{id}/capacity-assessments`: stateless; confirmed context and current version required; duplicate ids and week mismatches refused; `recommendation` always `null` | ✅ |
+| Web `/intake/[id]/capacity`: minimal form that calls the API and displays its figures (no calculations in the browser) | ✅ |
+| Tests: 115 new pytest (66 domain, 49 API) and 18 new web unit tests; LaunchPad AI gives 12 h allocated, 3 h remaining, 22 h total, 7 h shortfall | ✅ |
+| Real HTTP and browser checks (builder-run temporary scripts, outside CI; see `docs/TESTING.md`) | ✅ |
+
+Nothing is stored: commitments are re-entered per check until persistence (Milestone 4).
+
 ### Remaining in Milestone 2 (not started)
 
-- Commitment and capacity domain models; pure capacity calculations with exhaustive unit
-  tests.
-- First Playwright test of the landing page and the intake flow.
+- First Playwright test of the landing page, the intake flow and the capacity check.
 
 ## Milestone 3: AI-assisted reviews ⏳ (proposed)
 

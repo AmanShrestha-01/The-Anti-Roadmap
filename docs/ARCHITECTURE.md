@@ -62,6 +62,12 @@ services/api (FastAPI)
   typed values and the `role="alert"` message are kept.
 - The web app holds no business rules: it maps form text to the request body (lines →
   list, digits → number) and shows the API's field errors next to the fields.
+- **Capacity check (M2.2):** `/intake/[contextId]/capacity`, linked from the confirmed
+  context. A Server Action (`capacity/actions.ts`) maps the form with
+  `src/lib/capacity/form.ts` (blank rows skipped, blank hours → `null`, API field paths
+  mapped back to inputs) and calls `assessCapacity` in the API client. The page only
+  displays the API's figures and text; the browser adds up nothing. It refuses drafts and
+  says what to do instead.
 
 ### services/api
 
@@ -90,6 +96,17 @@ services/api (FastAPI)
   - Confirmation requires `{"version": n, "confirmed": true}`, where `true` is the JSON
     boolean (`1`, `1.0` and `"true"` are refused), and fails with 409 if the draft
     changed since the founder loaded it (ADR-015).
+  - **Capacity (M2.2, ADR-020):** `domain/capacity.py` models commitments (id,
+    description, estimate in integer minutes or `None`, ISO `PlanningWeek`, `committed` or
+    `proposed`) and computes `CapacityFigures` with `calculate()`: allocated, remaining
+    (never negative; excess reported as overage), proposal, total, surplus / exact fit /
+    shortfall split into existing overage and the part the proposal adds, the minimum
+    displacement (only when displacement can make it fit; otherwise the unavoidable
+    shortfall of a proposal larger than the week), and bounds when an estimate is missing.
+    `assess_capacity()` checks the context is confirmed and at the requested version,
+    refuses duplicate ids and week mismatches, and adds the explanation, assumptions and
+    what is not assessed. `schemas/capacity.py` converts quarter hours to minutes and back;
+    `api/capacity.py` is one stateless route that reads the context and stores nothing.
   - `core/log_redaction.py`: a filter on Uvicorn's access logger that shortens every UUID
     in a logged path to its first 8 characters, since a draft id is its only access key.
 
@@ -106,7 +123,7 @@ services/api (FastAPI)
 | `apps/web`       | Forms, review screens, approval UI                                             | Hold business rules              |
 | `api/`           | Routing, auth, mapping requests to use cases                                   | Contain logic or call LLMs directly |
 | `schemas/`       | Request/response and LLM-output contracts                                      | Import infrastructure            |
-| `domain/`        | Strategic context, commitments, capacity maths, verdict rules, approval state  | Perform I/O or call models       |
+| `domain/`        | Strategic context, commitments, capacity maths (built), verdict rules, approval state | Perform I/O or call models       |
 | `orchestration/` | LangGraph workflows for context clarification and reviews                      | Do arithmetic or persist directly |
 | `infrastructure/`| PostgreSQL repositories, model client (free-tier Gemini or open-weight), document text extraction | Encode business rules |
 

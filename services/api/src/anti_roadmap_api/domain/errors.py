@@ -26,12 +26,26 @@ class FieldProblem:
     message: str
 
 
-class ContextValidationError(DomainError):
-    """Input is well-formed but breaks a business rule (for example a past deadline)."""
+class RuleViolationError(DomainError):
+    """Input is well-formed but breaks business rules; each problem names its field."""
+
+    def __init__(self, message: str, problems: tuple[FieldProblem, ...]) -> None:
+        super().__init__(message)
+        self.problems = problems
+
+
+class ContextValidationError(RuleViolationError):
+    """Strategic context input breaks a business rule (for example a past deadline)."""
 
     def __init__(self, problems: tuple[FieldProblem, ...]) -> None:
-        super().__init__("Strategic context breaks one or more rules.")
-        self.problems = problems
+        super().__init__("Strategic context breaks one or more rules.", problems)
+
+
+class CommitmentValidationError(RuleViolationError):
+    """A capacity scenario breaks a rule (duplicate ids, commitments for another week)."""
+
+    def __init__(self, problems: tuple[FieldProblem, ...]) -> None:
+        super().__init__("Capacity scenario breaks one or more rules.", problems)
 
 
 class ContextNotFoundError(DomainError):
@@ -54,4 +68,12 @@ class AlreadyConfirmedError(DomainError):
 
     def __init__(self, context_id: UUID) -> None:
         super().__init__(f"Strategic context {short_id(context_id)} is already confirmed.")
+        self.context_id = context_id
+
+
+class ContextNotConfirmedError(DomainError):
+    """Reviews may only use context the founder has explicitly confirmed."""
+
+    def __init__(self, context_id: UUID) -> None:
+        super().__init__(f"Strategic context {short_id(context_id)} is not confirmed yet.")
         self.context_id = context_id

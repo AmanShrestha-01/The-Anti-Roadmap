@@ -9,6 +9,7 @@ ErrorCode = Literal[
     "not_found",
     "version_conflict",
     "already_confirmed",
+    "context_not_confirmed",
     "http_error",
 ]
 

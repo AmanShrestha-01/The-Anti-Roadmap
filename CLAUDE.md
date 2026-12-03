@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 2, sub-milestone M2.1 (founder intake and confirmation) built.**
+**Current milestone: 2, sub-milestones M2.1 (founder intake and confirmation) and M2.2 (deterministic commitment and capacity core) built.**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.

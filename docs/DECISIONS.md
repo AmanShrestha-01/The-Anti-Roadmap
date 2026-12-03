@@ -206,3 +206,44 @@ Status values: Accepted, Superseded, Proposed.
 - **Trade-offs:** No new dependency. Only modules without Next.js or React imports can be
   tested this way; components and pages still rely on the browser checks until Playwright
   arrives.
+
+## ADR-020: A stateless, verdict-free capacity assessment in integer minutes
+
+- **Status:** Accepted (M2.2)
+- **Context:** Before any model argues about a new commitment, the founder needs hard
+  facts: how much of their confirmed weekly capacity is already allocated and what the
+  proposal would do to it. Those facts must be exact and repeatable (ADR-003).
+- **Decision:**
+  - `domain/capacity.py` holds effort as **integer minutes**. The API accepts hours in
+    quarter-hour steps (0–168, `multiple_of 0.25`, parsed as `Decimal`) and returns hours
+    as numbers that are always multiples of 0.25, which binary floats represent exactly.
+    No sum can drift (0.1 + 0.2 style errors are impossible).
+  - A planning period is an **ISO week** (`YYYY-Www`, ASCII digits only; numerals from
+    other scripts, which Python's `int()` would accept, are refused). Every commitment
+    names its week; one planned for a different week than the one assessed is refused
+    (422), not silently dropped.
+  - Each commitment is either `committed` (existing) or `proposed`. The status is set by
+    where it appears in the request, never by the client.
+  - Remaining capacity never goes negative: existing work beyond capacity is reported as
+    a separate **overage**. A shortfall is split into that overage and the
+    **added shortfall** the proposal causes. Pre-existing overload is never attributed
+    to the proposal, and the two always add up to the shortfall.
+  - **Minimum displacement** (the least existing work that would have to give way) is
+    reported only when displacement can make the total fit. If the proposal alone needs
+    more than the whole week, it is `null`, and the **unavoidable shortfall**
+    (proposal − capacity, exact) is reported with `proposal_exceeds_capacity: true`. No
+    output suggests that removing existing work could make such a proposal fit.
+  - A missing estimate is not treated as zero. Figures carry a **bound** (`exact`,
+    `at_least`, `at_most`) and the result a **completeness** (`complete`, `partial`,
+    `insufficient`); with no estimate for the proposal, its figures are `null` and the
+    explanation says they cannot be calculated. "At most 0 h" is reported as exact 0 h,
+    and "at least 0 h" is worded as unknown, without changing the bound.
+  - `POST /strategic-contexts/{id}/capacity-assessments` is **stateless**: it stores and
+    changes nothing. It is refused (409) unless the context is confirmed and the request
+    names its current version, so every result is traceable to one confirmed baseline.
+  - The result separates facts (`figures`), a plain-language `explanation`,
+    `assumptions` and `not_assessed`. It carries `recommendation: null`; no DO / DEFER /
+    DROP is produced and no commitment is chosen for displacement.
+- **Trade-offs:** Founders cannot enter effort finer than 15 minutes. Nothing is
+  persisted, so commitments must be re-entered for each check until persistence arrives
+  (Milestone 4). Only one proposal is assessed at a time.

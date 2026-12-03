@@ -8,6 +8,7 @@ the number and length of reported problems are bounded.
 
 import re
 from collections.abc import Sequence
+from decimal import Decimal
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -17,8 +18,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from anti_roadmap_api.domain.errors import (
     AlreadyConfirmedError,
+    ContextNotConfirmedError,
     ContextNotFoundError,
-    ContextValidationError,
+    RuleViolationError,
     VersionConflictError,
 )
 from anti_roadmap_api.schemas.errors import ErrorBody, ErrorCode, ErrorResponse, FieldError
@@ -47,6 +49,8 @@ _FRIENDLY_MESSAGES = {
     "json_invalid": "The request body is not valid JSON.",
     "uuid_parsing": "This is not a valid id.",
     "uuid_type": "This is not a valid id.",
+    "multiple_of": "Use quarter hours, for example 1.5 or 2.25.",
+    "string_pattern_mismatch": "Use letters, digits, hyphens or underscores.",
 }
 
 
@@ -70,8 +74,28 @@ def _field_path(location: Sequence[int | str]) -> str:
     return ".".join(_segment(part) for part in parts) or "body"
 
 
+# Limits come from the schema (Pydantic's ``ctx``), never from the submitted value.
+_LIMIT_MESSAGES = {
+    "greater_than_equal": ("ge", "Enter {} or more."),
+    "less_than_equal": ("le", "Enter {} or less."),
+    "string_too_long": ("max_length", "Use at most {} characters."),
+    "too_long": ("max_length", "Enter at most {} items."),
+}
+
+
+def _limit_message(error: dict[str, Any]) -> str | None:
+    rule = _LIMIT_MESSAGES.get(str(error.get("type")))
+    ctx = error.get("ctx")
+    if rule is None or not isinstance(ctx, dict):
+        return None
+    limit = ctx.get(rule[0])
+    if isinstance(limit, bool) or not isinstance(limit, int | float | Decimal):
+        return None
+    return rule[1].format(limit)
+
+
 def _message(error: dict[str, Any]) -> str:
-    friendly = _FRIENDLY_MESSAGES.get(str(error.get("type")))
+    friendly = _FRIENDLY_MESSAGES.get(str(error.get("type"))) or _limit_message(error)
     message = friendly if friendly is not None else str(error.get("msg", "Invalid value."))
     return message[:MAX_MESSAGE_LENGTH]
 
@@ -97,8 +121,8 @@ async def _request_validation(_: Request, exc: Exception) -> JSONResponse:
     return _envelope(422, "validation_error", "Some fields need attention.", _bounded(fields))
 
 
-async def _context_validation(_: Request, exc: Exception) -> JSONResponse:
-    problems = _expect(exc, ContextValidationError).problems
+async def _rule_violation(_: Request, exc: Exception) -> JSONResponse:
+    problems = _expect(exc, RuleViolationError).problems
     fields = [FieldError(field=p.field, message=p.message) for p in problems]
     return _envelope(422, "validation_error", "Some fields need attention.", fields)
 
@@ -111,7 +135,16 @@ async def _version_conflict(_: Request, exc: Exception) -> JSONResponse:
     return _envelope(
         409,
         "version_conflict",
-        "This draft changed since you loaded it. Reload it and review the latest version.",
+        "This strategic context changed since you loaded it. Reload it and review the latest "
+        "version.",
+    )
+
+
+async def _not_confirmed(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        409,
+        "context_not_confirmed",
+        "Confirm this strategic context before assessing commitments against it.",
     )
 
 
@@ -129,8 +162,10 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
 
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _request_validation)
-    app.add_exception_handler(ContextValidationError, _context_validation)
+    # Covers ContextValidationError and CommitmentValidationError.
+    app.add_exception_handler(RuleViolationError, _rule_violation)
     app.add_exception_handler(ContextNotFoundError, _not_found)
     app.add_exception_handler(VersionConflictError, _version_conflict)
     app.add_exception_handler(AlreadyConfirmedError, _already_confirmed)
+    app.add_exception_handler(ContextNotConfirmedError, _not_confirmed)
     app.add_exception_handler(StarletteHTTPException, _http_error)

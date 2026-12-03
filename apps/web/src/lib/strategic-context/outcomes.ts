@@ -9,7 +9,8 @@
  * Pure functions with no imports, so they run under `node --test` without a bundler.
  */
 
-export type Operation = "create" | "load" | "save" | "confirm";
+/** "assess" is a read-only capacity calculation: it stores and changes nothing. */
+export type Operation = "create" | "load" | "save" | "confirm" | "assess";
 
 export type Failure =
   /** The connection was refused or the host did not resolve: the request was never sent. */
@@ -51,15 +52,15 @@ export function classifyFetchError(error: unknown): Failure {
 
 /** Failures after which a write may or may not have been applied. */
 export function isOutcomeUnknown(operation: Operation, failure: Failure): boolean {
-  if (operation === "load") return false;
+  if (operation === "load" || operation === "assess") return false;
   return failure === "timeout" || failure === "interrupted" || failure === "server_error" || failure === "unreadable";
 }
 
 const CAUSE: Record<Failure, string> = {
-  unreachable: "the service that stores drafts is not reachable right now",
-  timeout: "the service that stores drafts did not answer in time",
-  interrupted: "the connection to the service that stores drafts was interrupted",
-  server_error: "the service that stores drafts reported an error",
+  unreachable: "the service that stores strategic contexts is not reachable right now",
+  timeout: "the service that stores strategic contexts did not answer in time",
+  interrupted: "the connection to the service that stores strategic contexts was interrupted",
+  server_error: "the service that stores strategic contexts reported an error",
   unreadable: "the service's answer could not be read",
   rejected: "the service did not accept the request",
 };
@@ -72,7 +73,10 @@ export function failureMessage(operation: Operation, failure: Failure): string {
   const cause = CAUSE[failure];
 
   if (operation === "load") {
-    return `${sentence(cause)}, so this draft could not be loaded. Loading never changes a draft. Reload the page to try again.`;
+    return `${sentence(cause)}, so this strategic context could not be loaded. Loading never changes it. Reload the page to try again.`;
+  }
+  if (operation === "assess") {
+    return `${sentence(cause)}, so the capacity check could not run. The check stores nothing, so nothing was changed. Try again in a moment.`;
   }
 
   if (isOutcomeUnknown(operation, failure)) {
