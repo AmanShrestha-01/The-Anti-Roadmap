@@ -8,9 +8,10 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 1 (foundation).** Only the landing page, `/health`, tests, docs and
-a GitHub Actions CI workflow exist. Check `docs/ROADMAP.md` before adding anything. Do
-not start a new milestone without the project owner's explicit approval.
+**Current milestone: 2, sub-milestone M2.1 (founder intake and confirmation) built.**
+Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
+Do not start a new milestone or sub-milestone without the project owner's explicit
+approval.
 
 ## Repository map
 
@@ -28,9 +29,10 @@ not start a new milestone without the project owner's explicit approval.
    - `apps/web`: presentation only; no business rules.
    - `api/`: HTTP routing, request/response mapping. Thin.
    - `schemas/`: Pydantic contracts at the boundary.
-   - `domain/` (planned): business logic and deterministic calculations. Pure Python, no I/O.
+   - `domain/`: business logic and deterministic calculations. Pure Python, no I/O.
    - `orchestration/` (planned): LLM/LangGraph workflows. Calls domain; never does maths.
-   - `infrastructure/` (planned): database, model clients, file extraction.
+   - `infrastructure/`: storage (in-memory today; database later), model clients, file
+     extraction.
    Dependencies point inward: api → orchestration → domain; infrastructure is injected.
 3. **Deterministic code does the arithmetic.** Hours, capacity, totals, scoring and
    validation are plain tested functions. LLMs may explain or argue; they never compute
@@ -64,12 +66,13 @@ not start a new milestone without the project owner's explicit approval.
 
 Run `make check` (or the individual commands in `README.md`). All of these must pass:
 
-- `npm run lint`, `npm run typecheck`, `npm run build` in `apps/web`
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` in `apps/web`
 - `ruff check .`, `ruff format --check .`, `mypy`, `pytest` in `services/api`
 
 Then:
 
-- Add or update tests for new behaviour (pytest now; Playwright planned).
+- Add or update tests for new behaviour (pytest; `node --test` for pure web modules;
+  Playwright planned).
 - Update the relevant docs, especially the built/planned status in `docs/ROADMAP.md`,
   and record significant choices in `docs/DECISIONS.md`.
 - Review the diff for secrets and accidental data before committing.

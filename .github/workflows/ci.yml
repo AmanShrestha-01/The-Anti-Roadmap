@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   web:
-    name: Web (lint, type-check, build)
+    name: Web (lint, type-check, test, build)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -30,6 +30,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
 
   api:

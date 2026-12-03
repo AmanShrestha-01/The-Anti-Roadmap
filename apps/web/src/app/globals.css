@@ -19,6 +19,10 @@
   --color-drop: #a8241b;
   --color-drop-soft: #f6dfdb;
   --color-drop-bright: #e0442f;
+
+  /* Form errors. Deliberately not the DROP red: verdict colours carry meaning. */
+  --color-error: #9b1c4a;
+  --color-error-soft: #f7e1e9;
 }
 
 @theme inline {
@@ -40,6 +44,13 @@
   outline: 2px solid var(--color-ink);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+/* Focus moves to the first invalid field after a failed submit; keep it clear of the
+   sticky intake header (4rem) instead of scrolling it underneath. */
+input,
+textarea {
+  scroll-margin-top: 6rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

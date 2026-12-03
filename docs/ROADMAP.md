@@ -36,20 +36,45 @@ resolved or consciously re-accepted before it starts to matter.
   (also reported by `npm ci` in CI: 0 vulnerabilities). Planned for Milestone 5.
 - **Actions pinned to mutable tags.** `actions/checkout`, `setup-node` and `setup-python`
   use `@v7`, not commit SHAs.
-- **No automated web tests.** The responsive layout (375 / 768 / 1440 px) was checked
-  manually in headless Chrome only. Playwright is planned for Milestone 2.
+- **No automated web tests.** The responsive layout and the M2.1 intake flow were checked
+  with a throwaway headless-Chrome script outside the repo, not in CI. Playwright is
+  planned for later in Milestone 2.
 - **Python 3.13 untested.** README lists 3.12 and 3.13 as supported; local and CI runs
   use 3.12 only.
 - **`@types/node` ^20 on a Node 26 runtime.** Accepted in ADR-012; revisit when server
   code uses Node APIs.
 
-## Milestone 2: Deterministic core and strategic context ⏳ (proposed)
+Added by M2.1, accepted for local demo use only:
 
-- `domain/` models: strategic context, commitment, capacity; pure capacity calculations
-  with exhaustive unit tests.
-- API endpoints to create and confirm strategic context (manual entry only).
-- Web form for context entry and confirmation; CORS for the web origin.
-- First Playwright test of the landing page and form.
+- **No authentication.** A draft's random id (UUID) is the only key to it. Anyone who has
+  the link, or can reach the API, can read, edit or confirm it. Use synthetic data.
+- **In-memory storage.** Contexts are lost when the API restarts, are not shared between
+  Uvicorn workers, and the oldest are evicted beyond 1,000. PostgreSQL arrives in
+  Milestone 4.
+- **No API request-size limit or rate limiting.** Field limits bound what is accepted, not
+  the raw body size; Next.js caps Server Action bodies at 1 MB. Planned for Milestone 5.
+
+## Milestone 2: Deterministic core and strategic context ⏳ (approved, in progress)
+
+### M2.1 Founder intake and confirmation ✅
+
+| Item                                                                         | Status |
+| ---------------------------------------------------------------------------- | ------ |
+| `domain/strategic_context.py`: input limits, deadline rule, list de-duplication, draft → confirmed lifecycle with version checks | ✅ |
+| Storage port plus in-memory implementation with compare-and-set saves (no database) | ✅ |
+| `POST /strategic-contexts`, `GET`/`PUT /strategic-contexts/{id}`, `POST /strategic-contexts/{id}/confirmation`; one error envelope for 404/409/422 | ✅ |
+| Web `/intake` → `/intake/[id]`: create, review, edit, explicit confirmation, via Server Actions | ✅ |
+| Handling of invalid input, stale versions, missing drafts, API down and API timeout | ✅ |
+| Tests: 105 pytest (API) and 21 web unit tests (`node --test`)               | ✅ |
+| Real browser → Next.js → FastAPI flow verified (manual script, outside CI)   | ✅ |
+
+CORS is no longer needed: the web server calls the API server-side (ADR-013).
+
+### Remaining in Milestone 2 (not started)
+
+- Commitment and capacity domain models; pure capacity calculations with exhaustive unit
+  tests.
+- First Playwright test of the landing page and the intake flow.
 
 ## Milestone 3: AI-assisted reviews ⏳ (proposed)
 

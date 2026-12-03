@@ -9,11 +9,21 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
-// cacheComponents / partialPrefetching are deliberately left off: the Milestone 1 page
-// is fully static with no data fetching, `use cache` or <Link> prefetching, so they
-// would add behaviour nothing uses. Revisit when the first data-driven route lands.
+// cacheComponents / partialPrefetching are deliberately left off. The landing page and
+// /intake are static; /intake/[contextId] is rendered per request and fetches with
+// cache: "no-store", so founder data never enters a shared cache. Nothing uses
+// `use cache`, so enabling them would add behaviour without a consumer.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Both settings affect `next dev` only. Request logs would show draft URLs, whose id
+  // is the only key to a draft, so those paths are ignored. Server Function logging is
+  // off as a precaution: the bundled Next.js docs say it can show a call's arguments,
+  // which here include the draft id. We have not checked what it prints for these
+  // actions. In this project's runs, `next start` logged neither.
+  logging: {
+    serverFunctions: false,
+    incomingRequests: { ignore: [/\/intake\/[^/?]+/] },
+  },
   // Tailwind CSS v4 through its Turbopack loader, as in the bundled Next.js 16 docs
   // (node_modules/next/dist/docs/app/getting-started/css.md). Replaces a PostCSS config.
   turbopack: {

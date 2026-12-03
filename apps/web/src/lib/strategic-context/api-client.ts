@@ -1,0 +1,204 @@
+import "server-only";
+
+import {
+  classifyFetchError,
+  failureMessage,
+  isOutcomeUnknown,
+  redactIds,
+  type Failure,
+  type Operation,
+} from "./outcomes";
+import {
+  FIELD_NAMES,
+  STAGES,
+  type DetailsInput,
+  type FieldErrors,
+  type FieldName,
+  type StrategicContext,
+} from "./types";
+
+/**
+ * Server-side client for the FastAPI strategic-context endpoints. Only Server
+ * Components and Server Actions use it, so the browser never talks to the API
+ * directly (no CORS, and the API address stays private).
+ */
+
+const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+const TIMEOUT_MS = 5000;
+
+export type ApiFailureKind = "validation" | "not_found" | "conflict" | "unavailable" | "unexpected";
+
+export type ApiFailure = {
+  ok: false;
+  kind: ApiFailureKind;
+  /** API error code when the API sent one, e.g. "already_confirmed". */
+  code: string | null;
+  message: string;
+  fieldErrors: FieldErrors;
+  /** True when a write may or may not have been applied (timeout, 5xx, ...). */
+  outcomeUnknown: boolean;
+};
+
+export type ApiResult = { ok: true; data: StrategicContext } | ApiFailure;
+
+function apiBaseUrl(): string {
+  return (process.env.API_BASE_URL || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+}
+
+function failure(
+  kind: ApiFailureKind,
+  message: string,
+  extra: Partial<Pick<ApiFailure, "code" | "fieldErrors" | "outcomeUnknown">> = {},
+): ApiFailure {
+  return {
+    ok: false,
+    kind,
+    message,
+    code: extra.code ?? null,
+    fieldErrors: extra.fieldErrors ?? {},
+    outcomeUnknown: extra.outcomeUnknown ?? false,
+  };
+}
+
+/** A failure the founder can't fix by editing the form: say truthfully what we know. */
+function transportFailure(operation: Operation, cause: Failure): ApiFailure {
+  const kind: ApiFailureKind = cause === "unreadable" || cause === "rejected" ? "unexpected" : "unavailable";
+  return failure(kind, failureMessage(operation, cause), {
+    outcomeUnknown: isOutcomeUnknown(operation, cause),
+  });
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const isString = (value: unknown): value is string => typeof value === "string";
+const isStringList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isString);
+const isWholeNumber = (value: unknown): value is number => Number.isInteger(value);
+
+/** The API is ours, but its responses still cross a process boundary: check the shape. */
+function isStrategicContext(value: unknown): value is StrategicContext {
+  if (!isRecord(value) || !isRecord(value.details)) return false;
+  const d = value.details;
+  return (
+    isString(value.id) &&
+    (value.status === "draft" || value.status === "confirmed") &&
+    isWholeNumber(value.version) &&
+    isString(value.created_at) &&
+    isString(value.updated_at) &&
+    (value.confirmed_at === null || isString(value.confirmed_at)) &&
+    isString(d.company_name) &&
+    isString(d.product_description) &&
+    (STAGES as readonly unknown[]).includes(d.stage) &&
+    isWholeNumber(d.team_size) &&
+    isString(d.primary_goal) &&
+    (d.goal_deadline === null || isString(d.goal_deadline)) &&
+    isStringList(d.secondary_goals) &&
+    isWholeNumber(d.weekly_capacity_hours) &&
+    isStringList(d.constraints)
+  );
+}
+
+type ErrorEnvelope = { code: string | null; message: string | null; fieldErrors: FieldErrors };
+
+function parseErrorEnvelope(body: unknown): ErrorEnvelope {
+  const error = isRecord(body) && isRecord(body.error) ? body.error : {};
+  const fieldErrors: FieldErrors = {};
+  for (const item of Array.isArray(error.fields) ? error.fields : []) {
+    if (!isRecord(item) || !isString(item.field) || !isString(item.message)) continue;
+    // "constraints.2" → "constraints": list items map back to their textarea.
+    const name = item.field.split(".")[0];
+    if ((FIELD_NAMES as readonly string[]).includes(name)) {
+      fieldErrors[name as FieldName] ??= item.message;
+    }
+  }
+  return {
+    code: isString(error.code) ? error.code : null,
+    message: isString(error.message) ? error.message : null,
+    fieldErrors,
+  };
+}
+
+async function request(
+  operation: Operation,
+  path: string,
+  init: { method: string; body?: unknown },
+): Promise<ApiResult> {
+  // Never log request bodies, and never a full draft id (it is the only key to a draft).
+  const where = `[api] ${init.method} ${redactIds(path)}`;
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      method: init.method,
+      headers: { accept: "application/json", "content-type": "application/json" },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    // No response. Automatic retries are deliberately absent: a create or confirm that
+    // timed out may already have been applied.
+    const cause = classifyFetchError(error);
+    console.error(`${where} failed: ${cause}`);
+    return transportFailure(operation, cause);
+  }
+
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+
+  if (response.ok) {
+    if (isStrategicContext(body)) return { ok: true, data: body };
+    console.error(`${where}: unexpected response shape`);
+    return transportFailure(operation, "unreadable");
+  }
+
+  const envelope = parseErrorEnvelope(body);
+  switch (response.status) {
+    case 422:
+      return failure("validation", envelope.message ?? "Some fields need attention.", {
+        code: envelope.code,
+        fieldErrors: envelope.fieldErrors,
+      });
+    case 404:
+      return failure("not_found", envelope.message ?? "This draft does not exist.", {
+        code: envelope.code,
+      });
+    case 409:
+      return failure("conflict", envelope.message ?? "This draft changed.", {
+        code: envelope.code,
+      });
+    default:
+      console.error(`${where}: HTTP ${response.status}`);
+      return transportFailure(operation, response.status >= 500 ? "server_error" : "rejected");
+  }
+}
+
+const contextPath = (id: string) => `/strategic-contexts/${encodeURIComponent(id)}`;
+
+export function createStrategicContext(details: DetailsInput): Promise<ApiResult> {
+  return request("create", "/strategic-contexts", { method: "POST", body: details });
+}
+
+export function getStrategicContext(id: string): Promise<ApiResult> {
+  return request("load", contextPath(id), { method: "GET" });
+}
+
+export function updateStrategicContext(
+  id: string,
+  version: number,
+  details: DetailsInput,
+): Promise<ApiResult> {
+  return request("save", contextPath(id), { method: "PUT", body: { version, details } });
+}
+
+export function confirmStrategicContext(id: string, version: number): Promise<ApiResult> {
+  return request("confirm", `${contextPath(id)}/confirmation`, {
+    method: "POST",
+    body: { version, confirmed: true },
+  });
+}
