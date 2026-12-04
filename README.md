@@ -1,130 +1,236 @@
-# The Anti-Roadmap
+<div align="center">
 
-AI-assisted strategic decision support for early-stage technology founders. It acts as a
-constructive, skeptical cofounder: it reviews commitments against the founder's goal and
-real weekly capacity, then recommends **DO**, **DEFER** or **DROP** with evidence,
-uncertainty and opportunity cost. The founder approves every final decision.
+# The Anti&#8209;~~Roadmap~~
 
-Built for the HETIC AI Agents for Founders Challenge 2026.
+**Every great company said no to almost everything.**
+An AI team that helps first-time founders decide what to **DO**, **DEFER** or **DROP**, so their week fits the hours they actually have.
 
-> **Status: Milestone 2 in progress (M2.1 and M2.2 built; M2.3 browser tests awaiting review).** What exists today is a
-> landing page, a founder intake flow (enter company, goal and weekly capacity → review
-> and edit the structured draft → confirm it explicitly), a deterministic capacity check
-> of a new commitment against the confirmed weekly hours, the API behind them, tests and
-> CI. **No AI, database, uploads, authentication or DO / DEFER / DROP recommendations
-> exist yet.** Drafts
-> live in the API's memory. See [docs/ROADMAP.md](docs/ROADMAP.md) for what is built and
-> what is planned.
+[![CI](https://github.com/AmanShrestha-01/The-Anti-Roadmap/actions/workflows/ci.yml/badge.svg)](https://github.com/AmanShrestha-01/The-Anti-Roadmap/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-1.2-1c3c3c)
+![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab?logo=python&logoColor=white)
 
-## Repository layout
+Built for the **HETIC AI Agents for Founders Challenge 2026**.
+
+![The Anti-Roadmap home page: "Every great company said no to almost everything", with a glowing dot-matrix form](docs/images/hero.png)
+
+</div>
+
+## The problem
+
+Early-stage founders have more good ideas than hours. A customer asks for an integration,
+an investor suggests a pivot, the backend "needs" a rewrite. Each yes feels productive,
+but the cost of a yes is whatever it pushes out, and nobody writes that down. First-time
+founders often have no cofounder or advisor to push back, so the roadmap keeps growing
+and the one goal that matters slips.
+
+## What The Anti-Roadmap does
+
+It's a skeptical, constructive cofounder you can open on a Monday morning.
+
+1. **Set up your company in two minutes.** One question per card: what you make, your
+   stage, your one goal, and how many hours you really have each week.
+2. **Pour in everything (the Monday Sort).** List every task competing for your week.
+   A 3D box fills up with your hours and turns red when you're over. The AI can guess
+   missing hours and suggest what goes in *This week*, *Later* or *Drop*. You move things
+   until the week fits.
+3. **Check a new idea before you say yes.** Four AI agents review it against your goal
+   and your week and come back with **DO**, **DEFER** or **DROP**. You get the evidence,
+   what it would cost you, the strongest case against it, and what would change the answer.
+4. **Push back.** Disagree and give your reasons. The agents weigh your points and
+   reconsider, then say what changed and what didn't. Disagreeing on its own doesn't
+   change the answer; new evidence can.
+5. **You decide.** Accept the proposal or choose for yourself. Nothing is final until
+   you say so.
+
+## Meet your AI agents
+
+![Four AI agent cards: Ravenclaw the analyst, Slytherin the strategist, Gryffindor the skeptic and Hufflepuff the verifier](docs/images/agents.png)
+
+| Agent | Role | What they do |
+| --- | --- | --- |
+| **Ravenclaw** | Analyst | Checks the hours: does this fit your week, and what does it push out? |
+| **Slytherin** | Strategist | Checks your goal: does this move the one thing that matters right now? |
+| **Gryffindor** | Skeptic | Argues the other side, so you hear the best case against before you commit. |
+| **Hufflepuff** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
+
+All four are roles played by one language model, orchestrated with LangGraph. The UI
+always labels them as AI agents.
+
+## Why it's different
+
+- **The AI never does the maths.** Hours, capacity, totals and overload come from plain,
+  tested code. The model can explain and argue, but any number shown as fact is
+  calculated, and code checks the AI's answer against those numbers before you see it.
+- **You always decide.** Every AI answer is a proposal. Nothing becomes a decision
+  without an explicit action from the founder.
+- **It argues back, and it can't be talked round by pressure.** You can challenge a
+  verdict up to twice per review. The agents separate what you showed from what you
+  only asserted.
+- **It's honest about uncertainty.** AI-guessed hours are shown as ranges and labelled.
+  You confirm each guess before any total uses it.
+- **It's careful with your data.** The API key stays on the server and the browser never
+  sees it. Logs record calls, tokens and timings, never prompts, founder text or keys.
+  Model output is validated against strict schemas and never rendered as raw HTML.
+
+## A look inside
+
+| Set up, one card at a time | Monday Sort: see the overload |
+| --- | --- |
+| ![Setup flashcard asking "How far along are you?", with the AI agent that uses the answer highlighted](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+
+## How the AI review works
+
+The review is a LangGraph state machine. Deterministic code runs first and last; the
+model's steps sit in between.
+
+```mermaid
+flowchart LR
+    A[Capacity check<br/><i>code</i>] --> B[Ravenclaw<br/>analyst]
+    B --> C[Slytherin<br/>strategist]
+    C --> D[Gryffindor<br/>skeptic]
+    D --> E[Team answer]
+    E --> F[Hufflepuff<br/>verifier]
+    F --> G{Code validation}
+    G -- problems found --> E
+    G -- passes --> H[DO / DEFER / DROP<br/>proposal]
+    H --> I((Founder<br/>decides))
+```
+
+- **Capacity check:** the capacity engine works out the hours before any model call.
+- **Code validation:** checks the verdict against the numbers and Hufflepuff's findings. If
+  something is off, the answer goes back for one revision.
+- **Push back:** a challenge runs its own short graph: Ravenclaw weighs your points, Slytherin
+  reconsiders, Hufflepuff checks, and code validates again.
+- **Structured output:** every model call returns JSON validated by Pydantic. Invalid
+  output is retried or rejected, never shown as-is.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
+| **Motion and visuals** | Motion (Framer Motion) for transitions; a custom Canvas 2D ray-marched dot-matrix renderer; an interactive CSS 3D capacity cube |
+| **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
+| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
+| **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
+| **Testing** | pytest (374 tests, with a fake model), `node --test` (95 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
+| **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
+
+### Architecture
+
+A modular monolith with clear layers. Dependencies point inward:
 
 ```
-apps/web/          Next.js 16 (App Router, TypeScript, Tailwind v4): landing page
-services/api/      FastAPI + Pydantic service: /health endpoint and pytest suite
-docs/              Product, architecture, roadmap, decisions, testing and hackathon notes
-.github/workflows/ CI: lint, type-check, test and build for both apps
-CLAUDE.md          Engineering standards for humans and coding agents
-Makefile           Convenience wrappers around the commands below
+apps/web                    Presentation only: pages, components, no business rules
+services/api
+  api/                      HTTP routing and request/response mapping (thin)
+  schemas/                  Pydantic contracts at the boundary
+  orchestration/            LangGraph workflows; calls the domain and never does maths
+  domain/                   Business logic and calculations: pure, deterministic, tested
+  infrastructure/           Storage (in memory today) and model clients, injected
+docs/                       Product, architecture, roadmap, 27 decision records, testing
 ```
 
-## Prerequisites
+## Status
 
-| Tool    | Version                    | Notes                                         |
-| ------- | -------------------------- | --------------------------------------------- |
-| Node.js | 26 (see `.nvmrc`)          | 22.18+ minimum for `npm test`; see below      |
-| npm     | 11+                        | ships with Node                               |
-| Python  | 3.12 (see `.python-version`) | 3.12 or 3.13 are supported                  |
-| make    | any                        | optional; every target is a plain command too |
+Built and working:
 
-Next.js 16 runs on Node 20.9 or newer. `npm test` in `apps/web` needs Node 22.18 or newer,
-or 23.6 or newer on the 23 line. It runs the `.ts` test files with Node's built-in type
-stripping, which is on by default from those releases, and with nothing else installed.
-Tested with Node 26.8.2 (the `.nvmrc` version, also used in CI). With type stripping
-turned off, `npm test` fails with `ERR_UNKNOWN_FILE_EXTENSION`. The minimum version comes
-from Node's release notes and has not been tested.
+- Company setup with flashcards
+- Monday Sort
+- Four-agent AI review
+- Founder challenge with reconsideration
+- Founder final decision
+- AI run metrics
 
-## Setup
+Not built yet:
+
+- **Storage.** Everything is kept in the API's memory and is lost when it restarts.
+- **Accounts and login.** There are none yet.
+- **Document uploads.** Planned.
+- **Deployment.** Not deployed yet.
+
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the full built-vs-planned list.
+
+## Run it locally
+
+**You need:** Node.js 26 (see `.nvmrc`; 22.18+ works), npm 11+, Python 3.12 or 3.13, and
+optionally `make`.
 
 ```bash
 git clone https://github.com/AmanShrestha-01/The-Anti-Roadmap.git
 cd The-Anti-Roadmap
-cp .env.example .env          # optional; only `make dev-api` reads it (see below)
-make install                  # or run the two blocks below by hand
+cp .env.example .env     # then add your own Groq key (see below)
+make install             # installs the web app and the API
+make dev-api             # http://localhost:8000
+make dev-web             # http://localhost:3000 (in a second terminal)
 ```
 
-Without `make`:
+<details>
+<summary>Without <code>make</code></summary>
 
 ```bash
 # Web
-cd apps/web && npm ci
+cd apps/web && npm ci && npm run dev
 
 # API
 cd services/api
 python3.12 -m venv .venv
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -e ".[dev]"
+.venv/bin/uvicorn anti_roadmap_api.main:app --reload
 ```
 
-## Run locally
+The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY` and `OPENAI_API_KEY`
+from the process environment; `make dev-api`
+exports the root `.env` for you. The web app reads `API_BASE_URL` (default
+`http://127.0.0.1:8000`) on the server only.
+</details>
 
-```bash
-make dev-web   # http://localhost:3000  (cd apps/web && npm run dev)
-make dev-api   # http://localhost:8000  (cd services/api && .venv/bin/uvicorn anti_roadmap_api.main:app --reload)
-```
+**Turning on the AI.** The setup, the Monday Sort totals and the capacity check work
+without a key. The AI features run on Groq by default:
 
-About `.env`: the API does not load `.env` files itself. It reads `API_*` variables from
-the process environment. `make dev-api` exports the root `.env` into the shell before
-starting Uvicorn; if you run Uvicorn directly, set variables in the shell instead, for
-example `API_ENV=production .venv/bin/uvicorn anti_roadmap_api.main:app`.
+1. Create a key at https://console.groq.com/keys.
+2. In the root `.env` (git-ignored), set `AI_PROVIDER=groq`,
+   `AI_MODEL=openai/gpt-oss-120b` and `GROQ_API_KEY`. See `.env.example` for timeouts
+   and token caps.
+3. Restart `make dev-api`. One review makes five to seven model calls and one challenge
+   makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
+   says so and nothing is saved.
 
-The web app reads one variable, `API_BASE_URL` (default `http://127.0.0.1:8000`), on the
-server only. Next.js does not read the root `.env`: set it in the shell or in
-`apps/web/.env.local`.
-
-To try the founder intake, run both servers and open http://localhost:3000/intake. After
-confirming, the context page links to the capacity check.
-
-Check the API is up:
-
-```bash
-curl http://localhost:8000/health
-# {"status":"ok","service":"anti-roadmap-api","version":"0.1.0"}
-```
-
-Interactive API docs are at http://localhost:8000/docs unless `API_ENV=production`.
+To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
+separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
+called: if its key is missing or it fails, the app never switches to the other one.
+Without a key, the app says the AI is switched off and everything else still works.
+Interactive API docs are at http://localhost:8000/docs (not served when
+`API_ENV=production`).
 
 ## Tests and checks
 
-`make check` runs the same checks as CI's Web and API jobs (CI additionally smoke-tests a
-running Uvicorn server). `make e2e` runs the Playwright browser tests, which CI runs as a
-separate E2E job. Known open engineering risks are listed in
-[docs/ROADMAP.md](docs/ROADMAP.md#known-open-risks). Individually:
+```bash
+make check   # web: lint, type-check, unit tests, build · API: Ruff, format, mypy, pytest
+make e2e     # Playwright browser tests (starts and stops the API and web app)
+```
 
-| Check                 | Command                                                       |
-| --------------------- | ------------------------------------------------------------- |
-| Web lint              | `cd apps/web && npm run lint`                                 |
-| Web type-check        | `cd apps/web && npm run typecheck`                            |
-| Web unit tests        | `cd apps/web && npm test`                                     |
-| Web production build  | `cd apps/web && npm run build`                                |
-| API lint + format     | `cd services/api && .venv/bin/ruff check . && .venv/bin/ruff format --check .` |
-| API type-check        | `cd services/api && .venv/bin/mypy` (source and tests)        |
-| API tests             | `cd services/api && .venv/bin/pytest`                         |
-| Browser tests (E2E)   | `make e2e` (Playwright; builds, starts the API and web app, stops them) |
-
-See [docs/TESTING.md](docs/TESTING.md) for what is and isn't covered.
+Automated tests never call a paid API: they use a fake model. See
+[docs/TESTING.md](docs/TESTING.md) for what is covered.
 
 ## Documentation
 
-- [docs/PRODUCT.md](docs/PRODUCT.md): the problem, users, workflows and outputs
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): current and planned structure
-- [docs/ROADMAP.md](docs/ROADMAP.md): milestones, built vs planned
-- [docs/DECISIONS.md](docs/DECISIONS.md): architecture decision log
-- [docs/TESTING.md](docs/TESTING.md): test strategy and commands
-- [docs/HACKATHON.md](docs/HACKATHON.md): challenge context and demo scenario
-- [docs/LEARNING_NOTES.md](docs/LEARNING_NOTES.md): concepts explained for reviewers and learners
+- [Product](docs/PRODUCT.md): the problem, users, workflows and outputs
+- [Architecture](docs/ARCHITECTURE.md): layers, data flow and security posture
+- [Roadmap](docs/ROADMAP.md): milestones, built vs planned, known risks
+- [Decisions](docs/DECISIONS.md): architecture decision records
+- [Testing](docs/TESTING.md): strategy and commands
+- [Hackathon](docs/HACKATHON.md): challenge context and demo scenario
+- [Learning notes](docs/LEARNING_NOTES.md): concepts explained for reviewers and learners
+- [CLAUDE.md](CLAUDE.md): engineering standards for contributors and coding agents
 
 ## Security
 
 Never commit `.env` files, API keys or real founder data. `.gitignore` excludes them, and
-`.env.example` contains placeholders only. Known limitations are listed in
+`.env.example` holds placeholders only. Known limitations are listed in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#security-posture).

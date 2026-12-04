@@ -42,7 +42,7 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
       <p className="font-mono text-xs uppercase tracking-wider text-muted">
         Week {assessment.week} · context version {assessment.context.version} · {f.completeness} information
       </p>
-      <h2 id="result-heading" className="mt-3 font-display text-3xl text-ink">
+      <h2 id="result-heading" className="mt-3 font-display font-semibold text-3xl text-ink">
         {stale ? "Capacity facts (out of date)" : "Capacity facts"}
       </h2>
       <dl className="mt-6 divide-y divide-line text-sm">

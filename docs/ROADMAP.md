@@ -100,7 +100,7 @@ CORS is no longer needed: the web server calls the API server-side (ADR-013).
 
 Nothing is stored: commitments are re-entered per check until persistence (Milestone 4).
 
-### M2.3 Essential browser automation 🔍 (built, awaiting review)
+### M2.3 Essential browser automation ✅ (merged in PR #3)
 
 | Item | Status |
 | ---- | ------ |
@@ -109,18 +109,150 @@ Nothing is stored: commitments are re-entered per check until persistence (Miles
 | One command: `make e2e` (`npm run test:e2e`); local results 9 of 9, 90 of 90 with `--repeat-each=10`, and 3 clean back-to-back runs | ✅ |
 | CI: a separate E2E job (API venv, `npx playwright install --with-deps chromium`, `npm run test:e2e`); the Web and API jobs are unchanged. Passed on GitHub Actions for PR #3 head `33f25c7` (run 47234293692: Web, API and E2E all succeeded; 9 E2E tests passed) | ✅ |
 
+### UI/UX prototype (before Milestone 3) 🔍 (built, awaiting review)
+
+| Item | Status |
+| ---- | ------ |
+| `/demo`: a bright, editorial landing page and four screens: dashboard, evaluate an initiative, decision review, decision outcome | ✅ |
+| Landing: oversized masked headline, an interactive CSS 3D "week box" (15 h of glass, the commitments as slabs, a 10 h migration that does not fit), and three sticky scroll chapters (the problem, the reasoning, your call) that drive the same box | ✅ |
+| Dashboard: metric cards, the week's capacity bar and commitments, recent sample decisions (plus this tab's decision) | ✅ |
+| Evaluate: a validated initiative form with a live preview and a sample fill; the review screen names any fields changed from the sample, which the script does not consider | ✅ |
+| Review: the sample verdict, trade-off with a capacity bar, evidence, assumptions, what would change it, what was not assessed, four reviewer cards; challenge with new information (one recognised case revises DEFER to DO, anything else is explicitly left unchanged); the founder's DO/DEFER/DROP with a required reason to override | ✅ |
+| Outcome: the decision, accepted or overridden, the week after it, suggested next steps | ✅ |
+| DO/DEFER/DROP each have a shape and symbol as well as a colour (circle and tick, rounded square and pause, diamond and cross) | ✅ |
+| Fixed LaunchPad AI figures as constants matching the capacity check; no arithmetic for displayed figures in the browser (ADR-022) | ✅ |
+| Brand mark recoloured for the bright theme (also the favicon and the landing header logo) | ✅ |
+| Motion for React (`motion` 14.14.0, the only new dependency) under `MotionConfig reducedMotion="user"`; CSS keyframes stopped under `prefers-reduced-motion`; no WebGL, Three.js or smooth-scroll library | ✅ |
+| Tests: 8 web unit tests and 2 Playwright tests (journey; no overflow at 375 px) | ✅ |
+
+The existing landing, intake and capacity routes are unchanged, apart from a "Try the
+prototype" link and the new logo in the landing header, and the new favicon.
+
 ### Remaining in Milestone 2
 
-- Nothing beyond review of M2.3. Broader browser coverage (other browsers, timeout
+- Nothing beyond review of the UI/UX prototype. Broader browser coverage (other browsers, timeout
   recovery, screen readers) is not planned for Milestone 2.
 
-## Milestone 3: AI-assisted reviews ⏳ (proposed)
+## Milestone 3: AI-assisted reviews ⏳ (in progress)
 
-- Model client (free-tier Gemini or an open-weight model) behind an interface in
-  `infrastructure/`, with a fake implementation for tests.
-- LangGraph orchestration for context clarification and the new-commitment review.
-- Strict schema validation of model output; recommendation with evidence, uncertainty and
-  opportunity cost; explicit founder approval endpoint.
+### M3.1 Four-role AI review of one initiative 🔍 (built locally, awaiting review; ADR-023)
+
+- `StructuredModel` interface (`orchestration/llm.py`), with an OpenAI implementation
+  (`infrastructure/openai_model.py`). The model is set by `API_REVIEW_MODEL` (default
+  `gpt-6-luna`); without `OPENAI_API_KEY` the endpoint answers 503 `ai_not_configured`.
+- LangGraph workflow (`orchestration/review/graph.py`): Analyst, Strategist, Skeptic,
+  synthesis, Verifier, then deterministic validation with at most one revision.
+- `POST /strategic-contexts/{id}/initiative-reviews`: needs a confirmed context at its
+  current version. It reuses the capacity engine unchanged and returns a proposal only.
+  Nothing is stored.
+- Web: `/review/[contextId]`, linked from a confirmed context, labelled "Live AI".
+- Tests use a fake model only. The owner has run live reviews by hand (about 15 s each).
+- Plain-language pass (ADR-024): the review is a guided two-step flow (your week, then
+  the idea) with a live week bar from the capacity check, quick-pick chips and the model
+  named by `GET /ai/status`. The intake, confirmation and landing pages were rewritten
+  for first-time founders, and the fonts changed to Bricolage Grotesque, Onest and Spline
+  Sans Mono.
+
+- One bright site (ADR-025): the home page is the cube design with the agreed headline
+  and a labelled Monday example; setup pages use the same theme; the review's week view
+  is the cube.
+
+- Owner's UI pass (built locally, awaiting review): the home page has a quote-style
+  headline, an uppercase tagline and a larger GET STARTED button. Its box can be dragged
+  to spin, and visitors tap tasks to drop them in; the sort is hand-written content, and
+  code only adds up the hours (`homeBox`). The four AI agents have names (Ravenclaw analyst,
+  Slytherin strategist, Gryffindor skeptic, Hufflepuff verifier). DO/DEFER/DROP are green/yellow/red.
+  How it works now has its own page (`/how-it-works`). The home page no longer links to
+  `/demo`, and real pages don't use "example", "sample" or the LaunchPad AI name. Setup
+  says "company", not "startup", and asks simpler questions. The review is five steps:
+  your week, your idea, the AI's answer, push back, your call.
+- Rebrand (owner's request, built locally): a bright green replaces the blue and purple
+  (aqua stands in for purple in the cube). Fonts are Geist and Geist Mono, with
+  Instrument Serif for the home quote. The logo is now a dark tile: three points on a
+  line (a roadmap) with one red stroke across it; "Roadmap" stays struck through in the
+  wordmark. The home page leads with "Your AI team",
+  and copy is cut to short lines across home, How it works, setup and the review.
+- Futuristic pass (owner's request, built locally): a dot-matrix motion visual
+  (`components/visual/dot-field.tsx`). It draws a turning 3D form in a grid of dots on
+  black, as a morphing, iridescent green-to-teal form with a soft glow that leans toward
+  the cursor. It's decorative only,
+  shows no data, respects reduced motion and pauses off screen. It's used in the dark
+  home hero, on each agent's card and on the company setup page. The four AI agents are
+  now Ravenclaw (analyst), Slytherin (strategist), Gryffindor (skeptic) and Hufflepuff (verifier), each
+  with an icon and an "AI agent" label.
+- Setup flashcards (owner's request, built locally): `/intake` asks one question per
+  card (`lib/strategic-context/cards.ts`): type, tap a quick answer or pick a stage, then
+  Next. Required cards can't be skipped. A summary card lists every answer with Edit
+  links before "Create draft". If the API rejects an answer, the first card with an error
+  opens, focused, and nothing typed is lost. Beside the cards, the AI agent that uses the
+  answer lights up. The draft editor still shows all fields on one page.
+- Button fixes: "Meet your AI agents" scrolls every time, even when the address already
+  ends in `#team`. Buttons no longer lift on hover, because the lift moved them out from
+  under a still cursor and made them flicker.
+
+### M3.1 follow-up: AI run metrics 🔍 (built locally, awaiting review; ADR-026)
+
+- `API_LOG_LEVEL` configures logging; each AI call and each run logs provider model,
+  calls, failures, retries, revisions, tokens and seconds. No prompts, founder text or
+  keys; no costs (no pricing table configured).
+
+### Monday Sort 🔍 (built locally, awaiting review; ADR-026)
+
+- `/week/[contextId]`, the primary action after confirming a setup. The founder lists
+  tasks with hours, sees the live overload from the capacity engine, can ask the model
+  to guess missing hours (labelled, confirmed one by one) and to propose This week /
+  Later / Drop with reasons, moves anything, and approves with "This is my week".
+- API: `POST /strategic-contexts/{id}/week-plans/assessment` (no AI),
+  `/estimate-guesses` and `/sort` (one checked model call each, one retry).
+- Hands This week's tasks (and an optional idea) to `/review/[contextId]` through a one-time, 30-minute sessionStorage hand-off; no task data in the URL.
+- Not stored; AI steps tested only with a fake model.
+
+### M3.2 Founder challenge and AI reconsideration 🔍 (built locally, awaiting review; ADR-027)
+
+- A finished review is kept in the API's memory under a `review_id` (lost on restart).
+- `POST /strategic-contexts/{id}/initiative-reviews/{review_id}/reconsiderations`: the
+  founder's counterevidence (10–1,500 characters). The original request, capacity
+  assessment and recommendation come from the stored review, not the client.
+- LangGraph `orchestration/review/reconsider.py`: Challenge assessor → Reconsider →
+  Verifier → validation, at most one revision. Returns a revised or unchanged verdict
+  with the new evidence, each point labelled as matching the data, conflicting with it,
+  or an unverified founder claim, the reasoning that changed, what did not change, and
+  why.
+- Python rejects a changed verdict without a material point that the data does not
+  contradict. The capacity engine stays the authority on hours.
+- At most 2 challenges and 4 attempts per review, one at a time, none after a decision.
+- Web: a challenge panel and reconsideration cards on `/review/[contextId]`, with
+  loading, error and timeout states.
+- Tested with a fake model only; not yet run live.
+
+### M3.3 Founder-controlled final decision 🔍 (built locally, awaiting review; ADR-027)
+
+- `POST .../initiative-reviews/{review_id}/decision`: accept the AI's latest proposal, or
+  choose DO / DEFER / DROP. An override needs a reason. A DO that the engine cannot show
+  fits needs an explicit acknowledgement, and is recorded as not feasible.
+- `domain/decision.py` works out the decided week with the capacity engine's
+  `calculate`, so its hours come from the same code. Pausing work is recorded as the
+  founder's plan; nothing is changed.
+- `GET .../initiative-reviews/{review_id}` restores the review, challenges and decision.
+  The page keeps `?review=<id>` in its URL, so going back or reloading restores it.
+- Web: a dark "Make your decision" panel, separate from the AI's verdict, then the
+  bright decision outcome (reused from the prototype) with the engine's figures.
+- Session-scoped: kept in memory until the API restarts. No database.
+
+### Groq provider 🔍 (built locally, awaiting review; ADR-028)
+
+- `AI_PROVIDER=groq` with `GROQ_API_KEY` runs every AI call (reviews, challenges, Monday
+  Sort guesses and sorts) on Groq's `openai/gpt-oss-120b` through the same
+  `StructuredModel` interface, with strict JSON schemas and the same Pydantic and
+  deterministic checks. OpenAI stays optional (`AI_PROVIDER=openai`). There is no
+  automatic fallback between providers.
+- `/ai/status` names the provider; the review page says where text is sent.
+- Tested with mocked clients only. A real Groq review has not been run yet.
+
+### Next in Milestone 3 (not started; needs approval)
+
+- Persistence for reviews, decisions and saved weeks (planned with Milestone 4).
+- Context clarification workflow.
 
 ## Milestone 4: Weekly review, documents and persistence ⏳ (proposed)
 
@@ -137,7 +269,8 @@ Nothing is stored: commitments are re-entered per check until persistence (Miles
 
 ## Open questions ❓
 
-- Which free-tier or open-weight model meets quality and rate-limit needs for the demo?
+- Does the default `gpt-6-luna` give good enough reviews, or is `gpt-5.4-mini` worth its cost?
+  (Needs a live smoke test with the owner's API key.)
 - How to measure "better decisions" and "time saved" credibly within a hackathon?
 - Single-founder accounts only, or co-founder workspaces?
 - Hosting choice for the FastAPI service and PostgreSQL within free tiers.

@@ -16,7 +16,7 @@ test("founder intake: create a draft, edit it, then confirm explicitly", async (
   await expect(resultValue(page, "Weekly capacity")).toHaveText("15 h");
 
   // Unsaved edits block confirmation until they are saved.
-  await page.getByLabel("Weekly capacity (hours)", { exact: true }).fill("12");
+  await page.getByLabel("How many hours a week do you really have for it?", { exact: true }).fill("12");
   await expect(page.getByRole("button", { name: "Confirm strategic context" })).toBeDisabled();
   await expect(page.getByText("You have unsaved edits.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -26,7 +26,7 @@ test("founder intake: create a draft, edit it, then confirm explicitly", async (
   // Confirmation needs the explicit acknowledgement for the version on screen.
   await page.getByRole("checkbox", { name: /I have reviewed version 2/ }).check();
   await page.getByRole("button", { name: "Confirm strategic context" }).click();
-  await expect(page.getByRole("heading", { name: "Strategic context confirmed." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're set up. What's competing for your time?" })).toBeVisible();
 
   const stored = await getContext(request, id);
   expect(stored.status).toBe("confirmed");
@@ -34,23 +34,34 @@ test("founder intake: create a draft, edit it, then confirm explicitly", async (
   expect(stored.details.weekly_capacity_hours).toBe(12);
 });
 
-test("invalid intake input: alert and field errors shown, focus on first invalid field, values kept, still on /intake", async ({ page }) => {
+test("invalid intake input: the first card with an error opens, focused, and every answer is kept", async ({ page }) => {
   await page.goto("/intake");
   // Values the browser accepts but the API rejects.
   await fillIntake(page, { team: "0", capacity: "0" });
   await page.getByRole("button", { name: "Create draft" }).click();
 
   await expect(formAlert(page)).toHaveText("Some fields need attention.");
-  const team = page.getByLabel("Team size", { exact: true });
+  const team = page.getByLabel("How many people work on it, you included?", { exact: true });
   await expect(team).toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#team_size-error")).toBeVisible();
-  await expect(page.locator("#weekly_capacity_hours-error")).toBeVisible();
   await expect(team).toBeFocused(); // the first invalid field
 
-  await expect(page.getByLabel("Company name", { exact: true })).toHaveValue("LaunchPad AI");
-  await expect(page.getByRole("radio", { name: "Pre-seed", exact: true })).toBeChecked();
-  await expect(page.getByLabel(/^Constraints/)).toHaveValue("No paid acquisition before the beta");
+  await page.getByRole("button", { name: "Go to: How many hours a week do you really have for it?" }).click();
+  await expect(page.locator("#weekly_capacity_hours-error")).toBeVisible();
+  await page.getByRole("button", { name: "Go to: What is your company called?" }).click();
+  await expect(page.getByLabel("What is your company called?", { exact: true })).toHaveValue("LaunchPad AI");
+  await page.getByRole("button", { name: "Go to: How far along are you?" }).click();
+  await expect(page.getByRole("radio", { name: /^Pre-seed/ })).toBeChecked();
+  await page.getByRole("button", { name: "Go to: Is there anything you have decided not to do?" }).click();
+  await expect(page.getByLabel(/^Is there anything you have decided not to do\?/)).toHaveValue("No paid acquisition before the beta");
   await expect(page).toHaveURL(/\/intake$/);
+});
+
+test("a required card can't be skipped", async ({ page }) => {
+  await page.goto("/intake");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator("#company_name-error")).toHaveText("Answer this to go on.");
+  await expect(page.getByLabel("What is your company called?", { exact: true })).toBeVisible();
 });
 
 test("stale version: a save based on an old version is refused and overwrites nothing", async ({ page, request }) => {
@@ -64,7 +75,7 @@ test("stale version: a save based on an old version is refused and overwrites no
   });
   expect(other.status()).toBe(200);
 
-  await page.getByLabel("Current goal", { exact: true }).fill("25 beta users");
+  await page.getByLabel("What is the one thing you need to get done next?", { exact: true }).fill("25 beta users");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(formAlert(page)).toContainText("This draft has changed since this page loaded");
 
@@ -73,5 +84,5 @@ test("stale version: a save based on an old version is refused and overwrites no
   expect(stored.details.team_size).toBe(3);
   expect(stored.details.primary_goal).toBe("20 beta users");
   // What the founder typed is still in the form.
-  await expect(page.getByLabel("Current goal", { exact: true })).toHaveValue("25 beta users");
+  await expect(page.getByLabel("What is the one thing you need to get done next?", { exact: true })).toHaveValue("25 beta users");
 });

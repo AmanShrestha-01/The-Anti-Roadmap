@@ -15,7 +15,7 @@ test("API unavailable: the intake says nothing was created and keeps the answers
   await expect(alert).toContainText("is not reachable right now");
   await expect(alert).toContainText("your draft was not created");
   await expect(page).toHaveURL(/\/intake$/);
-  await expect(page.getByLabel("Company name", { exact: true })).toHaveValue("LaunchPad AI");
+  await expect(page.getByRole("definition").getByText("LaunchPad AI", { exact: true })).toBeVisible();
 });
 
 test("API unavailable: context pages show a load error, never a draft or a result", async ({ page }) => {

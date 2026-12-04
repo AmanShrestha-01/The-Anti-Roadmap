@@ -153,7 +153,7 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
         </div>
 
         <fieldset className="space-y-3">
-          <legend className="font-display text-2xl text-ink">Already committed this week</legend>
+          <legend className="font-display font-semibold text-2xl text-ink">Already committed this week</legend>
           <p className="text-sm text-muted">
             Up to {values.existing.length} items. Leave hours blank if you have no estimate; leave a row
             empty to skip it. Hours are in quarter steps, for example 1.5 or 2.25.
@@ -171,7 +171,7 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
         </fieldset>
 
         <fieldset className="space-y-3">
-          <legend className="font-display text-2xl text-ink">The new commitment you are considering</legend>
+          <legend className="font-display font-semibold text-2xl text-ink">The new commitment you are considering</legend>
           <CommitmentRow
             row="proposal"
             descriptionName="proposal_description"

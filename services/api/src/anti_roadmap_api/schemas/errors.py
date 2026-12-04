@@ -11,6 +11,14 @@ ErrorCode = Literal[
     "already_confirmed",
     "context_not_confirmed",
     "http_error",
+    "ai_not_configured",
+    "ai_unavailable",
+    "ai_timeout",
+    "ai_output_invalid",
+    "review_not_found",
+    "challenge_limit",
+    "review_busy",
+    "decision_recorded",
 ]
 
 

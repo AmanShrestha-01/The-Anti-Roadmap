@@ -1,0 +1,162 @@
+"""The Monday Sort's arithmetic: one week's tasks in three piles against capacity.
+
+Pure and deterministic. Every total comes from the capacity engine's ``calculate``, so
+missing estimates are bounds ("at least"), never guessed zeros. A task with no pile yet
+is *unsorted*. Nothing is stored; the founder's placements are inputs, never changed.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from uuid import UUID
+
+from anti_roadmap_api.domain.capacity import (
+    MAX_COMMITMENT_DESCRIPTION_LENGTH,
+    MINUTES_PER_HOUR,
+    Bound,
+    Figure,
+    calculate,
+)
+from anti_roadmap_api.domain.errors import (
+    CommitmentValidationError,
+    ContextNotConfirmedError,
+    FieldProblem,
+    VersionConflictError,
+)
+from anti_roadmap_api.domain.strategic_context import ContextStatus, StrategicContext
+
+MAX_PLAN_ITEMS = 20
+MAX_TITLE_LENGTH = MAX_COMMITMENT_DESCRIPTION_LENGTH
+
+
+class Pile(StrEnum):
+    THIS_WEEK = "this_week"
+    LATER = "later"
+    DROP = "drop"
+
+
+@dataclass(frozen=True, slots=True)
+class PlanItem:
+    id: str
+    title: str
+    # Founder-confirmed hours, in minutes. An AI guess never arrives here unconfirmed.
+    estimated_minutes: int | None
+    pile: Pile | None
+
+
+@dataclass(frozen=True, slots=True)
+class WeekPlanFigures:
+    capacity: Figure
+    # Everything on the list, before sorting.
+    all_work: Figure
+    all_over: Figure
+    # The This week pile against capacity.
+    this_week: Figure
+    this_week_free: Figure
+    this_week_over: Figure
+    later: Figure
+    drop: Figure
+    unsorted: Figure
+    # True or False when known; None while an estimate in This week is missing and the
+    # known hours fit, so the answer depends on the unknown work.
+    fits: bool | None
+
+
+@dataclass(frozen=True, slots=True)
+class WeekPlanAssessment:
+    context_id: UUID
+    context_version: int
+    items: tuple[PlanItem, ...]
+    figures: WeekPlanFigures
+    unestimated: tuple[str, ...]
+    unsorted: tuple[str, ...]
+
+
+def _minutes(items: Sequence[PlanItem]) -> list[int | None]:
+    return [i.estimated_minutes for i in items]
+
+
+def _pile_total(items: Sequence[PlanItem]) -> Figure:
+    # A capacity of zero turns "allocated" into a plain (bounded) sum.
+    return calculate(0, _minutes(items), None).existing_allocated
+
+
+def week_plan_figures(capacity_minutes: int, items: Sequence[PlanItem]) -> WeekPlanFigures:
+    everything = calculate(capacity_minutes, _minutes(items), None)
+    this_week_items = [i for i in items if i.pile is Pile.THIS_WEEK]
+    this_week = calculate(capacity_minutes, _minutes(this_week_items), None)
+    over = this_week.existing_overage
+    if over.minutes > 0:
+        fits: bool | None = False
+    elif over.bound is Bound.EXACT:
+        fits = True
+    else:
+        fits = None
+    return WeekPlanFigures(
+        capacity=everything.capacity,
+        all_work=everything.existing_allocated,
+        all_over=everything.existing_overage,
+        this_week=this_week.existing_allocated,
+        this_week_free=this_week.remaining,
+        this_week_over=over,
+        later=_pile_total([i for i in items if i.pile is Pile.LATER]),
+        drop=_pile_total([i for i in items if i.pile is Pile.DROP]),
+        unsorted=_pile_total([i for i in items if i.pile is None]),
+        fits=fits,
+    )
+
+
+def _validate(items: Sequence[PlanItem], *, require_estimates: bool) -> None:
+    problems: list[FieldProblem] = []
+    seen: set[str] = set()
+    for index, item in enumerate(items):
+        key = item.id.casefold()
+        if key in seen:
+            problems.append(FieldProblem(f"items.{index}.id", "Each task needs a unique id."))
+        seen.add(key)
+        if require_estimates and item.estimated_minutes is None:
+            problems.append(
+                FieldProblem(
+                    f"items.{index}.estimated_hours",
+                    "Confirm or enter the hours for this task before sorting.",
+                )
+            )
+    if problems:
+        raise CommitmentValidationError(tuple(problems))
+
+
+def check_context(context: StrategicContext, expected_version: int) -> None:
+    """Only a confirmed context at the version the founder reviewed counts."""
+    if context.status is not ContextStatus.CONFIRMED:
+        raise ContextNotConfirmedError(context.id)
+    if context.version != expected_version:
+        raise VersionConflictError(expected=expected_version, current=context.version)
+
+
+def assess_week_plan(
+    context: StrategicContext,
+    *,
+    expected_context_version: int,
+    items: Sequence[PlanItem],
+    require_estimates: bool = False,
+) -> WeekPlanAssessment:
+    """Totals for a list of tasks and their piles. Stores and changes nothing."""
+    check_context(context, expected_context_version)
+    _validate(items, require_estimates=require_estimates)
+    items = tuple(items)
+    return WeekPlanAssessment(
+        context_id=context.id,
+        context_version=context.version,
+        items=items,
+        figures=week_plan_figures(context.details.weekly_capacity_hours * MINUTES_PER_HOUR, items),
+        unestimated=tuple(i.id for i in items if i.estimated_minutes is None),
+        unsorted=tuple(i.id for i in items if i.pile is None),
+    )
+
+
+def with_piles(items: Sequence[PlanItem], piles: dict[str, Pile]) -> tuple[PlanItem, ...]:
+    """The same tasks with proposed piles; the founder's hours are untouched."""
+    return tuple(
+        PlanItem(i.id, i.title, i.estimated_minutes, piles.get(i.id.casefold(), i.pile))
+        for i in items
+    )

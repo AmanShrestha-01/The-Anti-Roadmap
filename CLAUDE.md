@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 2, sub-milestones M2.1 (founder intake and confirmation) and M2.2 (deterministic commitment and capacity core) built; M2.3 (essential browser automation) awaiting review.**
+**Current milestone: 3. Milestone 2 (M2.1–M2.3) is merged and a UI/UX prototype at `/demo` (scripted sample output, no AI) is checkpointed. M3.1 (four-role LangGraph AI review, `/review/[contextId]`) is built locally on `feature/m3-ai-brain` and awaiting review, together with AI run metrics, the Monday Sort (`/week/[contextId]`, ADR-026), and M3.2/M3.3 (founder challenge with AI reconsideration, and the founder's final decision, in memory only; ADR-027).**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.
@@ -30,7 +30,7 @@ approval.
    - `api/`: HTTP routing, request/response mapping. Thin.
    - `schemas/`: Pydantic contracts at the boundary.
    - `domain/`: business logic and deterministic calculations. Pure Python, no I/O.
-   - `orchestration/` (planned): LLM/LangGraph workflows. Calls domain; never does maths.
+   - `orchestration/`: LLM/LangGraph workflows. Calls domain; never does maths.
    - `infrastructure/`: storage (in-memory today; database later), model clients, file
      extraction.
    Dependencies point inward: api → orchestration → domain; infrastructure is injected.
@@ -49,7 +49,10 @@ approval.
   fixtures (e.g. the LaunchPad AI demo) in tests and docs.
 - Configuration comes from environment variables via `core/config.py`; add new variables
   to `.env.example` with placeholder values only when code reads them.
-- Runtime AI must be free-tier (e.g. Gemini free tier) or an open-weight model.
+- Runtime AI uses a cost-efficient model set by an environment variable, behind the
+  provider-independent `StructuredModel` interface (Groq by default, OpenAI optional, no
+  automatic fallback between them; ADR-023, ADR-028). Automated tests never call a paid API: they use a fake model. Ask the owner
+  before any live model call that could cost money.
 - Prefer official documentation and stable, actively maintained dependencies. Pin exact
   versions in `pyproject.toml`; commit `package-lock.json`.
 

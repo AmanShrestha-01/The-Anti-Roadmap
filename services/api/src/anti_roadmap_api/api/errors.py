@@ -6,6 +6,7 @@ keys are submitted input too: they are named only when they look like a field na
 the number and length of reported problems are bounded.
 """
 
+import logging
 import re
 from collections.abc import Sequence
 from decimal import Decimal
@@ -18,12 +19,25 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from anti_roadmap_api.domain.errors import (
     AlreadyConfirmedError,
+    ChallengeLimitError,
     ContextNotConfirmedError,
     ContextNotFoundError,
+    DecisionRecordedError,
+    ReviewBusyError,
+    ReviewNotFoundError,
     RuleViolationError,
     VersionConflictError,
 )
+from anti_roadmap_api.orchestration.llm import (
+    ModelNotConfiguredError,
+    ModelOutputError,
+    ModelTimeoutError,
+    ModelUnavailableError,
+)
+from anti_roadmap_api.orchestration.review.graph import RecommendationRejectedError
 from anti_roadmap_api.schemas.errors import ErrorBody, ErrorCode, ErrorResponse, FieldError
+
+logger = logging.getLogger("anti_roadmap_api.ai")
 
 # Request bodies that wrap the details (updates) report paths relative to the details.
 _LOCATION_PREFIXES = ("body", "details")
@@ -160,6 +174,74 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     return response
 
 
+async def _review_not_found(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        404,
+        "review_not_found",
+        "This review is no longer available. Reviews are kept only until the API restarts; "
+        "run the review again.",
+    )
+
+
+async def _challenge_limit(_: Request, exc: Exception) -> JSONResponse:
+    limit = _expect(exc, ChallengeLimitError).limit
+    return _envelope(
+        409,
+        "challenge_limit",
+        f"This review has had its {limit} challenges. Make your decision, or change your "
+        "answers and run a new review.",
+    )
+
+
+async def _review_busy(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        409, "review_busy", "The AI is still reconsidering this review. Wait for it to finish."
+    )
+
+
+async def _decision_recorded(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(409, "decision_recorded", "Your decision for this review is already recorded.")
+
+
+# Model failures. Messages are ours (no founder text, no model output, no secrets), and
+# a failed review is never replaced with a made-up recommendation.
+
+
+async def _model_not_configured(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        503,
+        "ai_not_configured",
+        "AI review is not configured on this server. Set GROQ_API_KEY (with "
+        "AI_PROVIDER=groq) or OPENAI_API_KEY for the API and restart it.",
+    )
+
+
+async def _model_timeout(_: Request, exc: Exception) -> JSONResponse:
+    logger.warning("ai review timed out: %s", exc)
+    return _envelope(504, "ai_timeout", "The AI took too long and was stopped. Try again.")
+
+
+async def _model_unavailable(_: Request, exc: Exception) -> JSONResponse:
+    logger.warning("ai review unavailable: %s", exc)
+    return _envelope(502, "ai_unavailable", f"The AI model could not finish. {exc}")
+
+
+async def _model_output(_: Request, exc: Exception) -> JSONResponse:
+    if isinstance(exc, RecommendationRejectedError):
+        logger.warning("ai review rejected after revision: %d problem(s)", len(exc.problems))
+        message = (
+            "The AI recommendation failed validation (for example, figures that do not match "
+            "the capacity check), so it is not shown. Try again."
+        )
+    else:
+        logger.warning("ai review output invalid: %s", exc)
+        message = (
+            "The AI model returned an answer that failed validation (for example, a week that "
+            "does not fit or figures that do not match), so it is not shown. Try again."
+        )
+    return _envelope(502, "ai_output_invalid", message)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _request_validation)
     # Covers ContextValidationError and CommitmentValidationError.
@@ -168,4 +250,13 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(VersionConflictError, _version_conflict)
     app.add_exception_handler(AlreadyConfirmedError, _already_confirmed)
     app.add_exception_handler(ContextNotConfirmedError, _not_confirmed)
+    app.add_exception_handler(ReviewNotFoundError, _review_not_found)
+    app.add_exception_handler(ChallengeLimitError, _challenge_limit)
+    app.add_exception_handler(ReviewBusyError, _review_busy)
+    app.add_exception_handler(DecisionRecordedError, _decision_recorded)
     app.add_exception_handler(StarletteHTTPException, _http_error)
+    app.add_exception_handler(ModelNotConfiguredError, _model_not_configured)
+    app.add_exception_handler(ModelTimeoutError, _model_timeout)
+    app.add_exception_handler(ModelUnavailableError, _model_unavailable)
+    # Covers RecommendationRejectedError.
+    app.add_exception_handler(ModelOutputError, _model_output)

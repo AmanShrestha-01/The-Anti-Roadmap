@@ -44,7 +44,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
       <section aria-labelledby="summary-title" className="space-y-6 lg:sticky lg:top-24">
         <div className="rounded-2xl border border-line bg-white/70 p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="summary-title" className="font-display text-2xl text-ink">
+            <h2 id="summary-title" className="font-display font-semibold text-2xl text-ink">
               Your draft
             </h2>
             <p className="font-mono text-xs uppercase tracking-wider text-muted">
@@ -64,7 +64,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
           aria-labelledby="confirm-title"
           className="space-y-4 rounded-2xl border border-ink/20 bg-paper-2 p-6"
         >
-          <h2 id="confirm-title" className="font-display text-2xl text-ink">
+          <h2 id="confirm-title" className="font-display font-semibold text-2xl text-ink">
             Confirm
           </h2>
           <label className="flex items-start gap-3 text-sm text-ink">
@@ -133,7 +133,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
 
   return (
     <section aria-labelledby="edit-title">
-      <h2 id="edit-title" className="font-display text-3xl text-ink">
+      <h2 id="edit-title" className="font-display font-semibold text-3xl text-ink">
         Edit the draft
       </h2>
       <p className="mt-2 text-ink-soft">

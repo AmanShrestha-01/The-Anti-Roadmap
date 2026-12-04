@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 import { createConfirmedContext, horizontalOverflow } from "./support";
 
 for (const width of [375, 1440]) {
-  test(`no horizontal overflow at ${width}px on the intake and capacity pages`, async ({ page, request }) => {
+  test(`no horizontal overflow at ${width}px on the intake, review and capacity pages`, async ({ page, request }) => {
     await page.setViewportSize({ width, height: 900 });
     const context = await createConfirmedContext(request);
 
-    for (const path of ["/", "/intake", `/intake/${context.id}`, `/intake/${context.id}/capacity`]) {
+    for (const path of ["/", "/how-it-works", "/intake", `/intake/${context.id}`, `/review/${context.id}`, `/intake/${context.id}/capacity`]) {
       await page.goto(path);
       await expect(page.locator("main")).toBeVisible();
       expect(await horizontalOverflow(page), `overflow on ${path}`).toBeLessThanOrEqual(0);

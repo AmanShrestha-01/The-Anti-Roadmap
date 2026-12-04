@@ -49,7 +49,7 @@ export async function getContext(request: APIRequestContext, id: string): Promis
   return (await response.json()) as StrategicContext;
 }
 
-/** Fill the intake form (the same fields appear in the draft editor). */
+/** Answer the setup cards one at a time, ending on the summary card. */
 export async function fillIntake(page: Page, overrides: Partial<Record<string, string>> = {}) {
   const v = {
     company: "LaunchPad AI",
@@ -61,14 +61,26 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
     constraints: "No paid acquisition before the beta",
     ...overrides,
   };
-  await page.getByLabel("Company name", { exact: true }).fill(v.company);
-  await page.getByLabel("What are you building?", { exact: true }).fill(v.building);
-  await page.getByRole("radio", { name: v.stage, exact: true }).check();
-  await page.getByLabel("Team size", { exact: true }).fill(v.team);
-  await page.getByLabel("Current goal", { exact: true }).fill(v.goal);
-  await page.getByLabel("Weekly capacity (hours)", { exact: true }).fill(v.capacity);
-  // Optional fields' labels end with "Optional".
-  await page.getByLabel(/^Constraints/).fill(v.constraints);
+  const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
+  await page.getByLabel("What is your company called?", { exact: true }).fill(v.company);
+  await next();
+  await page.getByLabel("What do you make, and who is it for?", { exact: true }).fill(v.building);
+  await next();
+  await page.getByRole("radio", { name: new RegExp(`^${v.stage}`) }).check();
+  await next();
+  await page.getByLabel("How many people work on it, you included?", { exact: true }).fill(v.team);
+  await next();
+  await page.getByLabel("What is the one thing you need to get done next?", { exact: true }).fill(v.goal);
+  await next();
+  await expect(page.getByLabel(/^By when\?/)).toBeVisible();
+  await next();
+  await page.getByLabel("How many hours a week do you really have for it?", { exact: true }).fill(v.capacity);
+  await next();
+  await expect(page.getByLabel(/^Anything else you want to get done\?/)).toBeVisible();
+  await next();
+  await page.getByLabel(/^Is there anything you have decided not to do\?/).fill(v.constraints);
+  await next();
+  await expect(page.getByRole("heading", { name: "Check your answers." })).toBeVisible();
 }
 
 /**

@@ -73,7 +73,7 @@ const BOUNDS: readonly unknown[] = ["exact", "at_least", "at_most"];
 const BALANCES: readonly unknown[] = ["surplus", "exact_fit", "shortfall", "undetermined"];
 const COMPLETENESS: readonly unknown[] = ["complete", "partial", "insufficient"];
 
-function isFigure(v: unknown): v is Figure {
+export function isFigure(v: unknown): v is Figure {
   return isRecord(v) && typeof v.hours === "number" && Number.isFinite(v.hours) && v.hours >= 0 && BOUNDS.includes(v.bound);
 }
 const isFigureOrNull = (v: unknown) => v === null || isFigure(v);

@@ -279,3 +279,346 @@ Status values: Accepted, Superseded, Proposed.
     and the servers' stderr, which Playwright prints with draft ids shortened.
   - Firefox and WebKit are not covered.
 
+## ADR-022: A scripted, client-only UI prototype at `/demo`
+
+- **Status:** Proposed (UI/UX prototype, awaiting review)
+- **Context:** Before building the Milestone 3 AI review, the project owner wants to see
+  and click through the founder experience: a dashboard, evaluating an initiative, the
+  AI decision review with a challenge, and the decision's outcome, behind a cinematic
+  landing page. This must not touch the live intake and capacity flows, call a model,
+  or put business arithmetic in the browser.
+- **Decision:**
+  - A separate `/demo` route group with its own layout and a bright theme (new tokens in
+    `globals.css` with names of their own, so the rest of the app is unaffected).
+  - Two prepared recommendations exist; `src/lib/demo/simulate.ts` picks the revised one
+    only when counterevidence mentions signups and something going wrong. The initiative
+    form is validated there too, and fields changed from the sample are named on the
+    review, which says the script does not consider them. Every recommendation is
+    labelled as sample output, and the demo says no AI model is called. No confidence
+    scores, citations or measured impact are shown.
+  - One fixed LaunchPad AI scenario (`src/lib/demo/scenario.ts`). Its hours are constants
+    copied from what the capacity API returns for the same inputs, and a unit test keeps
+    them consistent. Bar widths are layout only.
+  - State (the initiative, the challenge, the founder's decision) lives in a React context
+    in the `/demo` layout. It survives moving between screens, but not a reload, and is
+    never sent or stored, so a sample decision can't become a founder record.
+  - Motion for React (`motion`, pinned at 14.14.0) for interface motion, inside
+    `MotionConfig reducedMotion="user"`, so transform and layout animations stop when
+    the system asks for reduced motion. The few CSS keyframes stop too.
+  - The landing centerpiece is CSS 3D transforms animated by Motion, not WebGL. The
+    scene is a handful of boxes, so Three.js or React Three Fiber would add weight and a
+    canvas needing a fallback without adding meaning. It stays off the app screens. No
+    smooth-scroll library (Lenis) either: native scrolling with scroll-linked
+    transforms is enough and does not take over the scroll wheel.
+- **Trade-offs:**
+  - Edited initiative details don't change the scenario; the review says so.
+  - The re-evaluation recognises only one case. Any other counterevidence is answered
+    with an explicit "unchanged" message.
+  - Short staged pauses (reviewers "checking in", a re-check) are timers, skipped under
+    reduced motion. They imply nothing about model latency and say they are scripted.
+  - CSS 3D depth sorting differs slightly between browsers; the scene is decorative and
+    its state is always given in text beside it.
+  - Reloading a prototype page resets the demo.
+
+## ADR-023: A four-role LangGraph review on OpenAI, checked by deterministic Python (M3.1)
+
+- **Status:** Accepted for M3.1 (built locally, not yet committed or merged)
+- **Context:** Milestone 3.1 adds the first real AI review of one proposed initiative:
+  DO / DEFER / DROP with evidence, uncertainty and opportunity cost. The project owner
+  chose OpenAI GPT as the first provider. That conflicts with the earlier rule in
+  `CLAUDE.md` ("Runtime AI must be free-tier or open-weight"). The owner's explicit
+  instruction takes precedence, so the rule is now "a cost-efficient, configurable model
+  behind a provider-independent interface".
+- **Decision:**
+  - **Provider-independent interface.** `orchestration/llm.py` defines `StructuredModel`:
+    instructions + a JSON data document + a Pydantic output type → a validated instance,
+    or one of four errors (not configured, timeout, unavailable, invalid output). The
+    agents and the graph know nothing else. `infrastructure/openai_model.py` is the only
+    OpenAI code, using the Responses API with Structured Outputs (`responses.parse`) and
+    `store=False`. Adding Gemini later means one more class.
+  - **Model.** `API_REVIEW_MODEL`, default `gpt-6-luna`. It was checked on
+    developers.openai.com on 2026-12-03: current, supports Structured Outputs and
+    reasoning effort, $0.10 / $0.50 per 1M input / output tokens. `gpt-5.4-mini` is a
+    stronger, costlier alternative. Effort `low`, at most 4000 output tokens per call,
+    1 SDK retry, 40 s per call and a 150 s deadline for the whole review. All of these
+    are configurable.
+  - **LangGraph `StateGraph`.** `prepare_context → analyst → strategist → skeptic →
+    synthesize → verifier → validate → END`, with `validate → revise → synthesize` at
+    most once. Roles run one after another because each one builds on the last. Synthesis
+    is a node, not a fifth agent. There are five model calls per review, at most seven
+    with the revision, plus at most one retry per role.
+  - **Python decides facts; the model argues.** `prepare_context` calls the existing
+    `assess_capacity` exactly as the capacity endpoint does, and it also enforces a
+    confirmed context at the current version. `domain/review_rules.py` then checks:
+    - every hour figure in model text comes from the engine, from pauses computed in
+      Python, or from the founder's own words;
+    - there are no percentages or links;
+    - every commitment id exists;
+    - DO is impossible if the proposal alone exceeds capacity;
+    - a DO with a shortfall must pause enough estimated work;
+    - only DO may pause work;
+    - uncertainty cannot be "low" while an estimate is missing.
+    A failure sends the draft back once with the problems; a second failure is a 502,
+    and nothing is shown. The model Verifier is a second opinion: its blocking findings
+    count as failures, but it can't override the code checks.
+  - **Untrusted text.** Founder text travels only in the data document, never in the
+    instructions, and every role is told to treat it as data. Model text is rendered as
+    React text. Errors never echo founder text or model output, and logs carry only the
+    role, model, token counts and duration.
+  - **No persistence.** The endpoint stores nothing. The response is fixed as
+    `status: "proposal"` and `approval_required: true`. Challenge, re-evaluation and the
+    founder's decision belong to M3.2 / M3.3.
+  - **Web.** A separate bright route, `/review/[contextId]`, uses the prototype's theme
+    with a blue "Live AI · model" label, never the yellow "Demo" label. It calls the API
+    through a Server Action (ADR-013), with a 175 s client timeout. `/demo` is unchanged.
+- **Trade-offs:**
+  - A paid API: each review costs real money, roughly a fraction of a cent at the
+    default model and effort. Tests always use a fake model; e2e forces an empty key.
+  - Sequential roles take 30–90 s. Parallel Strategist/Analyst would be faster, but the
+    Strategist uses the Analyst's feasibility reading.
+  - The hour-figure check is a regular expression over "N h / hours". It can reject a
+    reasonable sentence, which costs a revision, and it doesn't catch figures written in
+    words ("seven hours").
+  - The strict schema has been checked offline with the SDK's own converter. It has not
+    been confirmed against the live API: no key has been used yet.
+
+## ADR-024: Plain language, a guided review and the model named from the API (M3.1)
+
+- **Status:** accepted by the owner's request; built locally, awaiting review.
+- **Context:** The owner found the questions hard to follow and the fonts too familiar.
+  The target reader is a first-time founder who does not know what to prioritise. The
+  owner asked for an interactive site that names the model doing the review, not just
+  "OpenAI".
+- **Decision:**
+  - **Fonts.** Bricolage Grotesque (headings, optical sizes), Onest (body) and Spline Sans
+    Mono (figures), loaded with `next/font/google`, replacing the italic display serif.
+  - **Guided review.** `/review/[contextId]` is two steps and a result: your week, then
+    the idea, then the review. Chips fill in common tasks, ideas and hour estimates.
+  - **Live week bar.** As the founder types, a Server Action calls the existing
+    capacity endpoint (no AI, no cost), debounced at 450 ms. Before the idea is entered,
+    the proposal is a 0 h placeholder. The browser draws the bar but computes no
+    figure; the captions come from the API.
+  - **Model name from the API.** `GET /ai/status` returns `configured`, the model id and
+    the provider, and never the key. The web turns the id into a display name
+    ("GPT-6 Luna"). The landing page, the confirmation page and the review page name it,
+    or say the AI review is off. Nothing hardcodes a model name.
+  - **Landing page.** Plain copy, "Get started" goes to `/intake`, and a clickable
+    example shows three made-up ideas. Its figures and verdicts are fixed, hand-written
+    copy labelled "Example", not model output. The build-status list now marks the AI
+    review as built and challenge, recorded decisions and the weekly check-in as planned.
+- **Trade-offs:**
+  - The live bar makes a capacity request every pause in typing. It is cheap and local,
+    but it is more traffic than one request on submit.
+  - The landing page is now rendered per request, because it asks the API for the model.
+    If the API is down, it says the AI review is off.
+  - The browser tests cannot cover a successful review: no model is called in tests.
+
+## ADR-025: One bright site with the week cube as the interface; product focus agreed
+
+- **Status:** accepted in a product session with the owner (2026-12-03); built locally,
+  awaiting review. Supersedes the landing-page part of ADR-024.
+- **Context:** The home page was still the Milestone 1 "paper" page while the review and
+  the prototype used the bright cube design, so the site looked like two products. The
+  owner asked to combine them and to agree what the product is for first.
+- **Product decisions (owner):**
+  - For first-time founders with more to do than hours, and nobody to push back.
+  - Front door: the Monday check-in. The founder pours in everything, and gets back
+    one week that fits, sorted into This week / Later / Drop, which they can rearrange.
+    Second use: checking a new idea midweek (built, M3.1).
+  - Time estimates: GPT-6 Luna guesses each task's hours as a range; only hours the
+    founder confirms enter the deterministic arithmetic. **Planned**, not built.
+  - Headline: "Every great company said no to almost everything. Build yours, one
+    focused week at a time." Copy may be ambitious but must not promise outcomes.
+- **Design decisions:**
+  - The "paper" colour tokens now hold the bright palette's values, so every page shares
+    one theme without rewriting each page's classes.
+  - `WeekCube` (`components/cube/week-cube.tsx`) draws any week: blocks stacked to the
+    founder's hours, the part above the rim hatched red, blocks that can hover, sit aside
+    or float away. Pixel heights are layout only; every figure and status line comes
+    from the API or from fixed example copy. It is hidden from assistive technology, and
+    each use states the same thing in text.
+  - The review's week view shows the cube with the flat bar as its legend.
+  - The home page reuses the prototype's sections. Its Monday example is fixed,
+    hand-written copy labelled "Example · sample week" (it said "the Monday sort is coming
+    next" until ADR-026 built it). Each feature is marked "Works today" or "Coming next". `/demo` stays as the scripted tour.
+- **Trade-offs:** The cube costs more to render than a bar, and on very small screens
+  thin slabs drop their labels; the bar and the text caption carry the detail.
+
+## ADR-026: AI run metrics in the logs, and the Monday Sort as two checked single calls
+
+- **Status:** approved by the owner as the next step before M3.2 (2026-12-04); built
+  locally, awaiting review.
+- **Context:** The owner's live reviews left no usage or timing record: the app logger
+  had no handler, so INFO lines were dropped. The product session (ADR-025) made the
+  Monday check-in the front door, but only the midweek idea review was built.
+
+### Part A: observability
+
+- `API_LOG_LEVEL` (default `INFO`) configures one stream handler on the
+  `anti_roadmap_api` logger (`core/logging_setup.py`).
+- `core/ai_metrics.py` collects one run's calls in a `ContextVar`. The OpenAI adapter
+  records each call: role, provider model (`response.model`), outcome, input/output
+  tokens and seconds. The review graph notes role retries and revisions; the Monday Sort
+  notes its retries.
+- Each endpoint run logs one summary line: kind, outcome (`ok` or `error:<Class>`),
+  configured and provider models, calls, failed calls, role retries, revisions, token
+  totals, `tokens_complete` (false if any successful call reported no usage), seconds,
+  and safe details such as the verdict or task count.
+- **Never logged:** keys, prompts, founder text, model output text, evidence. Nothing
+  is persisted.
+- **No costs.** The project has no configured pricing table, so the logs carry tokens
+  only. A cost estimate needs an explicit, dated table set by the owner, and would be
+  labelled an estimate.
+
+### Part B: the Monday Sort (`/week/[contextId]`)
+
+- **Inputs:** the confirmed context supplies the North Star (primary goal) and weekly
+  hours; the founder lists up to 20 tasks with their own hours.
+- **Arithmetic:** `domain/week_plan.py` totals everything, each pile and the overload
+  with the capacity engine's `calculate`. Missing hours are "at least" bounds, never
+  zeros. `POST .../week-plans/assessment` runs on every edit (debounced); the browser
+  adds nothing up.
+- **AI, two single calls, no LangGraph:** a second multi-agent graph would add cost
+  and latency without a better answer for a short list.
+  - `POST .../week-plans/estimate-guesses` asks only about tasks without hours and
+    returns ranges labelled `suggestion`, `confirmation_required: true`. The page shows
+    them as "Guess" and counts nothing until the founder clicks "Use N h" or types
+    their own.
+  - `POST .../week-plans/sort` needs every task estimated (422 otherwise, before any
+    model call) and returns a `proposal` with a reason per task, plus the engine's
+    totals for the proposed piles.
+  - Python checks every answer: each task placed exactly once, This week within the
+    hours, quarter-hour guesses in range, hour figures only from the founder's estimates
+    or the engine's totals, no invented dates, percentages or links. One retry carries
+    the problems back; a second failure is a 502 and nothing is shown.
+  - The prompts forbid inventing deadlines, impact or dependencies.
+  - **Time limits (fix, 2026-12-04):** each step (guess or sort, validation retry
+    included) has an 80 s deadline (`ReviewLimits.plan_deadline_seconds`). Each model
+    call gets `min(call timeout, time left ÷ the client's attempts)`, because the OpenAI
+    SDK's `timeout` applies per attempt and it retries once by itself
+    (`API_REVIEW_MAX_RETRIES`). So a step ends, with the API's own 504 "took too long",
+    before the web stops waiting at 100 s. Before this, one step could run about 160 s
+    and the web's cut-off hid the API's answer. The page also turns a Server Action that
+    fails in transit into a message (previously the page crashed) and, after 15 s, says
+    the wait is bounded.
+- **Founder control:** guesses are never applied by themselves; the AI's piles are
+  suggestions the founder moves freely ("You moved this. GPT-6 Luna suggested Later.");
+  "I'll sort it myself" skips the AI. "This is my week" is the explicit approval and is
+  enabled only when the current totals say This week fits. Nothing is stored.
+- **Hand-off to a review:** the accepted week, or a Later/Drop card's "Not sure? Get a
+  full second opinion", links to `/review/[contextId]?from=monday`. Task titles are the
+  founder's business data, so they never go in a URL (history, logs, shared links).
+  Instead the link's click writes a one-time hand-off to the tab's `sessionStorage`,
+  keyed by context id (`lib/review/prefill.ts`). The review reads it once after
+  hydration, deletes it, and ignores it if it is malformed or older than 30 minutes; the
+  values are re-validated and the API validates them again on submit. If it is missing
+  (reload, new tab, expired, storage blocked), the review says so and opens empty. No
+  server state, no new infrastructure; the review itself is unchanged.
+- **Trade-offs:** no saved weeks (planned with persistence); the date check is a pattern
+  list, so unusual date wording could slip through; the hand-off works in the same tab
+  only. The AI steps have only been tested with a fake model, not live.
+
+## ADR-027: Challenge and reconsideration (M3.2) and the founder's decision (M3.3), in memory
+
+- **Status:** requested by the owner in one pass (2026-12-04); built locally, awaiting
+  review. Not run against a live model yet.
+- **Context:** A review ended in a proposal the founder could neither argue with nor
+  act on. The owner asked for a real challenge-and-reconsider step on the existing
+  LangGraph architecture, and an explicit founder decision kept apart from the AI's
+  verdict, without a database.
+
+### Review sessions
+
+- `POST .../initiative-reviews` now returns `review_id` and keeps the review (request,
+  capacity assessment, role outputs) in `InMemoryReviewStore`
+  (`infrastructure/review_store.py`, bounded to 500, lock-protected). Lost on restart;
+  each Uvicorn worker has its own copy. The UI says so.
+- The server keeps the review so a challenge is weighed against what the AI actually
+  said. A client cannot send back an altered recommendation or capacity figures.
+- `GET .../initiative-reviews/{review_id}` returns the session; the review page keeps
+  `?review=<id>` in its URL (an opaque id, no business data) to restore it after a
+  reload or coming back. A review is only reachable under its own context.
+
+### M3.2: reconsideration
+
+- **Graph (`orchestration/review/reconsider.py`):** Challenge assessor → Reconsider →
+  Verifier → `validate`, with at most one revision. It reuses the review's data document,
+  `RecommendationDraft`, the capacity and text rules, the Verifier prompt (plus a
+  reconsideration addendum) and the deadline budget (`make_caller`, extracted from the
+  review graph). That is 3 model calls, at most 5, plus one assessor retry. No second
+  platform.
+- **Not an automatic change:** `review_rules.check_reconsideration` rejects a changed
+  verdict unless at least one *material* point is not contradicted by the data, and
+  requires the changed reasoning to be named. A change resting only on unverified
+  claims cannot claim low uncertainty. The Verifier is asked to block a verdict moved
+  for no material reason.
+- **Verified vs unverified:** the model cannot check the outside world. Each point is
+  `consistent_with_data`, `contradicted_by_data` or `unverified_claim`, checked against
+  the confirmed context, commitments and capacity facts only, and the UI says exactly
+  that. Evidence from the challenge is cited as source `founder_challenge`, which the
+  original review may not use.
+- **Hours:** the stored capacity assessment is reused; a challenge never recomputes it.
+  A DO that does not fit is still rejected by `check_recommendation`. To change an
+  estimate, the founder changes their answers and runs a new review.
+- **Injection and fabrication:** the challenge travels in the data document, never the
+  instructions, and is flagged when it reads like an instruction. The same checks as the
+  review apply: no invented hour figures, percentages or links.
+- **Bounds:** at most 2 successful challenges and 4 attempts per review (failures count),
+  one at a time (409 `review_busy`), none after a decision (409 `decision_recorded`),
+  then 409 `challenge_limit`. Each run has the review's deadline and is logged as a
+  `reconsideration` run (verdict and whether it changed; no text).
+
+### M3.3: the founder's decision
+
+- `POST .../{review_id}/decision` (no model call). The founder accepts the AI's latest
+  proposal or picks DO / DEFER / DROP. It is an override if the verdict, or for DO the
+  paused work, differs from the AI's, and an override needs a reason (422 `reason`).
+- `domain/decision.py` (pure) computes the decided week with `capacity.calculate`:
+  kept existing work plus the initiative for DO. `fits` only when every estimate is
+  known and it fits; otherwise `over` or `unknown`, never shown as feasible. A DO that is
+  not `fits` needs `acknowledge_over_capacity` (422 otherwise) and is recorded as such.
+  The sentence shown with it is worded by code.
+- The decision is a separate object (`kind: "founder_decision"`, `decided_by:
+  "founder"`, `status: "recorded"`) beside the unchanged AI proposals, records the
+  original and latest AI verdicts, and is final for the review (409 on a second one).
+- Nothing else changes: paused work is the founder's plan, not an action, and no
+  calendar, task list or tool is touched.
+
+### Trade-offs
+
+- In-memory only, by the owner's instruction: a restart loses reviews and decisions,
+  and the page says so when `?review=` no longer resolves.
+- "Verified" means consistent with what the founder entered, not externally checked.
+- Playwright cannot reach a real review (its API has no model), so the challenge and
+  decision flows are tested in the API with a fake model and in the browser only for the
+  restore-a-lost-review path.
+
+## ADR-028: Groq as the default AI provider, OpenAI optional, no automatic fallback
+
+- **Status:** requested by the owner (2026-12-04); built locally, not merged. Tested
+  with mocked clients only; no real Groq call has been made.
+- **Context:** The owner has a Groq API key and wants the AI to run on Groq, with
+  OpenAI kept as an option. Paid OpenAI calls must never happen unless chosen.
+- **Decision:**
+  - `infrastructure/groq_model.py` implements `StructuredModel` against Groq's
+    OpenAI-compatible Chat Completions endpoint (`https://api.groq.com/openai/v1`,
+    through the pinned `openai` SDK). The output type is sent as a JSON schema with
+    `strict: true`, which Groq enforces by constrained decoding on `openai/gpt-oss-120b`.
+    The reply is still validated with Pydantic, so length, size and cross-field rules
+    hold as before. Reasoning text is not requested back (`include_reasoning: false`).
+  - Configuration: `AI_PROVIDER` (`groq` or `openai`), `AI_MODEL` (default
+    `openai/gpt-oss-120b` on Groq; `API_REVIEW_MODEL` on OpenAI), `GROQ_API_KEY` and
+    `OPENAI_API_KEY`. With `AI_PROVIDER` unset, a Groq key selects Groq, otherwise OpenAI
+    (the behaviour before this change).
+  - **No fallback.** Only the selected provider's key is read. If Groq is selected and
+    its key is missing, AI is off even when an OpenAI key is set. If a Groq call fails,
+    the founder sees the error; it is never retried with OpenAI.
+  - `StructuredModel` gains a `provider` name, so `/ai/status` and the review page say
+    where founder text is sent ("Groq" or "OpenAI"). The web app shows
+    `openai/gpt-oss-120b` as "GPT-OSS 120B".
+  - A test checks that every contract's strict schema uses only keywords Groq's strict
+    mode documents (objects, arrays, enums, `anyOf`, `$defs`/`$ref`).
+- **Trade-offs:** Groq's free tier has per-minute and per-day token limits. A review
+  makes five to seven calls in under a minute, so a limit can stop it; the founder then
+  sees "rate limiting" and nothing is saved. `openai.lib._pydantic.to_strict_json_schema`
+  is an SDK internal, safe only because the SDK version is pinned exactly.

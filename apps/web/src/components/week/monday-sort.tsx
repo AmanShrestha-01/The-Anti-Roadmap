@@ -1,0 +1,779 @@
+"use client";
+
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+
+import { guessEstimatesAction, sortWeekAction, weekTotalsAction, type PlanFailure } from "@/app/week/[contextId]/actions";
+import { TONE_CYCLE, WeekCube, type CubeBlock, type CubePlace, type CubeStatus } from "@/components/cube/week-cube";
+import { btnPrimary, btnSecondary, EASE, field, Icon, type IconName } from "@/components/demo/ui";
+import { figureText } from "@/lib/capacity/present";
+import {
+  sortBlocker,
+  applySort,
+  attachGuesses,
+  confirmGuess,
+  filled,
+  MAX_TASKS,
+  MONDAY_STARTERS,
+  newTask,
+  orLost,
+  PILE_HELP,
+  PILE_LABEL,
+  reviewLink,
+  type TaskRow,
+} from "@/lib/week-plan/form";
+import { saveHandoff } from "@/lib/review/prefill";
+import { PILES, type Pile, type WeekPlanAssessment, type WeekSort } from "@/lib/week-plan/types";
+
+/**
+ * The Monday Sort (ADR-026). The founder pours in their tasks, confirms hours (typing them,
+ * or accepting an AI guess), asks the AI for a This week / Later / Drop proposal, moves
+ * anything they disagree with, and says "This is my week".
+ *
+ * Every total on screen comes from the API's deterministic check, re-run as things change.
+ * The browser adds nothing up. AI output is shown as suggestions, labelled with the model,
+ * and nothing becomes the founder's until they act. Nothing is stored.
+ */
+
+type Phase = "list" | "sorted" | "accepted";
+
+/**
+ * Leave this week's tasks for the review in this tab only, never in the URL. If storage
+ * is unavailable (some private modes), the review simply opens empty.
+ */
+function handOff(contextId: string, thisWeek: readonly TaskRow[], idea: { title: string; hours: string } | null) {
+  try {
+    saveHandoff(window.sessionStorage, contextId, thisWeek, idea, Date.now());
+  } catch {
+    // Storage refused: the link still works, without prefilled tasks.
+  }
+}
+
+const LIVE_DELAY_MS = 400;
+// After this long, say that the wait is bounded, so a slow answer doesn't look stuck.
+const SLOW_AFTER_S = 15;
+
+const compactField = field.replace("w-full", "");
+
+type Totals = {
+  /** The last good totals; null before the first answer or while an input is refused. */
+  totals: WeekPlanAssessment | null;
+  /** Inputs the API refused, by "task-N.hours" / "task-N.title". */
+  refused: Record<string, string>;
+  /** True when the totals answer the founder's latest edit, not an older one. */
+  current: boolean;
+};
+
+/** Re-runs the free totals check shortly after the founder stops changing things. */
+function useTotals(contextId: string, contextVersion: number, rows: TaskRow[]): Totals {
+  const [state, setState] = useState<{ key: string; totals: WeekPlanAssessment | null; refused: Record<string, string> }>({
+    key: "",
+    totals: null,
+    refused: {},
+  });
+  const latest = useRef(0);
+  const key = JSON.stringify(filled(rows).map((r) => [r.id, r.title, r.hours, r.pile]));
+  useEffect(() => {
+    const id = ++latest.current;
+    const timer = window.setTimeout(async () => {
+      try {
+        const outcome = await weekTotalsAction(contextId, contextVersion, JSON.parse(JSON.stringify(rows)) as TaskRow[]);
+        // Ignore answers to older edits.
+        if (id !== latest.current || !outcome) return;
+        setState(outcome.ok ? { key, totals: outcome.result, refused: {} } : { key, totals: null, refused: outcome.byRow });
+      } catch {
+        // Totals are a helper: a failed check leaves the previous state on screen.
+      }
+    }, LIVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+    // `key` captures every input the check depends on.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, contextId, contextVersion]);
+  if (filled(rows).length === 0) return { totals: null, refused: {}, current: true };
+  return { totals: state.totals, refused: state.refused, current: state.key === key };
+}
+
+function useElapsed(running: boolean): number {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => {
+      window.clearInterval(timer);
+      setSeconds(0);
+    };
+  }, [running]);
+  return seconds;
+}
+
+const PLACE: Record<Pile, CubePlace> = { this_week: "in", later: "aside", drop: "gone" };
+
+function cubeOf(rows: TaskRow[], totals: WeekPlanAssessment | null, phase: Phase): { blocks: CubeBlock[]; status?: CubeStatus } {
+  if (!totals) return { blocks: [] };
+  const toneOf = new Map(rows.map((r, i) => [r.id, TONE_CYCLE[i % TONE_CYCLE.length]]));
+  const blocks: CubeBlock[] = totals.items
+    .filter((i) => (i.estimated_hours ?? 0) > 0)
+    .map((i) => ({
+      id: i.id,
+      label: i.title,
+      hours: i.estimated_hours ?? 0,
+      tone: toneOf.get(i.id),
+      place: phase === "list" || i.pile === null ? "in" : PLACE[i.pile],
+    }));
+  const f = totals.figures;
+  const cap = figureText(f.capacity);
+  if (phase === "list") {
+    const over = f.all_over.hours > 0;
+    return {
+      blocks,
+      status: { text: over ? `${figureText(f.all_work)} of ${cap} · ${figureText(f.all_over)} over` : `${figureText(f.all_work)} of ${cap} · it fits`, tone: over ? "over" : "neutral" },
+    };
+  }
+  const tone: CubeStatus["tone"] = f.fits === false ? "over" : f.fits ? "fit" : "wait";
+  const tail = f.fits === false ? `${figureText(f.this_week_over)} over` : f.fits ? `${figureText(f.this_week_free)} free` : "some hours unknown";
+  return { blocks, status: { text: `This week ${figureText(f.this_week)} of ${cap} · ${tail}`, tone } };
+}
+
+/** The same state as the cube, in words, from the API's figures. */
+function totalsText(totals: WeekPlanAssessment | null, phase: Phase, refused: boolean): string {
+  if (refused) return "Fix the marked task to see your totals.";
+  if (!totals) return "Add a task to see your week fill up.";
+  const f = totals.figures;
+  const cap = figureText(f.capacity);
+  if (phase === "list") {
+    const unknown = totals.unestimated.length ? ` ${totals.unestimated.length} task(s) have no hours yet, so this is a minimum.` : "";
+    return f.all_over.hours > 0
+      ? `Everything together: ${figureText(f.all_work)} of work for your ${cap} week, ${figureText(f.all_over)} too much.${unknown}`
+      : `Everything together: ${figureText(f.all_work)} of work for your ${cap} week. It fits.${unknown}`;
+  }
+  if (f.fits === false) return `This week: ${figureText(f.this_week)} of ${cap}, ${figureText(f.this_week_over)} over. Move something to Later or Drop.`;
+  if (f.fits === null) return `This week: ${figureText(f.this_week)} of ${cap}. Some hours are unknown, so this is a minimum.`;
+  return `This week: ${figureText(f.this_week)} of ${cap}, ${figureText(f.this_week_free)} free. Later: ${figureText(f.later)}. Drop: ${figureText(f.drop)}.`;
+}
+
+export function MondaySort({
+  contextId,
+  contextVersion,
+  capacityHours,
+  modelName,
+  aiConfigured,
+}: {
+  contextId: string;
+  contextVersion: number;
+  capacityHours: number;
+  /** Display name, e.g. "GPT-6 Luna"; null when unknown. */
+  modelName: string | null;
+  aiConfigured: boolean | null;
+}) {
+  const reduce = useReducedMotion();
+  const [phase, setPhase] = useState<Phase>("list");
+  const [rows, setRows] = useState<TaskRow[]>([newTask(1)]);
+  const nextId = useRef(2);
+  const [sort, setSort] = useState<WeekSort | null>(null);
+  const [failure, setFailure] = useState<PlanFailure | null>(null);
+  const [guessNote, setGuessNote] = useState<string | null>(null);
+  const [guessing, startGuess] = useTransition();
+  const [sorting, startSort] = useTransition();
+  const elapsed = useElapsed(sorting || guessing);
+  const { totals, refused, current } = useTotals(contextId, contextVersion, rows);
+  const moved = useRef(false);
+
+  const model = modelName ?? "the AI model";
+  const aiOff = aiConfigured === false;
+  const tasks = filled(rows);
+  const missing = tasks.filter((r) => r.hours.trim() === "");
+  // Errors from the last AI request, then whatever the live check refuses right now.
+  const byRow = { ...(failure?.byRow ?? {}), ...refused };
+  const isRefused = Object.keys(refused).length > 0;
+
+  // The next panel's heading mounts only after the old panel's exit animation
+  // (AnimatePresence mode="wait"), so focus it when it mounts, not when the phase changes.
+  const headingRef = useCallback(
+    (el: HTMLHeadingElement | null) => {
+      if (!el || !moved.current) return;
+      moved.current = false;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    },
+    [reduce],
+  );
+
+  const go = (next: Phase) => {
+    moved.current = true;
+    setFailure(null);
+    setPhase(next);
+  };
+
+  const update = (id: string, patch: Partial<TaskRow>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  const add = (title = "") => {
+    if (rows.length >= MAX_TASKS) return;
+    const blank = title && rows.find((r) => r.title.trim() === "");
+    if (blank) {
+      update(blank.id, { title });
+      return;
+    }
+    setRows((rs) => [...rs, newTask(nextId.current++, title)]);
+  };
+  const remove = (id: string) => setRows((rs) => (rs.length > 1 ? rs.filter((r) => r.id !== id) : [newTask(nextId.current++)]));
+  const nudge = (row: TaskRow, delta: number) => {
+    // Editing the founder's own input, not a capacity calculation.
+    const current = Number(row.hours);
+    const base = Number.isFinite(current) ? current : 0;
+    update(row.id, { hours: String(Math.max(0, base + delta)), guess: null });
+  };
+
+  const guess = () =>
+    startGuess(async () => {
+      setFailure(null);
+      setGuessNote(null);
+      const outcome = await orLost(guessEstimatesAction(contextId, contextVersion, rows));
+      if (!outcome.ok) {
+        setFailure(outcome);
+        return;
+      }
+      setRows((rs) => attachGuesses(rs, outcome.result.guesses));
+      setGuessNote(outcome.result.disclaimer);
+    });
+
+  const [blockerShown, setBlockerShown] = useState(false);
+  const blocker = sortBlocker(rows, isRefused);
+
+  const onSortClick = () => {
+    if (blocker) {
+      setBlockerShown(true);
+      if (blocker.focus) {
+        document.querySelector<HTMLInputElement>(`[data-task-input="${blocker.focus.id}-${blocker.focus.field}"]`)?.focus();
+      }
+      return;
+    }
+    setBlockerShown(false);
+    runSort();
+  };
+
+  const runSort = () =>
+    startSort(async () => {
+      setFailure(null);
+      const outcome = await orLost(sortWeekAction(contextId, contextVersion, rows));
+      if (!outcome.ok) {
+        setFailure(outcome);
+        return;
+      }
+      setSort(outcome.result);
+      setRows((rs) => applySort(rs, outcome.result));
+      go("sorted");
+    });
+
+  const sortMyself = () => {
+    setSort(null);
+    setRows((rs) => rs.map((r) => ({ ...r, pile: r.pile ?? "this_week", suggested: null, reason: null })));
+    go("sorted");
+  };
+
+  const cube = cubeOf(rows, totals, phase);
+  const words = totalsText(totals, phase, isRefused);
+  const fits = totals?.figures.fits;
+  const thisWeek = tasks.filter((r) => r.pile === "this_week");
+
+  return (
+    <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
+      <aside className="lg:order-2">
+        <div className="rounded-[28px] border border-rule bg-white/80 p-4 backdrop-blur lg:sticky lg:top-24">
+          <WeekCube capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[300px] w-full sm:h-[380px]" sceneClassName="translate-y-4 scale-[0.5] min-[400px]:scale-[0.58] sm:scale-[0.78]" />
+          <p className={`mt-2 text-sm font-medium ${(phase === "list" ? (totals?.figures.all_over.hours ?? 0) > 0 : fits === false) ? "text-cut" : "text-charcoal"}`} aria-live="polite">
+            {words}
+          </p>
+          {phase !== "list" ? (
+            <p className="mt-1 text-xs text-quiet">Later tasks sit beside the box; dropped ones float away. Totals are worked out by code, not the AI.</p>
+          ) : (
+            <p className="mt-1 text-xs text-quiet">The box is your {capacityHours} h week. Totals are worked out by code, not the AI.</p>
+          )}
+        </div>
+      </aside>
+
+      <div className="min-w-0 lg:order-1">
+        <AnimatePresence mode="wait" initial={false}>
+          {phase === "list" ? (
+            <Panel key="list">
+              <Kicker>Step 1 of 2 · Pour it all in</Kicker>
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
+                What&apos;s on your plate this week?
+              </h2>
+              <p className="mt-2 text-slate">
+                Everything: the work you planned, the requests that came in, the ideas you can&apos;t stop thinking about. Add rough hours if you know them.
+              </p>
+
+              <div className="mt-5 rounded-2xl bg-electric-soft/60 p-4">
+                <p className="text-sm font-semibold text-charcoal">Quick add</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {MONDAY_STARTERS.filter((s) => !rows.some((r) => r.title.trim().toLowerCase() === s.toLowerCase())).map((s) => (
+                    <Chip key={s} onClick={() => add(s)}>
+                      <Icon name="plus" className="size-3.5" />
+                      {s}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+
+              <LayoutGroup>
+                <ul className="mt-5 space-y-3">
+                  <AnimatePresence initial={false}>
+                    {rows.map((row, index) => (
+                      <motion.li
+                        key={row.id}
+                        layout
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3, ease: EASE }}
+                        className="rounded-2xl border border-rule bg-white p-3"
+                      >
+                        <TaskEditor
+                          row={row}
+                          index={index}
+                          errors={byRow}
+                          onChange={(patch) => update(row.id, patch)}
+                          onNudge={(d) => nudge(row, d)}
+                          onRemove={() => remove(row.id)}
+                          modelName={model}
+                        />
+                      </motion.li>
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </LayoutGroup>
+              <button type="button" onClick={() => add()} disabled={rows.length >= MAX_TASKS} className={`${btnSecondary} mt-3 !py-2.5`}>
+                <Icon name="plus" className="size-4" />
+                Add a task
+              </button>
+
+              {missing.length ? (
+                <div className="mt-6 rounded-2xl border border-sun bg-sun-soft p-4">
+                  <p className="text-sm text-charcoal">
+                    <strong>{missing.length === 1 ? "1 task has" : `${missing.length} tasks have`} no hours yet.</strong> Type your own, or let {model} guess.
+                    A guess is only counted once you confirm it.
+                  </p>
+                  <button type="button" onClick={guess} disabled={guessing || aiOff} className={`${btnSecondary} mt-3 !py-2.5`}>
+                    <Icon name="spark" className="size-4" />
+                    {guessing ? `${model} is guessing… ${elapsed}s` : `Guess the missing hours with ${model}`}
+                  </button>
+                  <SlowNote show={guessing && elapsed >= SLOW_AFTER_S} />
+                </div>
+              ) : null}
+              {guessNote ? <p className="mt-3 text-xs text-quiet">{guessNote}</p> : null}
+
+              <Failure failure={failure} />
+
+              <div className="mt-8 border-t border-rule pt-6">
+                {aiOff ? (
+                  <p role="note" className="mb-4 rounded-2xl bg-shell px-4 py-3 text-sm text-slate">
+                    The AI is switched off on this server, so it can&apos;t sort for you. You can still sort your week yourself.
+                  </p>
+                ) : (
+                  <p className="mb-4 flex items-start gap-2 text-sm text-slate">
+                    <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
+                    <span>
+                      <strong className="text-charcoal">{model}</strong> suggests what goes in This week, Later or Drop, with a reason for each. You can move anything.
+                    </span>
+                  </p>
+                )}
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={onSortClick}
+                    disabled={sorting || aiOff}
+                    aria-describedby={blocker ? "sort-blocker" : undefined}
+                    className={btnPrimary}
+                  >
+                    <Icon name="spark" className="size-4" />
+                    {sorting ? `${model} is sorting… ${elapsed}s` : `Sort my week with ${model}`}
+                  </button>
+                  <button type="button" onClick={sortMyself} disabled={sorting || tasks.length === 0} className={btnSecondary}>
+                    I&apos;ll sort it myself
+                  </button>
+                </div>
+                <SlowNote show={sorting && elapsed >= SLOW_AFTER_S} />
+                {blocker ? (
+                  <p
+                    id="sort-blocker"
+                    role={blockerShown ? "alert" : undefined}
+                    className={
+                      blockerShown
+                        ? "mt-3 flex items-start gap-2 rounded-2xl border border-sun bg-sun-soft px-4 py-3 text-sm font-medium text-charcoal"
+                        : "mt-3 text-xs text-quiet"
+                    }
+                  >
+                    {blockerShown ? <Icon name="info" className="mt-0.5 size-4 shrink-0" /> : null}
+                    <span>{blocker.message}</span>
+                  </p>
+                ) : null}
+              </div>
+            </Panel>
+          ) : null}
+
+          {phase === "sorted" ? (
+            <Panel key="sorted">
+              <Kicker>Step 2 of 2 · Make it yours</Kicker>
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
+                {sort ? "Here's a week that fits. Change anything." : "Sort your week."}
+              </h2>
+              {sort ? (
+                <div className="mt-4 rounded-2xl bg-electric-soft/60 p-4">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric-ink">
+                    <Icon name="spark" className="size-3.5" />
+                    Suggested by {modelName ?? sort.model} · you decide
+                  </p>
+                  <p className="mt-2 text-charcoal">{sort.summary}</p>
+                  <details className="mt-2 text-sm text-slate">
+                    <summary className="cursor-pointer font-medium">What we checked</summary>
+                    <ul className="mt-2 list-disc space-y-1 pl-5">
+                      {sort.checks.map((c) => (
+                        <li key={c}>{c}</li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
+              ) : (
+                <p className="mt-2 text-slate">Everything starts in This week. Move what doesn&apos;t fit to Later or Drop.</p>
+              )}
+
+              <div className="mt-6 space-y-6">
+                {PILES.map((pile) => (
+                  <PileSection
+                    key={pile}
+                    pile={pile}
+                    rows={tasks.filter((r) => r.pile === pile)}
+                    total={totals ? figureText(totals.figures[pile]) : null}
+                    modelName={model}
+                    errors={byRow}
+                    onMove={(id, to) => update(id, { pile: to })}
+                    onNudge={nudge}
+                    onHours={(id, hours) => update(id, { hours })}
+                    contextId={contextId}
+                    thisWeek={thisWeek}
+                  />
+                ))}
+              </div>
+
+              <Failure failure={failure} />
+
+              <div className="mt-8 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
+                <button type="button" onClick={() => go("accepted")} disabled={!current || fits !== true || thisWeek.length === 0} className={btnPrimary}>
+                  <Icon name="check" className="size-4" />
+                  This is my week
+                </button>
+                <button type="button" onClick={() => go("list")} className={btnSecondary}>
+                  <Icon name="back" className="size-4" />
+                  Back to my list
+                </button>
+              </div>
+              {fits === false ? (
+                <p className="mt-3 text-sm text-cut">This week is over your hours. Move something to Later or Drop first.</p>
+              ) : fits === null ? (
+                <p className="mt-3 text-sm text-quiet">Give every task in This week its hours first, so you know it fits.</p>
+              ) : null}
+            </Panel>
+          ) : null}
+
+          {phase === "accepted" ? (
+            <Panel key="accepted">
+              <Kicker>Your week</Kicker>
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
+                Your week is set. Protect it.
+              </h2>
+              <p className="mt-2 text-slate">
+                You chose these. {totals ? `${figureText(totals.figures.this_week)} of your ${figureText(totals.figures.capacity)}.` : null} This page doesn&apos;t save
+                anything yet (saved weeks are planned), so keep this tab open or note it down.
+              </p>
+              <ol className="mt-5 space-y-2">
+                {thisWeek.map((r, i) => (
+                  <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-rule bg-white px-4 py-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-electric text-xs font-semibold text-charcoal">{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate font-medium text-charcoal">{r.title}</span>
+                    <span className="font-mono text-sm text-quiet">{r.hours} h</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
+                <p className="text-lg font-semibold">Something new came up?</p>
+                <p className="mt-1 text-white/75">
+                  Check it against this week before you say yes. Your 4 AI agents (Ravenclaw, Slytherin, Gryffindor and Hufflepuff, all run on {model}) suggest DO it now, DEFER it or DROP it.
+                </p>
+                <Link
+                  href={reviewLink(contextId)}
+                  onClick={() => handOff(contextId, thisWeek, null)}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-charcoal transition-transform"
+                >
+                  Check a new idea against this week
+                  <Icon name="arrow" className="size-4" />
+                </Link>
+              </div>
+              <button type="button" onClick={() => go("sorted")} className={`${btnSecondary} mt-4`}>
+                <Icon name="back" className="size-4" />
+                Change my week
+              </button>
+            </Panel>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+function TaskEditor({
+  row,
+  index,
+  errors,
+  onChange,
+  onNudge,
+  onRemove,
+  modelName,
+}: {
+  row: TaskRow;
+  index: number;
+  errors: Record<string, string>;
+  onChange: (patch: Partial<TaskRow>) => void;
+  onNudge: (delta: number) => void;
+  onRemove: () => void;
+  modelName: string;
+}) {
+  const n = index + 1;
+  const hoursError = errors[`${row.id}.hours`];
+  const titleError = errors[`${row.id}.title`];
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="sr-only">Task {n}</span>
+          <input
+            data-task-input={`${row.id}-title`}
+            className={field}
+            value={row.title}
+            placeholder={`Task ${n}, like "Fix the signup bug"`}
+            maxLength={200}
+            aria-invalid={titleError ? true : undefined}
+            onChange={(e) => onChange({ title: e.target.value })}
+          />
+        </label>
+        <div className="flex items-center gap-1.5">
+          <Stepper label={`Fewer hours for task ${n}`} icon="minus" onClick={() => onNudge(-1)} />
+          <label>
+            <span className="sr-only">Hours for task {n}</span>
+            <input
+              data-task-input={`${row.id}-hours`}
+              className={`${compactField} w-[4.5rem] text-center tabular-nums`}
+              inputMode="decimal"
+              value={row.hours}
+              placeholder="h?"
+              aria-invalid={hoursError ? true : undefined}
+              onChange={(e) => onChange({ hours: e.target.value, guess: null })}
+            />
+          </label>
+          <Stepper label={`More hours for task ${n}`} icon="plus" onClick={() => onNudge(1)} />
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove task ${n}`}
+            className="grid size-10 place-items-center rounded-full text-quiet transition-colors hover:bg-cut-soft hover:text-cut"
+          >
+            <Icon name="x" className="size-4" />
+          </button>
+        </div>
+      </div>
+      {titleError || hoursError ? <p className="mt-1.5 text-sm text-cut">{titleError ?? hoursError}</p> : null}
+      <AnimatePresence initial={false}>
+        {row.guess ? (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-2 rounded-xl border border-dashed border-lavender bg-lavender-soft px-3 py-2.5 text-sm">
+              <p className="text-charcoal">
+                <span className="mr-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b54d6]">Guess</span>
+                {modelName} guesses <strong>{row.guess.low_hours}–{row.guess.high_hours} h</strong>, most likely {row.guess.likely_hours} h.{" "}
+                <span className="text-slate">{row.guess.basis}</span>
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => row.guess && onChange(confirmGuess(row, row.guess.likely_hours))}
+                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal"
+                >
+                  Use {row.guess.likely_hours} h
+                </button>
+                <span className="text-xs text-quiet">or type your own hours above. Not counted until you choose.</span>
+              </div>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function PileSection({
+  pile,
+  rows,
+  total,
+  modelName,
+  errors,
+  onMove,
+  onNudge,
+  onHours,
+  contextId,
+  thisWeek,
+}: {
+  pile: Pile;
+  rows: TaskRow[];
+  total: string | null;
+  modelName: string;
+  errors: Record<string, string>;
+  onMove: (id: string, to: Pile) => void;
+  onNudge: (row: TaskRow, delta: number) => void;
+  onHours: (id: string, hours: string) => void;
+  contextId: string;
+  thisWeek: TaskRow[];
+}) {
+  const accent = pile === "this_week" ? "bg-go-soft text-go" : pile === "later" ? "bg-sun-soft text-defer" : "bg-cut-soft text-cut";
+  return (
+    <section aria-labelledby={`pile-${pile}`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 id={`pile-${pile}`} className="flex items-center gap-2 text-lg">
+          <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${accent}`}>{PILE_LABEL[pile]}</span>
+          <span className="text-sm font-normal text-quiet">{PILE_HELP[pile]}</span>
+        </h3>
+        {total ? <span className="font-mono text-sm text-quiet">{total}</span> : null}
+      </div>
+      <ul className="mt-2 space-y-2">
+        <AnimatePresence initial={false}>
+          {rows.map((row) => (
+            <motion.li
+              key={row.id}
+              layout
+              layoutId={row.id}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35, ease: EASE }}
+              className="rounded-2xl border border-rule bg-white p-3.5"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="min-w-0 flex-1 font-semibold text-charcoal">{row.title}</p>
+                <div className="flex items-center gap-1.5">
+                  <Stepper label={`Fewer hours for ${row.title}`} icon="minus" onClick={() => onNudge(row, -1)} small />
+                  <label>
+                    <span className="sr-only">Hours for {row.title}</span>
+                    <input
+                      className={`${compactField} w-16 !px-2 !py-1.5 text-center text-sm tabular-nums`}
+                      inputMode="decimal"
+                      value={row.hours}
+                      aria-invalid={errors[`${row.id}.hours`] ? true : undefined}
+                      onChange={(e) => onHours(row.id, e.target.value)}
+                    />
+                  </label>
+                  <span className="text-sm text-quiet">h</span>
+                  <Stepper label={`More hours for ${row.title}`} icon="plus" onClick={() => onNudge(row, 1)} small />
+                </div>
+              </div>
+              {row.reason ? (
+                <p className="mt-1.5 text-sm text-slate">
+                  <span className="font-medium text-electric-ink">{modelName}:</span> {row.reason}
+                </p>
+              ) : null}
+              {row.suggested && row.suggested !== row.pile ? (
+                <p className="mt-1 text-xs text-quiet">You moved this. {modelName} suggested {PILE_LABEL[row.suggested]}.</p>
+              ) : null}
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Where ${row.title} goes`}>
+                {PILES.map((to) => (
+                  <button
+                    key={to}
+                    type="button"
+                    aria-pressed={row.pile === to}
+                    onClick={() => onMove(row.id, to)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      row.pile === to ? "bg-charcoal text-white" : "bg-shell text-charcoal hover:bg-rule"
+                    }`}
+                  >
+                    {PILE_LABEL[to]}
+                  </button>
+                ))}
+                {pile !== "this_week" ? (
+                  <Link
+                    href={reviewLink(contextId)}
+                    onClick={() => handOff(contextId, thisWeek, { title: row.title, hours: row.hours })}
+                    className="ml-auto text-xs font-semibold text-electric-ink underline-offset-4 hover:underline"
+                  >
+                    Not sure? Get a full second opinion
+                  </Link>
+                ) : null}
+              </div>
+            </motion.li>
+          ))}
+        </AnimatePresence>
+        {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-rule px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
+      </ul>
+    </section>
+  );
+}
+
+function SlowNote({ show }: { show: boolean }) {
+  return (
+    <p aria-live="polite" className="mt-2 text-xs text-quiet">
+      {show
+        ? "Still waiting for the AI. It usually answers in seconds; if it doesn't, this stops by itself within about 100 seconds and tells you. Nothing changes until you choose."
+        : null}
+    </p>
+  );
+}
+
+function Failure({ failure }: { failure: PlanFailure | null }) {
+  if (!failure) return null;
+  return (
+    <div role="alert" className="mt-5 rounded-2xl border border-cut/30 bg-cut-soft px-4 py-3 text-sm text-charcoal">
+      {failure.message}
+    </div>
+  );
+}
+
+function Panel({ children }: { children: ReactNode }) {
+  return (
+    <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.35, ease: EASE }}>
+      {children}
+    </motion.div>
+  );
+}
+
+function Kicker({ children }: { children: ReactNode }) {
+  return <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-quiet">{children}</p>;
+}
+
+function Chip({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.94 }}
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-white px-3.5 py-2 text-sm font-medium text-charcoal transition-colors hover:border-charcoal/30"
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+function Stepper({ label, icon, onClick, small = false }: { label: string; icon: IconName; onClick: () => void; small?: boolean }) {
+  return (
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.88 }}
+      onClick={onClick}
+      aria-label={label}
+      className={`grid shrink-0 place-items-center rounded-full bg-white text-charcoal ring-1 ring-rule transition-colors hover:ring-charcoal/30 ${small ? "size-8" : "size-10"}`}
+    >
+      <Icon name={icon} className={small ? "size-3.5" : "size-4"} />
+    </motion.button>
+  );
+}

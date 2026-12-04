@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 
 import { ContextSummary, formatUtc } from "@/components/intake/context-summary";
 import { DraftWorkspace } from "@/components/intake/draft-workspace";
-import { getStrategicContext } from "@/lib/strategic-context/api-client";
+import { modelDisplayName } from "@/lib/review/present";
+import { getAiStatus, getStrategicContext } from "@/lib/strategic-context/api-client";
 import { isContextId, type StrategicContext } from "@/lib/strategic-context/types";
 
 export const metadata: Metadata = {
@@ -45,19 +46,21 @@ function Heading({ step, title, intro }: { step: string; title: string; intro: s
   return (
     <div className="max-w-2xl">
       <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">{step}</p>
-      <h1 className="mt-3 font-display text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
+      <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-soft">{intro}</p>
     </div>
   );
 }
 
-function Confirmed({ context }: { context: StrategicContext }) {
+async function Confirmed({ context }: { context: StrategicContext }) {
+  const ai = await getAiStatus();
+  const model = ai.ok && ai.data.model ? modelDisplayName(ai.data.model) : null;
   return (
     <>
       <Heading
-        step="Confirmed"
-        title="Strategic context confirmed."
-        intro="This is now the baseline for your reviews. It can no longer be edited."
+        step="All set"
+        title="You're set up. What's competing for your time?"
+        intro="Everything you plan is now measured against the goal and hours below. Start with your week: list what's on your plate and sort it into a week that fits."
       />
       <div className="mt-10 max-w-2xl rounded-2xl border border-line bg-white/70 p-6">
         <p className="font-mono text-xs uppercase tracking-wider text-muted">
@@ -68,26 +71,38 @@ function Confirmed({ context }: { context: StrategicContext }) {
           <ContextSummary details={context.details} />
         </div>
       </div>
-      <p className="mt-6 max-w-2xl text-sm text-muted">
-        You can now check whether a new commitment fits your weekly capacity. That check only
-        calculates hours; recommendations and the full weekly review are planned for a later
-        milestone. This context is held in the API&apos;s memory only and is lost when the API
-        restarts.
-      </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
-          href={`/intake/${context.id}/capacity`}
-          className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft"
+          href={`/week/${context.id}`}
+          className="inline-flex items-center justify-center rounded-full bg-electric px-6 py-3 text-sm font-semibold text-charcoal transition-colors hover:bg-electric-deep"
         >
-          Check a commitment against capacity
+          Plan my week (Monday Sort)
+        </Link>
+        <Link
+          href={`/review/${context.id}`}
+          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
+        >
+          Check a new idea{model ? ` with ${model}` : ""}
+        </Link>
+        <Link
+          href={`/intake/${context.id}/capacity`}
+          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
+        >
+          Just check my hours (no AI)
         </Link>
         <Link
           href="/intake"
           className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
         >
-          Start another intake
+          Set up another company
         </Link>
       </div>
+      <p className="mt-6 max-w-2xl text-sm text-muted">
+        The AI only ever suggests (a sort for your week, or do it now, wait or drop it for an
+        idea); you decide. Saving decisions is
+        planned for a later version. These answers are kept only until the server restarts and
+        can no longer be edited.
+      </p>
     </>
   );
 }

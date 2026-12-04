@@ -77,3 +77,30 @@ class ContextNotConfirmedError(DomainError):
     def __init__(self, context_id: UUID) -> None:
         super().__init__(f"Strategic context {short_id(context_id)} is not confirmed yet.")
         self.context_id = context_id
+
+
+# --- Review sessions (Milestones 3.2 and 3.3) ------------------------------------------
+
+
+class ReviewNotFoundError(DomainError):
+    """No review with this id for this context (never made, or lost on an API restart)."""
+
+    def __init__(self, review_id: UUID) -> None:
+        super().__init__(f"Review {short_id(review_id)} does not exist.")
+        self.review_id = review_id
+
+
+class ChallengeLimitError(DomainError):
+    """The review has had as many challenges as it allows; the founder decides now."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__(f"This review allows at most {limit} challenges.")
+        self.limit = limit
+
+
+class ReviewBusyError(DomainError):
+    """A challenge of this review is already running."""
+
+
+class DecisionRecordedError(DomainError):
+    """The founder's decision is final for this review; it cannot be challenged or redone."""

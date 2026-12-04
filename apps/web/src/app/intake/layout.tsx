@@ -1,21 +1,23 @@
-import Link from "next/link";
+import { SiteBar } from "@/components/brand/site-bar";
 
 export default function IntakeLayout({ children }: LayoutProps<"/intake">) {
   return (
-    <>
-      <header className="sticky top-0 z-20 border-b border-line/80 bg-paper/85 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5 sm:px-8">
-          <Link href="/" className="font-display text-xl leading-none text-ink">
-            The Anti-Roadmap
-          </Link>
-          <span className="rounded-full border border-line bg-paper-2 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted">
-            Founder intake
-          </span>
-        </div>
-      </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-12 sm:px-8 lg:pt-16">
+    <div className="relative isolate flex flex-1 flex-col">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
+      >
+        <div className="absolute -right-[10%] -top-[30%] size-[60vw] max-w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(110,231,210,0.4),transparent)] blur-2xl" />
+        <div className="absolute -left-[15%] top-[10%] size-[45vw] max-w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(249,214,107,0.3),transparent)] blur-2xl" />
+      </div>
+      <SiteBar>
+        <span className="rounded-full bg-electric-soft px-3 py-1.5 text-xs font-semibold text-electric-ink">
+          Set up your company
+        </span>
+      </SiteBar>
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-10 sm:px-8 lg:pt-14">
         {children}
       </main>
-    </>
+    </div>
   );
 }

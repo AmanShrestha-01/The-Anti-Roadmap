@@ -49,6 +49,9 @@ export default defineConfig({
       cwd: "../../services/api",
       command: `.venv/bin/uvicorn anti_roadmap_api.main:app --host 127.0.0.1 --port ${API_PORT} --log-level warning`,
       url: `${API_URL}/health`,
+      // Never a real model in browser tests, even if the shell has a key for either
+      // provider: the AI review answers "not configured", which is what the suite checks.
+      env: { OPENAI_API_KEY: "", GROQ_API_KEY: "", AI_PROVIDER: "", AI_MODEL: "" },
       reuseExistingServer: false,
       timeout: 30_000,
       gracefulShutdown: shutdown,

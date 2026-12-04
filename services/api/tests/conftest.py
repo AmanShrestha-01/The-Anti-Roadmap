@@ -11,6 +11,17 @@ from anti_roadmap_api.core.config import Settings
 from anti_roadmap_api.infrastructure.memory_repository import InMemoryStrategicContextRepository
 from anti_roadmap_api.main import create_app
 
+# Every variable that selects or unlocks a model. Cleared for each test, so a key or
+# provider in the developer's shell can never change a result or reach a real model.
+AI_ENV = ("AI_PROVIDER", "AI_MODEL", "GROQ_API_KEY", "OPENAI_API_KEY", "API_REVIEW_MODEL")
+
+
+@pytest.fixture(autouse=True)
+def _no_ai_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in AI_ENV:
+        monkeypatch.delenv(name, raising=False)
+
+
 # A fixed "now" so date rules (deadline in the past, five-year horizon) are deterministic.
 FIXED_NOW = datetime(2026, 12, 3, 9, 0, tzinfo=UTC)
 
@@ -39,6 +50,8 @@ def client(clock: FixedClock) -> Iterator[TestClient]:
         Settings(env="test"),
         strategic_contexts=InMemoryStrategicContextRepository(),
         clock=clock,
+        # Never a real model, even if OPENAI_API_KEY is set in the shell.
+        reasoning_model=None,
     )
     with TestClient(app) as test_client:
         yield test_client
