@@ -113,7 +113,11 @@ services/api (FastAPI)
 ### Tooling
 
 - CI (`.github/workflows/ci.yml`): web lint, type-check, unit tests, build; API Ruff, mypy strict,
-  pytest, and a live `/health` smoke test. Passed on GitHub for the initial commit.
+  pytest, and a live `/health` smoke test. Passed on GitHub for the initial commit. A
+  separate E2E job (M2.3) runs the Playwright suite against real Uvicorn and `next start`.
+- Browser tests (`apps/web/e2e`, `apps/web/playwright.config.ts`): Playwright starts the
+  API, the web app and a second web app with no reachable API on dedicated ports, then
+  stops them (ADR-021).
 - Root `Makefile` wraps all commands.
 
 ## Target design [Planned]

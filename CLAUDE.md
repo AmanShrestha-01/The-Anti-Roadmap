@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 2, sub-milestones M2.1 (founder intake and confirmation) and M2.2 (deterministic commitment and capacity core) built.**
+**Current milestone: 2, sub-milestones M2.1 (founder intake and confirmation) and M2.2 (deterministic commitment and capacity core) built; M2.3 (essential browser automation) awaiting review.**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.
@@ -72,7 +72,7 @@ Run `make check` (or the individual commands in `README.md`). All of these must 
 Then:
 
 - Add or update tests for new behaviour (pytest; `node --test` for pure web modules;
-  Playwright planned).
+  Playwright in `apps/web/e2e` for browser flows, run with `make e2e`).
 - Update the relevant docs, especially the built/planned status in `docs/ROADMAP.md`,
   and record significant choices in `docs/DECISIONS.md`.
 - Review the diff for secrets and accidental data before committing.

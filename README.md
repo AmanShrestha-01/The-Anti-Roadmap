@@ -7,7 +7,7 @@ uncertainty and opportunity cost. The founder approves every final decision.
 
 Built for the HETIC AI Agents for Founders Challenge 2026.
 
-> **Status: Milestone 2 in progress (M2.1 and M2.2 built).** What exists today is a
+> **Status: Milestone 2 in progress (M2.1 and M2.2 built; M2.3 browser tests awaiting review).** What exists today is a
 > landing page, a founder intake flow (enter company, goal and weekly capacity → review
 > and edit the structured draft → confirm it explicitly), a deterministic capacity check
 > of a new commitment against the confirmed weekly hours, the API behind them, tests and
@@ -95,8 +95,9 @@ Interactive API docs are at http://localhost:8000/docs unless `API_ENV=productio
 
 ## Tests and checks
 
-`make check` runs the same checks as the CI workflow (CI additionally smoke-tests a running
-Uvicorn server). Known open engineering risks are listed in
+`make check` runs the same checks as CI's Web and API jobs (CI additionally smoke-tests a
+running Uvicorn server). `make e2e` runs the Playwright browser tests, which CI runs as a
+separate E2E job. Known open engineering risks are listed in
 [docs/ROADMAP.md](docs/ROADMAP.md#known-open-risks). Individually:
 
 | Check                 | Command                                                       |
@@ -108,6 +109,7 @@ Uvicorn server). Known open engineering risks are listed in
 | API lint + format     | `cd services/api && .venv/bin/ruff check . && .venv/bin/ruff format --check .` |
 | API type-check        | `cd services/api && .venv/bin/mypy` (source and tests)        |
 | API tests             | `cd services/api && .venv/bin/pytest`                         |
+| Browser tests (E2E)   | `make e2e` (Playwright; builds, starts the API and web app, stops them) |
 
 See [docs/TESTING.md](docs/TESTING.md) for what is and isn't covered.
 

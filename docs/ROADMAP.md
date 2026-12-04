@@ -36,9 +36,11 @@ resolved or consciously re-accepted before it starts to matter.
   (also reported by `npm ci` in CI: 0 vulnerabilities). Planned for Milestone 5.
 - **Actions pinned to mutable tags.** `actions/checkout`, `setup-node` and `setup-python`
   use `@v7`, not commit SHAs.
-- **No automated web tests.** The responsive layout and the M2.1 intake flow were checked
-  with a throwaway headless-Chrome script outside the repo, not in CI. Playwright is
-  planned for later in Milestone 2.
+- **Browser tests are a small essential set.** Since M2.3, Playwright covers intake,
+  confirmation, a version conflict, the capacity check, invalid input, an unavailable API
+  and overflow at 375 and 1440 px, in Chromium only. Other browsers, timeout recovery,
+  screen readers and the pages without JavaScript are still untested (see
+  `docs/TESTING.md`).
 - **Python 3.13 untested.** README lists 3.12 and 3.13 as supported; local and CI runs
   use 3.12 only.
 - **`@types/node` ^20 on a Node 26 runtime.** Accepted in ADR-012; revisit when server
@@ -64,9 +66,11 @@ workflow):
 - **Redundant "0 h to displace" row.** When a proposal fits, the capacity result can still
   show "Existing work to displace for it to fit: 0 h". The figure is correct, just
   unnecessary.
-- **Interactive browser checks not automated.** The capacity page's accessibility,
-  out-of-date marking and result states were checked with temporary headless-Chrome
-  scripts outside the repo (see `docs/TESTING.md`), not in CI. Playwright is still planned.
+- **Interactive browser checks only partly automated.** Since M2.3, Playwright covers the
+  capacity page's LaunchPad result, its announcement, out-of-date marking and invalid
+  input. The other result states (proposal larger than the week, existing overload,
+  unknown estimates) and the accessible names were checked only by the M2.2 builder
+  scripts (see `docs/TESTING.md`).
 
 ## Milestone 2: Deterministic core and strategic context ⏳ (approved, in progress)
 
@@ -96,9 +100,19 @@ CORS is no longer needed: the web server calls the API server-side (ADR-013).
 
 Nothing is stored: commitments are re-entered per check until persistence (Milestone 4).
 
-### Remaining in Milestone 2 (not started)
+### M2.3 Essential browser automation 🔍 (built, awaiting review)
 
-- First Playwright test of the landing page, the intake flow and the capacity check.
+| Item | Status |
+| ---- | ------ |
+| Playwright 1.65.2 (Chromium) in `apps/web`, run against real Uvicorn and `next start` through Playwright's `webServer`, with dedicated ports, no server reuse and a clean shutdown (ADR-021) | ✅ |
+| 9 tests: intake, edit and confirm; invalid intake input; stale-version conflict; LaunchPad AI capacity (15 h, 12 h, 10 h, 7 h short); invalid capacity input; API unavailable (intake and pages); no overflow at 375 and 1440 px | ✅ |
+| One command: `make e2e` (`npm run test:e2e`); local results 9 of 9, 90 of 90 with `--repeat-each=10`, and 3 clean back-to-back runs | ✅ |
+| CI: a separate E2E job (API venv, `npx playwright install --with-deps chromium`, `npm run test:e2e`); the Web and API jobs are unchanged | ✅ written, not yet run on GitHub |
+
+### Remaining in Milestone 2
+
+- Nothing beyond review of M2.3. Broader browser coverage (other browsers, timeout
+  recovery, screen readers) is not planned for Milestone 2.
 
 ## Milestone 3: AI-assisted reviews ⏳ (proposed)
 

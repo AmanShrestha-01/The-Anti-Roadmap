@@ -26,7 +26,63 @@ the suite.
 | `src/lib/capacity/form.test.ts` | Form → request mapping for the capacity check (LaunchPad, skipped blank rows, rows with hours but no description still sent), hours parsing (blank → no estimate, negative numbers sent as numbers so the API explains the range, other text forwarded for the API to reject), API field paths mapped back to the right input |
 | `src/lib/capacity/present.test.ts` | **Rows:** the result rows the page builds from the API's figures, with no arithmetic. A proposal larger than the week is shown as "None would be enough", never as a displacement figure. Existing overload is shown apart from what the proposal adds. An exact fit has no added-shortfall row. "At least 0 h" is shown as "Unknown (0 h estimated)". **Announcements:** the live-region text for a result and for out-of-date figures. **Labels:** a unique accessible name for every commitment field. **Shape check:** it requires the new shortfall fields and rejects a non-null recommendation |
 
-39 tests (21 from M2.1, 18 for M2.2). Components and pages are covered by the browser checks below until Playwright.
+39 tests (21 from M2.1, 18 for M2.2). These cover pure modules only. Components and pages
+are exercised only by the Playwright tests below, and only for the pages and interactions
+listed there.
+
+### Browser (`apps/web/e2e`, Playwright) [M2.3]
+
+Playwright 1.65.2 with its bundled Chromium. The tests run against the real services:
+Uvicorn serving FastAPI, and `next start` serving the production build. Each test
+creates its own strategic context through the API, so tests share no state and run on 2
+workers. There are no retries and no sleeps: waiting is done with Playwright's
+auto-waiting assertions. Traces, screenshots and videos are off, so form contents are
+not kept in artifacts. A global setup first checks that the "closed" API port (8798)
+refuses a connection, and stops the run with a clear error if anything is listening there.
+
+**Exactly what is covered:**
+
+| Page | Interactions exercised |
+| ---- | ---------------------- |
+| `/` (landing) | Loaded only, for the overflow check at 375 and 1440 px. No content or links are asserted. |
+| `/intake` | Filling every required field and the constraints field (target date and other goals are left empty); "Create draft"; the API's field errors for team size and capacity; focus on the first invalid field; values kept; the "not reachable" alert when the API is down; overflow. |
+| `/intake/[id]`, draft | The version line; the summary's weekly capacity; editing capacity and the goal; confirmation disabled while edits are unsaved; "Save changes" (success and version conflict); the acknowledgement checkbox; "Confirm strategic context". "Discard edits", "Check the saved draft" and the timeout messages are **not** exercised. |
+| `/intake/[id]`, confirmed | The "Strategic context confirmed." heading after confirming; overflow. Its links are not followed. |
+| `/intake/[id]`, API down | The load-error heading; no version shown. |
+| `/intake/[id]/capacity` | Week, up to 3 existing rows and the proposal; "Check capacity"; the LaunchPad AI figures; the status announcement; the out-of-date mark after an edit; a field error with focus; overflow with a result; the load-error heading when the API is down. Other result states (a proposal larger than the week, existing overload, missing estimates, exact fit) are **not** exercised in the browser; they are covered by the API and unit tests. |
+| Not covered | `not-found` pages, the draft-context version of the capacity page ("Confirm your context first"), keyboard-only use, and any page not listed above. |
+
+| Test file | Test | What it checks |
+| --------- | ---- | -------------- |
+| `intake.spec.ts` | Create, edit, confirm | Intake form → redirect to the draft (version 1) → unsaved edit disables confirmation → save gives version 2 → ticking the version 2 acknowledgement and confirming shows "Strategic context confirmed."; the API then holds `confirmed`, version 3, 12 h |
+| | Invalid input: alert and field errors shown, focus on first invalid field, values kept, still on `/intake` | Team size 0 and capacity 0 (allowed by the browser, rejected by the API): `role="alert"` "Some fields need attention." (the `role` is what makes screen readers announce it; no screen reader was used); `aria-invalid` and error text on team size, error text on capacity; focus on team size; company, stage and constraints kept; URL still `/intake` |
+| | Stale version | The API saves version 2 behind the page's back; saving from the page shows the conflict alert; the API still holds the other save (team size 3, goal unchanged); the typed value stays in the form |
+| `capacity.spec.ts` | LaunchPad AI | Confirmed 15 h context; 4 + 5 + 3 h existing and a 10 h proposal give 15 h capacity, 12 h existing, 22 h total, 7 h over capacity (all added by the proposal), 7 h to displace; the status region announces the result; the "not a recommendation" note; editing an input marks the result out of date and announces it |
+| | Invalid input | 1.3 h is rejected by the API: alert, `aria-invalid`, "Use quarter hours…" on the field, focus on it, all values kept, no result shown |
+| `api-unavailable.spec.ts` | Intake with no API | A second `next start` points at a closed port: submitting says the service "is not reachable right now" and "your draft was not created", stays on `/intake`, keeps the answers |
+| | Pages with no API | The draft page and the capacity page show their load-error headings; no version, form or result is shown |
+| `responsive.spec.ts` | 375 px and 1440 px | No horizontal overflow on `/`, `/intake`, a confirmed context's page and its capacity page, including with a capacity result shown |
+
+9 tests. Command: `make e2e` (or `cd apps/web && npm run test:e2e`). See "Running tests".
+
+**Evidence (2026-12-03, local, macOS, Node 26.8.2, Python 3.12):**
+- `make e2e`: 9 passed.
+- `npx playwright test --repeat-each=10`: 90 of 90 passed, so every test ran 10 times.
+- 3 back-to-back runs: 9 passed each time, with no process or port left behind.
+- With a dummy server on port 3799, the run fails at startup ("not able to start")
+  instead of testing the wrong server.
+- With a dummy server on port 8798, the preflight stops the run (exit 1) with "port 8798
+  must refuse connections … but it is accepting connections".
+- After the review cleanup: `make check` passed, and `npm run test:e2e` gave 9 of 9.
+
+Two problems in the first draft of the tests, both fixed in the tests themselves, not
+the app:
+- Next.js renders its own empty `role="alert"` route announcer, so the tests exclude it
+  when looking for the form's alert.
+- Port 1 was first used as the "closed" API port. It is on the Fetch standard's list of
+  blocked ports, so `fetch()` rejects it before connecting. The app correctly reported
+  that as an uncertain outcome, but it did not simulate a stopped API. The suite now
+  uses port 8798.
 
 ### Static checks
 
@@ -43,7 +99,11 @@ the suite.
 ### CI
 
 `.github/workflows/ci.yml` is configured to run all of the above on every push to `main`
-and every pull request, plus a smoke test that starts Uvicorn and polls `/health`.
+and every pull request, plus a smoke test that starts Uvicorn and polls `/health`. A third
+job, **E2E**, added in M2.3, installs the API into `services/api/.venv`, runs `npm ci` and
+`npx playwright install --with-deps chromium`, then `npm run test:e2e`. It runs alongside
+the fast Web and API jobs, which are unchanged. It has not run on GitHub yet: this
+branch is not pushed.
 
 **Status:** the first run, for the initial commit `ecbe51b` ([run 47010440570](https://github.com/AmanShrestha-01/The-Anti-Roadmap/actions/runs/47010440570),
 2026-12-03 UTC), passed both jobs. Web: `npm ci` (0 vulnerabilities), lint, type-check,
@@ -54,9 +114,30 @@ than assuming a commit passed.
 ## Running tests
 
 ```bash
-make check                                  # everything
+make check                                  # lint, type checks, unit tests, build
+make e2e                                    # Playwright browser tests (builds first)
 cd services/api && .venv/bin/pytest -v      # API tests only
+cd apps/web && npx playwright test e2e/capacity.spec.ts   # one browser test file (after a build)
 ```
+
+`make e2e` needs `make install` first: the API's `.venv` and the web `node_modules`.
+
+**Chromium download:**
+- `make e2e` runs `npx playwright install chromium` first. That downloads Playwright's
+  Chromium headless shell (about 100 MB, into the user's Playwright cache) only if it is
+  missing.
+- `npm run test:e2e` does not download anything. If Chromium is missing, it fails and
+  says to run `npx playwright install`.
+- `npm ci` does not download browsers.
+- CI runs `npx playwright install --with-deps chromium`, which also installs the system
+  libraries.
+
+**Ports:**
+- The suite uses 8799 (API), 3799 (web) and 3798 (web with no API).
+- It needs 8798 to be closed; the preflight checks this.
+- Override them with `E2E_API_PORT`, `E2E_WEB_PORT`, `E2E_WEB_NO_API_PORT` and
+  `E2E_CLOSED_PORT`.
+- It never reuses a server that is already running on those ports.
 
 ## Manual verification done for Milestone 1
 
@@ -192,8 +273,11 @@ LaunchPad AI context (15 h a week).
 
 ## Not yet covered [Planned]
 
-- **Web automated tests.** Playwright tests of the landing page, the intake flow and the capacity check are
-  planned for later in Milestone 2; the checks above are manual until then.
+- **Browser coverage beyond the essentials.** The Playwright suite is deliberately small:
+  - Chromium only: no Firefox or WebKit.
+  - Not covered: the "Check the saved draft" recovery after a timeout, a real screen
+    reader, the pages without JavaScript, and keyboard-only walkthroughs.
+  - The earlier manual and builder-run checks above remain the only evidence for those.
 - **Verdict rules**: no DO / DEFER / DROP logic exists yet (Milestone 3). Capacity
   calculations are covered by an exhaustive small-value grid rather than a
   property-based testing library, to avoid a new dependency.

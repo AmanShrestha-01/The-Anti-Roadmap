@@ -247,3 +247,35 @@ Status values: Accepted, Superseded, Proposed.
 - **Trade-offs:** Founders cannot enter effort finer than 15 minutes. Nothing is
   persisted, so commitments must be re-entered for each check until persistence arrives
   (Milestone 4). Only one proposal is assessed at a time.
+
+## ADR-021: A small Playwright suite against the real services
+
+- **Status:** Proposed (M2.3, awaiting review)
+- **Context:** The browser flows had been checked only with throwaway scripts outside
+  the repo. M2.3 needs a reproducible suite that runs in CI, while staying small and
+  stable.
+- **Decision:**
+  - `@playwright/test` 1.65.2, pinned exactly because each version is tied to a browser
+    build. Chromium only.
+  - Tests run against the production build (`next start`) and real Uvicorn, as the
+    bundled Next.js testing guide recommends. There are no mocks.
+  - Playwright's `webServer` starts three processes on dedicated ports (8799, 3799,
+    3798) with `reuseExistingServer: false`, and stops them with SIGTERM. A busy port
+    fails the run instead of testing whatever is running there.
+  - "API unavailable" is a second `next start` whose `API_BASE_URL` is a closed port.
+    Stopping the shared API would interfere with tests running in parallel. The closed
+    port must not be on the Fetch standard's blocked list, or `fetch()` rejects it before
+    connecting. A global-setup preflight makes one connection attempt and fails the run
+    unless that port refuses it.
+  - Each test creates its own strategic context through the API, so the tests can run on
+    2 workers with no retries. Waiting uses Playwright's auto-waiting assertions, not
+    sleeps.
+  - Traces, screenshots and videos are off.
+  - CI runs the suite as a separate E2E job, so the fast Web and API jobs are unchanged.
+- **Trade-offs:**
+  - Each E2E run builds the web app and downloads Chromium in CI (about 100 MB), so it is
+    slower than the unit jobs.
+  - With no traces or screenshots, a CI failure has to be diagnosed from the test output
+    and the servers' stderr, which Playwright prints with draft ids shortened.
+  - Firefox and WebKit are not covered.
+

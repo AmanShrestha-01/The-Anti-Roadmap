@@ -6,7 +6,7 @@ WEB := apps/web
 API := services/api
 
 .PHONY: help install install-web install-api dev-web dev-api \
-        lint typecheck test build check
+        lint typecheck test build check e2e
 
 help:
 	@echo "install    Install web (npm ci) and API (venv + pip) dependencies"
@@ -16,7 +16,8 @@ help:
 	@echo "typecheck  tsc (web) + mypy --strict (API)"
 	@echo "test       Web unit tests (node --test) + pytest (API)"
 	@echo "build      Production build of the web app"
-	@echo "check      Everything CI runs: lint, typecheck, test, build"
+	@echo "check      Lint, typecheck, unit tests and build (the fast CI jobs)"
+	@echo "e2e        Playwright browser tests against real FastAPI + Next.js (needs install)"
 
 install: install-web install-api
 
@@ -49,3 +50,8 @@ build:
 	cd $(WEB) && npm run build
 
 check: lint typecheck test build
+
+# Browser tests: installs Playwright's Chromium if missing, builds the web app, then
+# starts Uvicorn and `next start` on dedicated ports (see apps/web/playwright.config.ts).
+e2e:
+	cd $(WEB) && npx playwright install chromium && npm run test:e2e
