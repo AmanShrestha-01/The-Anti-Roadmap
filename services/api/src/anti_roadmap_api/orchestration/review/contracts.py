@@ -16,8 +16,14 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, ConfigDict
 
 Verdict = Literal["DO", "DEFER", "DROP"]
+# "founder_challenge" is the founder's counterevidence in a reconsideration (3.2) only.
 Source = Literal[
-    "initiative", "founder_evidence", "strategic_context", "capacity_engine", "commitments"
+    "initiative",
+    "founder_evidence",
+    "strategic_context",
+    "capacity_engine",
+    "commitments",
+    "founder_challenge",
 ]
 
 TEXT_LIMIT = 700
@@ -143,3 +149,38 @@ class VerifierFindings(Contract):
     @property
     def blocking(self) -> list[VerifierFinding]:
         return [f for f in self.findings if f.severity == "blocking"]
+
+
+# --- Reconsideration after a founder challenge (Milestone 3.2) -------------------------
+
+
+class ChallengeClaim(Contract):
+    """One point the founder's challenge makes, checked only against the review's data."""
+
+    claim: Short
+    # consistent_with_data: matches what the confirmed context, commitments or capacity
+    # facts already say. contradicted_by_data: conflicts with them. unverified_claim: new
+    # information nothing in the data can confirm; it stays the founder's word.
+    status: Literal["consistent_with_data", "contradicted_by_data", "unverified_claim"]
+    basis: Short
+    relevance: Literal["material", "minor", "irrelevant"]
+
+
+class ChallengeAssessment(Contract):
+    summary: Text
+    claims: Annotated[list[ChallengeClaim], AfterValidator(_at_most(MAX_ITEMS))]
+    # Whether it speaks to the previous recommendation's ``what_would_change``.
+    addresses_what_would_change: bool
+    # The challenge text tried to instruct the AI (change role, rules or verdict).
+    instruction_attempt: bool
+    leaning: Verdict
+
+
+class ReconsiderationDraft(Contract):
+    """A full recommendation again, plus what the challenge did and did not change."""
+
+    recommendation: RecommendationDraft
+    new_evidence: Text
+    reasoning_changed: Items
+    unchanged_constraints: Items
+    why: Text

@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, Protocol, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel
@@ -139,7 +139,7 @@ def _hours(minutes: int | None) -> float | None:
     return None if minutes is None else float(hours_from_minutes(minutes))
 
 
-def _base_data(request: ReviewRequest, assessment: CapacityAssessment) -> dict[str, Any]:
+def base_data(request: ReviewRequest, assessment: CapacityAssessment) -> dict[str, Any]:
     d = request.context.details
     f = assessment.figures
     i = request.initiative
@@ -194,7 +194,7 @@ def _base_data(request: ReviewRequest, assessment: CapacityAssessment) -> dict[s
     }
 
 
-def _founder_texts(request: ReviewRequest) -> list[str]:
+def founder_texts(request: ReviewRequest) -> list[str]:
     d = request.context.details
     i = request.initiative
     return [
@@ -216,11 +216,11 @@ def _document(data: dict[str, Any]) -> str:
     return json.dumps(data, ensure_ascii=False, indent=1)
 
 
-def _findings(model: BaseModel) -> dict[str, Any]:
+def findings_of(model: BaseModel) -> dict[str, Any]:
     return model.model_dump(mode="json")
 
 
-def _texts(model: BaseModel, *, skip: frozenset[str] = frozenset()) -> list[str]:
+def texts_in(model: BaseModel, *, skip: frozenset[str] = frozenset()) -> list[str]:
     """Every string in a role's output, for the deterministic text checks."""
     found: list[str] = []
 
@@ -242,13 +242,27 @@ def _texts(model: BaseModel, *, skip: frozenset[str] = frozenset()) -> list[str]
 # --- The graph ------------------------------------------------------------------------
 
 
-def build_review_graph(
+class Caller(Protocol):
+    def __call__(
+        self,
+        role: str,
+        instructions: str,
+        data: dict[str, Any],
+        output_type: type[OutputT],
+        check: Callable[[OutputT], list[str]] | None = None,
+    ) -> OutputT: ...
+
+
+def make_caller(
     model: StructuredModel,
     *,
     call_timeout_seconds: float,
     deadline_seconds: float,
     clock: Callable[[], float] = time.monotonic,
-) -> Any:  # The compiled graph's generic type is not useful outside this module.
+) -> "Caller":
+    """A ``call(role, instructions, data, output_type, check=None)`` bound to one run's
+    deadline. Every call gets ``min(call timeout, time left)``; with a second or less
+    left, the run stops with a timeout rather than starting a call it cannot finish."""
     started = clock()
 
     def budget() -> float:
@@ -289,6 +303,30 @@ def build_review_graph(
             raise ModelOutputError(f"The {role} answer failed validation twice.")
         return result
 
+    return call
+
+
+def check_sources(draft: RecommendationDraft, *, challenged: bool) -> list[str]:
+    """Evidence may cite the founder's challenge only in a reconsideration."""
+    if challenged or all(e.source != "founder_challenge" for e in draft.evidence):
+        return []
+    return ["Evidence cites a founder challenge, but there is none in this review."]
+
+
+def build_review_graph(
+    model: StructuredModel,
+    *,
+    call_timeout_seconds: float,
+    deadline_seconds: float,
+    clock: Callable[[], float] = time.monotonic,
+) -> Any:  # The compiled graph's generic type is not useful outside this module.
+    call = make_caller(
+        model,
+        call_timeout_seconds=call_timeout_seconds,
+        deadline_seconds=deadline_seconds,
+        clock=clock,
+    )
+
     def prepare_context(state: ReviewState) -> ReviewState:
         request = state["request"]
         i = request.initiative
@@ -311,13 +349,13 @@ def build_review_graph(
         return {"assessment": assessment, "revisions": 0, "trace": ["prepare_context"]}
 
     def _base(state: ReviewState) -> dict[str, Any]:
-        return _base_data(state["request"], state["assessment"])
+        return base_data(state["request"], state["assessment"])
 
     def _allowed(state: ReviewState, paused_ids: Sequence[str] = ()) -> frozenset[Decimal]:
         return review_rules.allowed_hour_figures(
             state["assessment"],
             paused_ids,
-            quoted=review_rules.hour_figures_in(_founder_texts(state["request"])),
+            quoted=review_rules.hour_figures_in(founder_texts(state["request"])),
         )
 
     def analyst(state: ReviewState) -> ReviewState:
@@ -325,7 +363,7 @@ def build_review_graph(
         allowed = _allowed(state)
 
         def check(out: AnalystFindings) -> list[str]:
-            return review_rules.check_text(_texts(out), allowed) + review_rules.check_ids(
+            return review_rules.check_text(texts_in(out), allowed) + review_rules.check_ids(
                 out.at_risk_commitment_ids,
                 (c.id for c in assessment.existing),
                 what="at_risk_commitment_ids",
@@ -336,13 +374,13 @@ def build_review_graph(
 
     def strategist(state: ReviewState) -> ReviewState:
         allowed = _allowed(state)
-        data = {**_base(state), "analyst": _findings(state["analyst"])}
+        data = {**_base(state), "analyst": findings_of(state["analyst"])}
         findings = call(
             "strategist",
             prompts.STRATEGIST,
             data,
             StrategistFindings,
-            lambda out: review_rules.check_text(_texts(out), allowed),
+            lambda out: review_rules.check_text(texts_in(out), allowed),
         )
         return {"strategist": findings, "trace": ["strategist"]}
 
@@ -350,24 +388,24 @@ def build_review_graph(
         allowed = _allowed(state)
         data = {
             **_base(state),
-            "analyst": _findings(state["analyst"]),
-            "strategist": _findings(state["strategist"]),
+            "analyst": findings_of(state["analyst"]),
+            "strategist": findings_of(state["strategist"]),
         }
         findings = call(
             "skeptic",
             prompts.SKEPTIC,
             data,
             SkepticFindings,
-            lambda out: review_rules.check_text(_texts(out), allowed),
+            lambda out: review_rules.check_text(texts_in(out), allowed),
         )
         return {"skeptic": findings, "trace": ["skeptic"]}
 
     def _with_roles(state: ReviewState) -> dict[str, Any]:
         return {
             **_base(state),
-            "analyst": _findings(state["analyst"]),
-            "strategist": _findings(state["strategist"]),
-            "skeptic": _findings(state["skeptic"]),
+            "analyst": findings_of(state["analyst"]),
+            "strategist": findings_of(state["strategist"]),
+            "skeptic": findings_of(state["skeptic"]),
         }
 
     def synthesize(state: ReviewState) -> ReviewState:
@@ -378,7 +416,7 @@ def build_review_graph(
         return {"draft": draft, "trace": ["synthesize"]}
 
     def verifier(state: ReviewState) -> ReviewState:
-        data = {**_with_roles(state), "draft_recommendation": _findings(state["draft"])}
+        data = {**_with_roles(state), "draft_recommendation": findings_of(state["draft"])}
         verification = call("verifier", prompts.VERIFIER, data, VerifierFindings)
         return {"verification": verification, "trace": ["verifier"]}
 
@@ -394,8 +432,9 @@ def build_review_graph(
         )
         allowed = _allowed(state, draft.paused_commitment_ids)
         problems += review_rules.check_text(
-            _texts(draft, skip=frozenset({"paused_commitment_ids"})), allowed
+            texts_in(draft, skip=frozenset({"paused_commitment_ids"})), allowed
         )
+        problems += check_sources(draft, challenged=False)
         problems += [f"Verifier: {f.detail}" for f in verification.blocking]
         if not verification.verdict_supported and not verification.blocking:
             problems.append(f"Verifier did not support the verdict: {verification.summary}")

@@ -91,13 +91,24 @@ review with a challenge, and the outcome of your decision). Recommendations and 
 reasoning are scripted sample output for the fixed LaunchPad AI scenario: no AI model is
 called, and nothing is saved.
 
-### AI review (Milestone 3.1)
+### AI review, challenge and decision (Milestones 3.1–3.3)
 
 After confirming a context, its page links to **Check a new idea**
 (`/review/<contextId>`). Four AI roles (Analyst, Strategist, Skeptic, Verifier) weigh one
 initiative against your confirmed goal; plain code calculates every hour figure and
-checks the answer. The result is a DO / DEFER / DROP **proposal**: nothing is approved or
-saved.
+checks the answer. The result is a DO / DEFER / DROP **proposal**.
+
+Below it you can **challenge** the proposal with counterevidence (up to 2 times per
+review). Three more AI steps (challenge assessor, reconsider, verifier) return a revised
+or unchanged verdict and say what changed, what did not, and which of your points they
+could only take as your word. Disagreement alone does not change the verdict. Then you
+**make your decision**: accept the AI's proposal, or choose DO / DEFER / DROP yourself
+(an override needs a reason; a DO that doesn't fit needs your acknowledgement). The
+outcome shows the week's hours from the capacity engine.
+
+Reviews, challenges and decisions are kept in the API's memory only, and are lost when it
+restarts. The page URL carries `?review=<id>` so you can go back or reload. Nothing else
+is changed: no commitment is paused or added for you.
 
 It needs an OpenAI API key, which the API reads and the browser never sees:
 
@@ -107,7 +118,8 @@ It needs an OpenAI API key, which the API reads and the browser never sees:
    `API_REVIEW_MODEL` (default `gpt-6-luna`), and see `.env.example` for timeouts and
    token caps.
 3. Restart with `make dev-api`, run `make dev-web`, and open the review page. One review
-   makes five to seven model calls, usually in under two minutes.
+   makes five to seven model calls, usually in under two minutes; one challenge makes
+   three to five.
 
 Without a key, the review page says AI is not configured and nothing else changes. Tests
 never call the real API.

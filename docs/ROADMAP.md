@@ -174,11 +174,41 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - Hands This week's tasks (and an optional idea) to `/review/[contextId]` through a one-time, 30-minute sessionStorage hand-off; no task data in the URL.
 - Not stored; AI steps tested only with a fake model.
 
+### M3.2 Founder challenge and AI reconsideration 🔍 (built locally, awaiting review; ADR-027)
+
+- A finished review is kept in the API's memory under a `review_id` (lost on restart).
+- `POST /strategic-contexts/{id}/initiative-reviews/{review_id}/reconsiderations`: the
+  founder's counterevidence (10–1,500 characters). The original request, capacity
+  assessment and recommendation come from the stored review, not the client.
+- LangGraph `orchestration/review/reconsider.py`: Challenge assessor → Reconsider →
+  Verifier → validation, at most one revision. Returns a revised or unchanged verdict
+  with the new evidence, each point labelled as matching the data, conflicting with it,
+  or an unverified founder claim, the reasoning that changed, what did not change, and
+  why.
+- Python rejects a changed verdict without a material point that the data does not
+  contradict. The capacity engine stays the authority on hours.
+- At most 2 challenges and 4 attempts per review, one at a time, none after a decision.
+- Web: a challenge panel and reconsideration cards on `/review/[contextId]`, with
+  loading, error and timeout states.
+- Tested with a fake model only; not yet run live.
+
+### M3.3 Founder-controlled final decision 🔍 (built locally, awaiting review; ADR-027)
+
+- `POST .../initiative-reviews/{review_id}/decision`: accept the AI's latest proposal, or
+  choose DO / DEFER / DROP. An override needs a reason. A DO that the engine cannot show
+  fits needs an explicit acknowledgement, and is recorded as not feasible.
+- `domain/decision.py` works out the decided week with the capacity engine's
+  `calculate`, so its hours come from the same code. Pausing work is recorded as the
+  founder's plan; nothing is changed.
+- `GET .../initiative-reviews/{review_id}` restores the review, challenges and decision.
+  The page keeps `?review=<id>` in its URL, so going back or reloading restores it.
+- Web: a dark "Make your decision" panel, separate from the AI's verdict, then the
+  bright decision outcome (reused from the prototype) with the engine's figures.
+- Session-scoped: kept in memory until the API restarts. No database.
+
 ### Next in Milestone 3 (not started; needs approval)
 
-- M3.2: challenge and re-evaluate a review with new information.
-- M3.3: record the founder's explicit decision (approval endpoint) and persistence,
-  including saved weeks.
+- Persistence for reviews, decisions and saved weeks (planned with Milestone 4).
 - Context clarification workflow.
 
 ## Milestone 4: Weekly review, documents and persistence ⏳ (proposed)

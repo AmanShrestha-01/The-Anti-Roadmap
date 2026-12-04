@@ -10,10 +10,11 @@
  */
 
 /**
- * "assess" is a read-only capacity calculation and "review" a read-only AI review: they
- * store and change nothing.
+ * "assess" is a read-only capacity calculation and "review" an AI review or challenge:
+ * they change nothing the founder owns (a review is kept in memory only so it can be
+ * challenged). "decide" records the founder's decision on a review, so it is a write.
  */
-export type Operation = "create" | "load" | "save" | "confirm" | "assess" | "review" | "plan";
+export type Operation = "create" | "load" | "save" | "confirm" | "assess" | "review" | "plan" | "decide";
 
 export type Failure =
   /** The connection was refused or the host did not resolve: the request was never sent. */
@@ -85,7 +86,7 @@ export function failureMessage(operation: Operation, failure: Failure): string {
     return `${sentence(cause)}, so the AI could not finish this step of your Monday Sort. It stores nothing, so nothing was changed. Try again in a moment.`;
   }
   if (operation === "review") {
-    return `${sentence(cause)}, so the AI review could not finish. The review stores nothing, so nothing was changed. Try again in a moment.`;
+    return `${sentence(cause)}, so the AI review could not finish. It changes nothing you entered, so nothing was changed. Try again in a moment.`;
   }
 
   if (isOutcomeUnknown(operation, failure)) {
@@ -98,6 +99,8 @@ export function failureMessage(operation: Operation, failure: Failure): string {
         return `We can't tell whether your changes were saved: ${cause}. They are still in the form. Check the saved draft before saving again. If they were saved, a second save is refused rather than applied twice.`;
       case "confirm":
         return `We can't tell whether your confirmation was recorded: ${cause}. Check the saved draft to see whether it is confirmed before trying again.`;
+      case "decide":
+        return `We can't tell whether your decision was recorded: ${cause}. Reload the page to see. If it was, recording it again is refused rather than applied twice.`;
     }
   }
 
@@ -108,6 +111,8 @@ export function failureMessage(operation: Operation, failure: Failure): string {
       return `${sentence(cause)}, so your changes were not saved. They are still in the form. Try again in a moment.`;
     case "confirm":
       return `${sentence(cause)}, so your confirmation was not recorded. Try again in a moment.`;
+    case "decide":
+      return `${sentence(cause)}, so your decision was not recorded. Try again in a moment.`;
   }
 }
 

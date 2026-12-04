@@ -25,6 +25,7 @@ from anti_roadmap_api.core.logging_setup import configure_logging
 from anti_roadmap_api.domain.repository import StrategicContextRepository
 from anti_roadmap_api.infrastructure.memory_repository import InMemoryStrategicContextRepository
 from anti_roadmap_api.infrastructure.openai_model import OpenAIStructuredModel
+from anti_roadmap_api.infrastructure.review_store import InMemoryReviewStore
 from anti_roadmap_api.orchestration.llm import StructuredModel
 
 FROM_SETTINGS: Literal["from_settings"] = "from_settings"
@@ -79,7 +80,9 @@ def create_app(
         review_limits=ReviewLimits(
             call_timeout_seconds=resolved.review_call_timeout_seconds,
             deadline_seconds=resolved.review_deadline_seconds,
+            model_attempts=resolved.review_max_retries + 1,
         ),
+        reviews=InMemoryReviewStore(),
     )
     register_error_handlers(app)
     # Uvicorn configures logging before it imports the app, so the filter added here stays.

@@ -23,7 +23,17 @@ import { LiveLabel } from "./live-label";
  * A live AI review. Every string from the model is rendered as React text, so it can
  * never become markup. Capacity figures come from the API's deterministic engine.
  */
-export function ReviewResult({ review }: { review: InitiativeReview }) {
+export function ReviewResult({
+  review,
+  next,
+  children,
+}: {
+  review: InitiativeReview;
+  /** Jump links to the founder's next steps, when they are still open. */
+  next?: { challenge: boolean; decide: boolean };
+  /** The challenge, reconsiderations and decision (3.2, 3.3), after the review itself. */
+  children?: ReactNode;
+}) {
   const r = review.recommendation;
   const paused = r.paused_commitment_ids.map((id) => commitmentName(review, id));
 
@@ -58,6 +68,20 @@ export function ReviewResult({ review }: { review: InitiativeReview }) {
         </div>
         {r.uncertainty.reasons.length ? <Bullets items={r.uncertainty.reasons} className="mt-4" /> : null}
         <p className="mt-6 rounded-2xl bg-shell px-4 py-3 text-sm text-slate">{review.disclaimer}</p>
+        {next && (next.challenge || next.decide) ? (
+          <nav aria-label="Your next steps" className="mt-6 flex flex-wrap gap-3">
+            {next.challenge ? (
+              <a href="#challenge" className="inline-flex items-center gap-2 rounded-full border border-charcoal/15 px-4 py-2 text-sm font-semibold hover:border-charcoal/40">
+                <Icon name="question" /> Challenge it
+              </a>
+            ) : null}
+            {next.decide ? (
+              <a href="#decide" className="inline-flex items-center gap-2 rounded-full bg-charcoal px-4 py-2 text-sm font-semibold text-white hover:bg-electric">
+                <Icon name="check" /> Make your call
+              </a>
+            ) : null}
+          </nav>
+        ) : null}
       </motion.section>
 
       <section aria-labelledby="capacity-title" className={`${surface} p-6 sm:p-8`}>
@@ -164,13 +188,7 @@ export function ReviewResult({ review }: { review: InitiativeReview }) {
         </ol>
       </section>
 
-      <section className={`${card} bg-lavender-soft p-6 sm:p-8`}>
-        <h2 className="text-lg font-semibold">Your decision comes next</h2>
-        <p className="mt-2 max-w-2xl text-slate">
-          This is where you would challenge the review, re-run it with new information and record your own call. Those steps are
-          planned for the next milestones (3.2 and 3.3) and are not built yet. Nothing from this review has been saved.
-        </p>
-      </section>
+      {children}
     </article>
   );
 }

@@ -9,7 +9,16 @@ import {
   type Operation,
 } from "./outcomes";
 import { isCapacityAssessment, type AssessmentRequest, type CapacityAssessment } from "../capacity/types";
-import { isAiStatus, isInitiativeReview, type AiStatus, type InitiativeReview, type ReviewRequest } from "../review/types";
+import {
+  isAiStatus,
+  isInitiativeReview,
+  isReviewSession,
+  type AiStatus,
+  type DecisionRequest,
+  type InitiativeReview,
+  type ReviewRequest,
+  type ReviewSession,
+} from "../review/types";
 import {
   isEstimateGuesses,
   isWeekPlanAssessment,
@@ -255,8 +264,9 @@ export function assessCapacity(id: string, body: AssessmentRequest): Promise<Api
 }
 
 /**
- * Read-only AI review: four model roles over the deterministic capacity facts. Nothing
- * is stored; the answer is a proposal that the founder has not approved.
+ * AI review: four model roles over the deterministic capacity facts. The answer is a
+ * proposal the founder has not approved; the API keeps it in memory under `review_id`
+ * so it can be challenged and decided on. Nothing the founder owns is changed.
  */
 export function reviewInitiative(id: string, body: ReviewRequest): Promise<ApiResult<InitiativeReview>> {
   return request(
@@ -265,6 +275,31 @@ export function reviewInitiative(id: string, body: ReviewRequest): Promise<ApiRe
     { method: "POST", body, timeoutMs: REVIEW_TIMEOUT_MS },
     isInitiativeReview,
   );
+}
+
+const reviewPath = (id: string, reviewId: string) => `${contextPath(id)}/initiative-reviews/${encodeURIComponent(reviewId)}`;
+
+/** The review with its challenges and decision, to restore the page. No model call. */
+export function getReviewSession(id: string, reviewId: string): Promise<ApiResult<ReviewSession>> {
+  return request("load", reviewPath(id, reviewId), { method: "GET" }, isReviewSession);
+}
+
+/**
+ * The founder's counterevidence, weighed by a bounded AI reconsideration (3.2). The
+ * answer is a revised or unchanged proposal; nothing is approved or changed.
+ */
+export function challengeReview(id: string, reviewId: string, body: { context_version: number; counterevidence: string }): Promise<ApiResult<ReviewSession>> {
+  return request(
+    "review",
+    `${reviewPath(id, reviewId)}/reconsiderations`,
+    { method: "POST", body, timeoutMs: REVIEW_TIMEOUT_MS },
+    isReviewSession,
+  );
+}
+
+/** Records the founder's own decision (3.3). No model call; nothing else changes. */
+export function decideReview(id: string, reviewId: string, body: DecisionRequest): Promise<ApiResult<ReviewSession>> {
+  return request("decide", `${reviewPath(id, reviewId)}/decision`, { method: "POST", body }, isReviewSession);
 }
 
 /** Which model reviews use, or that none is configured. Never includes the key. */

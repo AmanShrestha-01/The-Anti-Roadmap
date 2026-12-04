@@ -15,6 +15,10 @@ ErrorCode = Literal[
     "ai_unavailable",
     "ai_timeout",
     "ai_output_invalid",
+    "review_not_found",
+    "challenge_limit",
+    "review_busy",
+    "decision_recorded",
 ]
 
 

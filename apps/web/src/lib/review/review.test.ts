@@ -125,7 +125,7 @@ describe("presentation", () => {
     assert.equal(commitmentName(review, "user-interviews"), "User interviews");
     assert.equal(commitmentName(review, "unknown"), "unknown");
     assert.equal(traceLabel("validate"), "Code validation");
-    assert.match(reviewAnnouncement(review), /DEFER.*nothing has been approved or saved/);
+    assert.match(reviewAnnouncement(review), /DEFER.*nothing has been approved/);
   });
 
   test("week choices are this week and next, as ISO weeks with readable dates", () => {

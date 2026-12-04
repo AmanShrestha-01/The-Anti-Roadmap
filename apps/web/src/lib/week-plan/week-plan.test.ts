@@ -7,7 +7,9 @@ import {
   applySort,
   attachGuesses,
   confirmGuess,
+  LOST_ANSWER,
   newTask,
+  orLost,
   placeErrors,
   planFailureMessage,
   planRequest,
@@ -177,4 +179,12 @@ test("an expired, future-dated or malformed hand-off is dropped, not trusted", (
   assert.equal(p?.existing.length, 8);
   assert.equal(p?.existing[0].hours, "");
   assert.equal(p?.idea, null);
+});
+
+test("an AI step that fails in transit becomes a message, so loading always ends", async () => {
+  assert.equal(await orLost(Promise.resolve(sort)), sort);
+  const failed = { ok: false, message: "Rate limited.", code: "ai_unavailable", byRow: {} };
+  assert.equal(await orLost(Promise.resolve(failed)), failed);
+  assert.deepEqual(await orLost(Promise.reject(new TypeError("Failed to fetch"))), LOST_ANSWER);
+  assert.match(LOST_ANSWER.message, /Nothing was changed/);
 });

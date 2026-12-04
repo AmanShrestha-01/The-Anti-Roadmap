@@ -16,12 +16,14 @@ from anti_roadmap_api.domain.errors import (
 )
 from anti_roadmap_api.domain.strategic_context import ContextStatus
 from anti_roadmap_api.domain.week_plan import Pile, PlanItem, assess_week_plan
+from anti_roadmap_api.orchestration.llm import ModelTimeoutError
 from anti_roadmap_api.orchestration.week_plan.contracts import (
     EstimateGuess,
     EstimateGuesses,
     Placement,
     WeekSortDraft,
 )
+from anti_roadmap_api.orchestration.week_plan.sort import StepLimits, guess_estimates, sort_week
 from tests.review_fakes import FakeModel, Reply
 from tests.test_capacity_api import BASE, confirmed_context
 from tests.test_capacity_domain import confirmed_context as domain_context
@@ -428,3 +430,89 @@ class TestSort:
         res = post(client, confirmed_context(client), "sort", MONDAY)
         assert res.status_code == 200
         assert "leaves out task ids: logo" in model.calls[1].data["revision_feedback"][0]
+
+
+class TestTimeLimits:
+    """A step (guess or sort) never outlasts its deadline, retries included, so the
+    API's own "took too long" answer reaches the page before the web stops waiting."""
+
+    LIMITS = StepLimits(call_timeout_seconds=40, deadline_seconds=80, model_attempts=2)
+
+    class Clock:
+        def __init__(self) -> None:
+            self.now = 1000.0
+
+        def __call__(self) -> float:
+            return self.now
+
+    def test_each_call_gets_the_call_timeout_while_time_is_plentiful(self) -> None:
+        model = FakeModel({EstimateGuesses: [EstimateGuesses(guesses=[guess("logo")])]})
+        guess_estimates(
+            domain_context(),
+            expected_context_version=2,
+            items=[plan_item("logo", None)],
+            model=model,
+            limits=self.LIMITS,
+            clock=self.Clock(),
+        )
+        assert [c.timeout_seconds for c in model.calls] == [40]
+
+    def test_the_retry_shares_what_is_left_among_the_clients_attempts(self) -> None:
+        clock = self.Clock()
+
+        def slow_bad_sort(_: dict[str, Any]) -> WeekSortDraft:
+            clock.now += 50  # a slow answer that also breaks a rule
+            return WeekSortDraft(
+                placements=[Placement(id="a", pile="this_week", reason="Do it.")],
+                summary="Missing a task.",
+            )
+
+        fixed = WeekSortDraft(
+            placements=[
+                Placement(id="calls", pile="this_week", reason="Do it."),
+                Placement(id="logo", pile="drop", reason="Not now."),
+            ],
+            summary="One task this week.",
+        )
+        model = FakeModel({WeekSortDraft: [slow_bad_sort, fixed]})
+        result = sort_week(
+            domain_context(),
+            expected_context_version=2,
+            items=[plan_item("calls", 4), plan_item("logo", 4)],
+            model=model,
+            limits=self.LIMITS,
+            clock=clock,
+        )
+        assert result.retried is True
+        # 30 s left, split between the client's 2 attempts: at most 80 s in all.
+        assert [c.timeout_seconds for c in model.calls] == [40, 15]
+
+    def test_no_retry_starts_once_the_deadline_is_spent(self) -> None:
+        clock = self.Clock()
+
+        def too_slow(_: dict[str, Any]) -> EstimateGuesses:
+            clock.now += 79.5
+            return EstimateGuesses(guesses=[guess("logo", 5, 3, 4)])  # needs a retry
+
+        model = FakeModel({EstimateGuesses: [too_slow]})
+        with pytest.raises(ModelTimeoutError):
+            guess_estimates(
+                domain_context(),
+                expected_context_version=2,
+                items=[plan_item("logo", None)],
+                model=model,
+                limits=self.LIMITS,
+                clock=clock,
+            )
+        assert len(model.calls) == 1
+
+    def test_the_endpoint_uses_the_step_limits_and_answers_504_on_timeout(
+        self, week_ai: tuple[TestClient, FakeModel]
+    ) -> None:
+        client, model = week_ai
+        use(model, EstimateGuesses, [ModelTimeoutError("The estimator call timed out.")])
+        res = post(client, confirmed_context(client), "estimate-guesses", [item("logo", None)])
+        assert res.status_code == 504
+        assert res.json()["error"]["code"] == "ai_timeout"
+        # Default limits: 40 s per call, 80 s per step shared by the client's 2 attempts.
+        assert [c.timeout_seconds for c in model.calls] == [pytest.approx(40, abs=0.5)]

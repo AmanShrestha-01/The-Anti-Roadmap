@@ -3,16 +3,19 @@
  * Type-only imports, so `node --test` can run this file directly.
  */
 
-import type { InitiativeReview } from "./types";
+import type { Decision, InitiativeReview, Reconsideration, ReviewSession } from "./types";
+
+export const SAMPLE_REVIEW_ID = "7d4f1c2e-9a1b-4c3d-8e5f-0a1b2c3d4e5f";
 
 const exact = (hours: number) => ({ hours, bound: "exact" as const });
 
 export function sampleReview(): InitiativeReview {
   return {
+    review_id: SAMPLE_REVIEW_ID,
     kind: "ai_recommendation",
     status: "proposal",
     approval_required: true,
-    disclaimer: "AI recommendation only. Nothing has been approved, changed or saved.",
+    disclaimer: "AI recommendation only. Nothing has been approved or changed.",
     model: "gpt-6-luna",
     context: { id: "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f", version: 2 },
     capacity: {
@@ -93,5 +96,76 @@ export function sampleReview(): InitiativeReview {
     },
     validation: { checks: ["Every hour figure comes from the capacity engine."], revisions: 0 },
     trace: ["prepare_context", "analyst", "strategist", "skeptic", "synthesize", "verifier", "validate"],
+  };
+}
+
+export function sampleReconsideration(): Reconsideration {
+  const review = sampleReview();
+  return {
+    kind: "ai_reconsideration",
+    status: "proposal",
+    approval_required: true,
+    disclaimer: "AI reconsideration only.",
+    round: 1,
+    model: "gpt-6-luna",
+    counterevidence: "Three beta testers told me the backend times out.",
+    previous_verdict: "DEFER",
+    verdict_changed: false,
+    recommendation: review.recommendation,
+    challenge_assessment: {
+      summary: "Reported timeouts; not confirmed by the data.",
+      claims: [{ claim: "The backend times out.", status: "unverified_claim", basis: "Nothing covers this.", relevance: "material" }],
+      addresses_what_would_change: true,
+      instruction_attempt: false,
+      leaning: "DEFER",
+    },
+    new_evidence: "Reported timeouts, unverified.",
+    reasoning_changed: [],
+    unchanged_constraints: ["Capacity is 15 h."],
+    why: "The week is still full.",
+    verifier: { verdict_supported: true, summary: "Supported.", findings: [] },
+    validation: { checks: ["Hours still come only from the capacity engine."], revisions: 0 },
+    trace: ["assess_challenge", "reconsider", "verifier", "validate"],
+  };
+}
+
+export function sampleDecision(): Decision {
+  return {
+    kind: "founder_decision",
+    status: "recorded",
+    decided_by: "founder",
+    verdict: "DO",
+    follows_ai: false,
+    ai_verdict: "DEFER",
+    original_ai_verdict: "DEFER",
+    reason: "Investors asked for it.",
+    acknowledged_over_capacity: true,
+    recorded_at: "2026-12-04T10:00:00Z",
+    capacity: {
+      state: "over",
+      feasible: false,
+      capacity: exact(15),
+      planned: exact(22),
+      free: exact(0),
+      over: exact(7),
+      paused: exact(0),
+      paused_commitment_ids: [],
+      unestimated: [],
+      statement: "Over capacity: 22 h planned of 15 h, 7 h too much. This week is not feasible as decided.",
+    },
+    note: "Recorded as your decision for this review only. Nothing was changed.",
+  };
+}
+
+export function sampleSession(): ReviewSession {
+  return {
+    review_id: SAMPLE_REVIEW_ID,
+    storage: "memory",
+    storage_note: "Kept in the API's memory for this session only.",
+    review: sampleReview(),
+    reconsiderations: [],
+    challenges_left: 2,
+    challenge_running: false,
+    decision: null,
   };
 }

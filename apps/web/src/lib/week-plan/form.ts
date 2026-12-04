@@ -131,3 +131,26 @@ export function planFailureMessage(kind: string, code: string | null, apiMessage
 export function reviewLink(contextId: string): string {
   return `/review/${encodeURIComponent(contextId)}?${new URLSearchParams(FROM_MONDAY).toString()}`;
 }
+
+/** A failed AI step as the page shows it; matches PlanFailure in the week's actions. */
+type LostAnswer = { ok: false; message: string; code: null; byRow: Record<string, string> };
+
+export const LOST_ANSWER: LostAnswer = {
+  ok: false,
+  message: "The answer didn't arrive: the connection to the server dropped. Nothing was changed. Try again.",
+  code: null,
+  byRow: {},
+};
+
+/**
+ * A Server Action rejects (rather than answering) when the request itself fails: the
+ * connection dropped, the page's server restarted. Turn that into a message, so the
+ * button leaves its loading state instead of the page crashing.
+ */
+export async function orLost<T>(call: Promise<T>): Promise<T | LostAnswer> {
+  try {
+    return await call;
+  } catch {
+    return LOST_ANSWER;
+  }
+}

@@ -17,6 +17,7 @@ import {
   MAX_TASKS,
   MONDAY_STARTERS,
   newTask,
+  orLost,
   PILE_HELP,
   PILE_LABEL,
   reviewLink,
@@ -50,6 +51,9 @@ function handOff(contextId: string, thisWeek: readonly TaskRow[], idea: { title:
 }
 
 const LIVE_DELAY_MS = 400;
+// After this long, say that the wait is bounded, so a slow answer doesn't look stuck.
+const SLOW_AFTER_S = 15;
+
 const compactField = field.replace("w-full", "");
 
 type Totals = {
@@ -224,7 +228,7 @@ export function MondaySort({
     startGuess(async () => {
       setFailure(null);
       setGuessNote(null);
-      const outcome = await guessEstimatesAction(contextId, contextVersion, rows);
+      const outcome = await orLost(guessEstimatesAction(contextId, contextVersion, rows));
       if (!outcome.ok) {
         setFailure(outcome);
         return;
@@ -236,7 +240,7 @@ export function MondaySort({
   const runSort = () =>
     startSort(async () => {
       setFailure(null);
-      const outcome = await sortWeekAction(contextId, contextVersion, rows);
+      const outcome = await orLost(sortWeekAction(contextId, contextVersion, rows));
       if (!outcome.ok) {
         setFailure(outcome);
         return;
@@ -339,6 +343,7 @@ export function MondaySort({
                     <Icon name="spark" className="size-4" />
                     {guessing ? `${model} is guessing… ${elapsed}s` : `Guess the missing hours with ${model}`}
                   </button>
+                  <SlowNote show={guessing && elapsed >= SLOW_AFTER_S} />
                 </div>
               ) : null}
               {guessNote ? <p className="mt-3 text-xs text-quiet">{guessNote}</p> : null}
@@ -372,6 +377,7 @@ export function MondaySort({
                     I&apos;ll sort it myself
                   </button>
                 </div>
+                <SlowNote show={sorting && elapsed >= SLOW_AFTER_S} />
                 {tasks.length < 2 ? (
                   <p className="mt-3 text-xs text-quiet">Add at least two tasks to sort.</p>
                 ) : !allEstimated(rows) ? (
@@ -684,6 +690,16 @@ function PileSection({
         {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-rule px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
       </ul>
     </section>
+  );
+}
+
+function SlowNote({ show }: { show: boolean }) {
+  return (
+    <p aria-live="polite" className="mt-2 text-xs text-quiet">
+      {show
+        ? "Still waiting for the AI. It usually answers in seconds; if it doesn't, this stops by itself within about 100 seconds and tells you. Nothing changes until you choose."
+        : null}
+    </p>
   );
 }
 

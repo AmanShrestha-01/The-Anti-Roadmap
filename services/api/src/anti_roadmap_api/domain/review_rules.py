@@ -180,3 +180,41 @@ def check_dates(texts: Iterable[str], founder_texts: Iterable[str]) -> list[str]
         f"Mentions dates or days the founder did not give: {', '.join(invented)}. Do not "
         "invent deadlines."
     ]
+
+
+ClaimStatus = Literal["consistent_with_data", "contradicted_by_data", "unverified_claim"]
+ClaimRelevance = Literal["material", "minor", "irrelevant"]
+
+
+def check_reconsideration(
+    *,
+    before: Verdict,
+    after: Verdict,
+    claims: Sequence[tuple[ClaimStatus, ClaimRelevance]],
+    reasoning_changed: Sequence[str],
+    uncertainty: UncertaintyLevel,
+) -> list[str]:
+    """A founder challenge may change a verdict only for a material reason (Milestone 3.2).
+
+    Disagreement alone is not evidence: a change needs at least one material point the
+    data does not contradict, the reasoning that moved must be named, and a change that
+    rests only on the founder's unverified word cannot claim low uncertainty.
+    """
+    if before == after:
+        return []
+    support = [status for status, relevance in claims if relevance == "material"]
+    support = [status for status in support if status != "contradicted_by_data"]
+    problems: list[str] = []
+    if not support:
+        problems.append(
+            f"The verdict changed from {before} to {after}, but no material point in the "
+            f"challenge stands uncontradicted by the data. Keep {before}, or name the "
+            "material point that changes it."
+        )
+    if not reasoning_changed:
+        problems.append("The verdict changed, but reasoning_changed names nothing that moved.")
+    if support and all(s == "unverified_claim" for s in support) and uncertainty == "low":
+        problems.append(
+            "The change rests only on unverified founder claims, so uncertainty cannot be low."
+        )
+    return problems

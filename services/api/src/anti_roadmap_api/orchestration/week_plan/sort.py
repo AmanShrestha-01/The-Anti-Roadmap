@@ -11,6 +11,7 @@ back. A second failure is an error, never a substitute answer. Nothing is stored
 """
 
 import json
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -27,7 +28,12 @@ from anti_roadmap_api.domain.week_plan import (
     assess_week_plan,
     with_piles,
 )
-from anti_roadmap_api.orchestration.llm import ModelOutputError, OutputT, StructuredModel
+from anti_roadmap_api.orchestration.llm import (
+    ModelOutputError,
+    ModelTimeoutError,
+    OutputT,
+    StructuredModel,
+)
 from anti_roadmap_api.orchestration.week_plan import prompts
 from anti_roadmap_api.orchestration.week_plan.contracts import (
     EstimateGuess,
@@ -113,6 +119,30 @@ def _figure_hours(figure: Figure) -> Decimal:
 # --- One checked call ----------------------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class StepLimits:
+    """Time limits for one step (a guess or a sort), the validation retry included."""
+
+    call_timeout_seconds: float
+    deadline_seconds: float
+    # Attempts the model client makes per call (1 + its own retries).
+    model_attempts: int = 1
+
+
+def _budget(limits: StepLimits, clock: Callable[[], float]) -> Callable[[], float]:
+    """Seconds allowed for the next model call. Each attempt the client may make gets an
+    equal share of what is left, so one step never outlasts its deadline."""
+    started = clock()
+
+    def budget() -> float:
+        remaining = limits.deadline_seconds - (clock() - started)
+        if remaining <= 1:
+            raise ModelTimeoutError("The AI took too long, so it was stopped.")
+        return min(limits.call_timeout_seconds, remaining / max(limits.model_attempts, 1))
+
+    return budget
+
+
 def _checked_call(
     model: StructuredModel,
     *,
@@ -122,10 +152,12 @@ def _checked_call(
     data: dict[str, Any],
     output_type: type[OutputT],
     check: Callable[[OutputT], list[str]],
-    timeout_seconds: float,
+    limits: StepLimits,
+    clock: Callable[[], float],
 ) -> tuple[OutputT, bool]:
-    """Call once; on rule problems, retry once with them as feedback. Returns the answer and
-    whether it took a retry."""
+    """Call once; on rule problems, retry once with them as feedback, if time is left.
+    Returns the answer and whether it took a retry."""
+    budget = _budget(limits, clock)
 
     def ask(payload: dict[str, Any]) -> OutputT:
         return model.generate(
@@ -133,7 +165,7 @@ def _checked_call(
             instructions=instructions,
             data=json.dumps(payload, ensure_ascii=False, indent=1),
             output_type=output_type,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=budget(),
         )
 
     answer = ask(data)
@@ -199,7 +231,8 @@ def guess_estimates(
     expected_context_version: int,
     items: Sequence[PlanItem],
     model: StructuredModel,
-    timeout_seconds: float,
+    limits: StepLimits,
+    clock: Callable[[], float] = time.monotonic,
 ) -> GuessResult:
     """Suggest hours for every task without a founder estimate. Changes nothing."""
     assessment = assess_week_plan(
@@ -232,7 +265,8 @@ def guess_estimates(
         data=data,
         output_type=EstimateGuesses,
         check=check,
-        timeout_seconds=timeout_seconds,
+        limits=limits,
+        clock=clock,
     )
     order = {i.casefold(): n for n, i in enumerate(missing)}
     guesses = tuple(sorted(answer.guesses, key=lambda g: order[g.id.casefold()]))
@@ -252,7 +286,8 @@ def sort_week(
     expected_context_version: int,
     items: Sequence[PlanItem],
     model: StructuredModel,
-    timeout_seconds: float,
+    limits: StepLimits,
+    clock: Callable[[], float] = time.monotonic,
 ) -> SortResult:
     """Propose This week / Later / Drop for every task. Every task needs a founder-confirmed
     estimate first; the founder's own piles, if any, are ignored by the proposal and kept
@@ -322,7 +357,8 @@ def sort_week(
         data=data,
         output_type=WeekSortDraft,
         check=check,
-        timeout_seconds=timeout_seconds,
+        limits=limits,
+        clock=clock,
     )
     order = {i.casefold(): n for n, i in enumerate(ids)}
     draft = draft.model_copy(

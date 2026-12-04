@@ -19,8 +19,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from anti_roadmap_api.domain.errors import (
     AlreadyConfirmedError,
+    ChallengeLimitError,
     ContextNotConfirmedError,
     ContextNotFoundError,
+    DecisionRecordedError,
+    ReviewBusyError,
+    ReviewNotFoundError,
     RuleViolationError,
     VersionConflictError,
 )
@@ -170,6 +174,35 @@ async def _http_error(_: Request, exc: Exception) -> JSONResponse:
     return response
 
 
+async def _review_not_found(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        404,
+        "review_not_found",
+        "This review is no longer available. Reviews are kept only until the API restarts; "
+        "run the review again.",
+    )
+
+
+async def _challenge_limit(_: Request, exc: Exception) -> JSONResponse:
+    limit = _expect(exc, ChallengeLimitError).limit
+    return _envelope(
+        409,
+        "challenge_limit",
+        f"This review has had its {limit} challenges. Make your decision, or change your "
+        "answers and run a new review.",
+    )
+
+
+async def _review_busy(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(
+        409, "review_busy", "The AI is still reconsidering this review. Wait for it to finish."
+    )
+
+
+async def _decision_recorded(_: Request, exc: Exception) -> JSONResponse:
+    return _envelope(409, "decision_recorded", "Your decision for this review is already recorded.")
+
+
 # Model failures. Messages are ours (no founder text, no model output, no secrets), and
 # a failed review is never replaced with a made-up recommendation.
 
@@ -217,6 +250,10 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(VersionConflictError, _version_conflict)
     app.add_exception_handler(AlreadyConfirmedError, _already_confirmed)
     app.add_exception_handler(ContextNotConfirmedError, _not_confirmed)
+    app.add_exception_handler(ReviewNotFoundError, _review_not_found)
+    app.add_exception_handler(ChallengeLimitError, _challenge_limit)
+    app.add_exception_handler(ReviewBusyError, _review_busy)
+    app.add_exception_handler(DecisionRecordedError, _decision_recorded)
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(ModelNotConfiguredError, _model_not_configured)
     app.add_exception_handler(ModelTimeoutError, _model_timeout)

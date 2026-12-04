@@ -21,8 +21,13 @@ import {
 } from "@/lib/review/form";
 import { takeHandoff, type ReviewPrefill } from "@/lib/review/prefill";
 import { modelDisplayName } from "@/lib/review/present";
+import { valuesFromReview } from "@/lib/review/session";
+import type { ReviewSession } from "@/lib/review/types";
 
+import { ChallengePanel, ReconsiderationCard } from "./challenge";
+import { DecisionOutcome, DecisionPanel } from "./decision";
 import { ReviewResult } from "./review-result";
+import { useElapsed } from "./use-elapsed";
 
 import { WeekBar } from "./week-bar";
 
@@ -56,21 +61,6 @@ const HOUR_PICKS = ["1", "2", "4", "8", "16"];
 // The shared field style is full width; small number boxes set their own width.
 const compactField = field.replace("w-full", "");
 const LIVE_DELAY_MS = 450;
-
-/** Elapsed seconds while a review runs: real time, not a fake progress bar. */
-function useElapsed(running: boolean): number {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    if (!running) return;
-    const started = Date.now();
-    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
-    return () => {
-      window.clearInterval(timer);
-      setSeconds(0);
-    };
-  }, [running]);
-  return seconds;
-}
 
 /** Re-runs the free capacity check shortly after the founder stops typing. */
 function useLiveWeek(contextId: string, contextVersion: number, values: ReviewFormValues, withIdea: boolean, active: boolean) {
@@ -115,6 +105,8 @@ export function ReviewFlow({
   aiModel,
   aiConfigured,
   fromMonday = false,
+  initialSession = null,
+  restoreMissing = false,
 }: {
   contextId: string;
   contextVersion: number;
@@ -126,14 +118,27 @@ export function ReviewFlow({
   aiConfigured: boolean | null;
   /** Opened from the Monday Sort: pick up its one-time hand-off from sessionStorage. */
   fromMonday?: boolean;
+  /** A review restored from `?review=<id>` (after a reload or coming back to the page). */
+  initialSession?: ReviewSession | null;
+  /** `?review=<id>` named a review the API no longer has (for example after a restart). */
+  restoreMissing?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const [step, setStep] = useState<Step>(1);
-  const [values, setValues] = useState<ReviewFormValues>({
-    week: weeks[0]?.value ?? "",
-    existing: [{ description: "", hours: "" }],
-    initiative: EMPTY_INITIATIVE,
+  const [step, setStep] = useState<Step>(initialSession ? 3 : 1);
+  const [values, setValues] = useState<ReviewFormValues>(() => {
+    if (!initialSession) {
+      return { week: weeks[0]?.value ?? "", existing: [{ description: "", hours: "" }], initiative: EMPTY_INITIATIVE };
+    }
+    const restored = valuesFromReview(initialSession.review);
+    return {
+      week: weeks.some((w) => w.value === restored.week) ? restored.week : (weeks[0]?.value ?? ""),
+      existing: restored.existing.length ? restored.existing : [{ description: "", hours: "" }],
+      initiative: { ...EMPTY_INITIATIVE, ...restored.idea },
+    };
   });
+  // The active review with its challenges and decision. Its id is kept in the URL
+  // (`?review=`), so going back to this page or reloading restores it from the API.
+  const [session, setSession] = useState<ReviewSession | null>(initialSession);
   // "found": the Monday Sort's tasks were filled in; "missing": opened from it, but the
   // hand-off was already used, expired or unavailable.
   const [handoff, setHandoff] = useState<{ state: "found"; prefill: ReviewPrefill } | { state: "missing" } | null>(null);
@@ -191,8 +196,15 @@ export function ReviewFlow({
     focusRow.current = null;
   });
 
+  const showSession = (next: ReviewSession | null) => {
+    setSession(next);
+    const url = next ? `${window.location.pathname}?review=${encodeURIComponent(next.review_id)}` : window.location.pathname;
+    window.history.replaceState(window.history.state, "", url);
+  };
+
   const runReview = () => {
     setOutcome(null);
+    setSession(null);
     goTo(3);
     startTransition(async () => {
       let result: ReviewOutcome;
@@ -208,6 +220,7 @@ export function ReviewFlow({
         };
       }
       setOutcome(result);
+      if (result.ok) showSession(result.session);
       // Input problems are shown where they can be fixed.
       const errorStep = result.ok ? null : stepOfError(result.fieldErrors);
       if (errorStep) goTo(errorStep);
@@ -256,6 +269,12 @@ export function ReviewFlow({
   return (
     <div ref={rootRef} className="mx-auto w-full max-w-3xl scroll-mt-24 px-5 pb-12 pt-10 sm:px-8">
       {handoff ? <HandoffNote handoff={handoff} contextId={contextId} /> : null}
+      {restoreMissing && !session ? (
+        <p role="status" className="mb-6 flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm text-charcoal">
+          <Icon name="info" className="mt-0.5 size-4 shrink-0" />
+          That review is no longer available. Reviews, challenges and decisions are kept only until the API restarts. Run a new review below.
+        </p>
+      ) : null}
       <Progress step={step} />
 
       <AnimatePresence mode="wait" initial={false}>
@@ -510,9 +529,47 @@ export function ReviewFlow({
               </div>
             ) : null}
 
-            {outcome && outcome.ok ? (
+            {session ? (
               <>
-                <ReviewResult review={outcome.review} />
+                <ReviewResult
+                  review={session.review}
+                  next={session.decision ? undefined : { challenge: session.challenges_left > 0, decide: true }}
+                >
+                  {session.reconsiderations.length ? (
+                    <section aria-label="Your challenges and the AI's reconsiderations" className="space-y-6">
+                      {session.reconsiderations.map((round) => (
+                        <ReconsiderationCard key={round.round} round={round} />
+                      ))}
+                    </section>
+                  ) : null}
+                  {session.decision ? (
+                    <DecisionOutcome session={session} decision={session.decision} />
+                  ) : (
+                    <>
+                      {session.challenges_left > 0 ? (
+                        <ChallengePanel
+                          key={session.reconsiderations.length}
+                          session={session}
+                          contextId={contextId}
+                          contextVersion={contextVersion}
+                          modelName={modelName}
+                          onSession={showSession}
+                        />
+                      ) : (
+                        <p className="rounded-2xl bg-shell px-4 py-3 text-sm text-slate">
+                          This review has had all its challenges. Make your call below, or change your answers to run a new review.
+                        </p>
+                      )}
+                      <DecisionPanel
+                        key={`decide-${session.reconsiderations.length}`}
+                        session={session}
+                        contextId={contextId}
+                        contextVersion={contextVersion}
+                        onSession={showSession}
+                      />
+                    </>
+                  )}
+                </ReviewResult>
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <button type="button" onClick={() => goTo(2)} className={btnSecondary}>
                     <Icon name="back" /> Change my answers
@@ -522,6 +579,7 @@ export function ReviewFlow({
                     onClick={() => {
                       setValues((v) => ({ ...v, initiative: EMPTY_INITIATIVE }));
                       setOutcome(null);
+                      showSession(null);
                       goTo(2);
                     }}
                     className={btnPrimary}

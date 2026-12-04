@@ -19,7 +19,7 @@ from anti_roadmap_api.domain import week_plan as domain
 from anti_roadmap_api.domain.errors import ContextNotFoundError
 from anti_roadmap_api.domain.strategic_context import StrategicContext
 from anti_roadmap_api.orchestration.llm import ModelNotConfiguredError, StructuredModel
-from anti_roadmap_api.orchestration.week_plan.sort import guess_estimates, sort_week
+from anti_roadmap_api.orchestration.week_plan.sort import StepLimits, guess_estimates, sort_week
 from anti_roadmap_api.schemas.errors import ErrorResponse
 from anti_roadmap_api.schemas.week_plan import (
     EstimateGuessesOut,
@@ -54,6 +54,15 @@ def _context(services: Services, context_id: UUID) -> StrategicContext:
     if context is None:
         raise ContextNotFoundError(context_id)
     return context
+
+
+def _step_limits(services: Services) -> StepLimits:
+    limits = services.review_limits
+    return StepLimits(
+        call_timeout_seconds=limits.call_timeout_seconds,
+        deadline_seconds=limits.plan_deadline_seconds,
+        model_attempts=limits.model_attempts,
+    )
 
 
 def _ready_model(services: Services, context: StrategicContext, version: int) -> StructuredModel:
@@ -99,7 +108,7 @@ def guess_week_estimates(
             expected_context_version=body.context_version,
             items=items,
             model=model,
-            timeout_seconds=services.review_limits.call_timeout_seconds,
+            limits=_step_limits(services),
         )
         run.details["guesses"] = str(len(result.guesses))
     return EstimateGuessesOut.from_result(context.id, context.version, result)
@@ -124,7 +133,7 @@ def sort_week_plan(context_id: UUID, body: WeekPlanRequest, services: ServicesDe
             expected_context_version=body.context_version,
             items=items,
             model=model,
-            timeout_seconds=services.review_limits.call_timeout_seconds,
+            limits=_step_limits(services),
         )
         f = result.assessment.figures
         run.details["tasks"] = str(len(items))

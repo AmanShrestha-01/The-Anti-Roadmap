@@ -492,6 +492,15 @@ Status values: Accepted, Superseded, Proposed.
     or the engine's totals, no invented dates, percentages or links. One retry carries
     the problems back; a second failure is a 502 and nothing is shown.
   - The prompts forbid inventing deadlines, impact or dependencies.
+  - **Time limits (fix, 2026-12-04):** each step (guess or sort, validation retry
+    included) has an 80 s deadline (`ReviewLimits.plan_deadline_seconds`). Each model
+    call gets `min(call timeout, time left ÷ the client's attempts)`, because the OpenAI
+    SDK's `timeout` applies per attempt and it retries once by itself
+    (`API_REVIEW_MAX_RETRIES`). So a step ends, with the API's own 504 "took too long",
+    before the web stops waiting at 100 s. Before this, one step could run about 160 s
+    and the web's cut-off hid the API's answer. The page also turns a Server Action that
+    fails in transit into a message (previously the page crashed) and, after 15 s, says
+    the wait is bounded.
 - **Founder control:** guesses are never applied by themselves; the AI's piles are
   suggestions the founder moves freely ("You moved this. GPT-6 Luna suggested Later.");
   "I'll sort it myself" skips the AI. "This is my week" is the explicit approval and is
@@ -508,3 +517,78 @@ Status values: Accepted, Superseded, Proposed.
 - **Trade-offs:** no saved weeks (planned with persistence); the date check is a pattern
   list, so unusual date wording could slip through; the hand-off works in the same tab
   only. The AI steps have only been tested with a fake model, not live.
+
+## ADR-027: Challenge and reconsideration (M3.2) and the founder's decision (M3.3), in memory
+
+- **Status:** requested by the owner in one pass (2026-12-04); built locally, awaiting
+  review. Not run against a live model yet.
+- **Context:** A review ended in a proposal the founder could neither argue with nor
+  act on. The owner asked for a real challenge-and-reconsider step on the existing
+  LangGraph architecture, and an explicit founder decision kept apart from the AI's
+  verdict, without a database.
+
+### Review sessions
+
+- `POST .../initiative-reviews` now returns `review_id` and keeps the review (request,
+  capacity assessment, role outputs) in `InMemoryReviewStore`
+  (`infrastructure/review_store.py`, bounded to 500, lock-protected). Lost on restart;
+  each Uvicorn worker has its own copy. The UI says so.
+- The server keeps the review so a challenge is weighed against what the AI actually
+  said. A client cannot send back an altered recommendation or capacity figures.
+- `GET .../initiative-reviews/{review_id}` returns the session; the review page keeps
+  `?review=<id>` in its URL (an opaque id, no business data) to restore it after a
+  reload or coming back. A review is only reachable under its own context.
+
+### M3.2: reconsideration
+
+- **Graph (`orchestration/review/reconsider.py`):** Challenge assessor → Reconsider →
+  Verifier → `validate`, with at most one revision. It reuses the review's data document,
+  `RecommendationDraft`, the capacity and text rules, the Verifier prompt (plus a
+  reconsideration addendum) and the deadline budget (`make_caller`, extracted from the
+  review graph). That is 3 model calls, at most 5, plus one assessor retry. No second
+  platform.
+- **Not an automatic change:** `review_rules.check_reconsideration` rejects a changed
+  verdict unless at least one *material* point is not contradicted by the data, and
+  requires the changed reasoning to be named. A change resting only on unverified
+  claims cannot claim low uncertainty. The Verifier is asked to block a verdict moved
+  for no material reason.
+- **Verified vs unverified:** the model cannot check the outside world. Each point is
+  `consistent_with_data`, `contradicted_by_data` or `unverified_claim`, checked against
+  the confirmed context, commitments and capacity facts only, and the UI says exactly
+  that. Evidence from the challenge is cited as source `founder_challenge`, which the
+  original review may not use.
+- **Hours:** the stored capacity assessment is reused; a challenge never recomputes it.
+  A DO that does not fit is still rejected by `check_recommendation`. To change an
+  estimate, the founder changes their answers and runs a new review.
+- **Injection and fabrication:** the challenge travels in the data document, never the
+  instructions, and is flagged when it reads like an instruction. The same checks as the
+  review apply: no invented hour figures, percentages or links.
+- **Bounds:** at most 2 successful challenges and 4 attempts per review (failures count),
+  one at a time (409 `review_busy`), none after a decision (409 `decision_recorded`),
+  then 409 `challenge_limit`. Each run has the review's deadline and is logged as a
+  `reconsideration` run (verdict and whether it changed; no text).
+
+### M3.3: the founder's decision
+
+- `POST .../{review_id}/decision` (no model call). The founder accepts the AI's latest
+  proposal or picks DO / DEFER / DROP. It is an override if the verdict, or for DO the
+  paused work, differs from the AI's, and an override needs a reason (422 `reason`).
+- `domain/decision.py` (pure) computes the decided week with `capacity.calculate`:
+  kept existing work plus the initiative for DO. `fits` only when every estimate is
+  known and it fits; otherwise `over` or `unknown`, never shown as feasible. A DO that is
+  not `fits` needs `acknowledge_over_capacity` (422 otherwise) and is recorded as such.
+  The sentence shown with it is worded by code.
+- The decision is a separate object (`kind: "founder_decision"`, `decided_by:
+  "founder"`, `status: "recorded"`) beside the unchanged AI proposals, records the
+  original and latest AI verdicts, and is final for the review (409 on a second one).
+- Nothing else changes: paused work is the founder's plan, not an action, and no
+  calendar, task list or tool is touched.
+
+### Trade-offs
+
+- In-memory only, by the owner's instruction: a restart loses reviews and decisions,
+  and the page says so when `?review=` no longer resolves.
+- "Verified" means consistent with what the founder entered, not externally checked.
+- Playwright cannot reach a real review (its API has no model), so the challenge and
+  decision flows are tested in the API with a fake model and in the browser only for the
+  restore-a-lost-review path.

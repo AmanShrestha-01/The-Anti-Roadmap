@@ -4,7 +4,7 @@
  * Type-only imports, so `node --test` can run this file directly.
  */
 
-import type { InitiativeReview, Level, Source, Verdict } from "./types";
+import type { ClaimStatus, InitiativeReview, Level, Source, Verdict } from "./types";
 
 export const SOURCE_LABEL: Record<Source, string> = {
   initiative: "Your proposal",
@@ -12,6 +12,14 @@ export const SOURCE_LABEL: Record<Source, string> = {
   strategic_context: "Your confirmed context",
   capacity_engine: "Capacity check (code)",
   commitments: "Your commitments",
+  founder_challenge: "Your challenge (unverified unless noted)",
+};
+
+/** How a point from the founder's challenge was checked: only against their own data. */
+export const CLAIM_STATUS_LABEL: Record<ClaimStatus, string> = {
+  consistent_with_data: "Matches what you entered",
+  contradicted_by_data: "Conflicts with what you entered",
+  unverified_claim: "Your claim · not verified",
 };
 
 export const LEVEL_LABEL: Record<Level, string> = {
@@ -58,6 +66,8 @@ const NODE_LABEL: Record<string, string> = {
   verifier: "Verifier",
   validate: "Code validation",
   revise: "Sent back for revision",
+  assess_challenge: "Challenge assessor",
+  reconsider: "Reconsideration",
 };
 
 export const traceLabel = (node: string): string => NODE_LABEL[node] ?? node;
@@ -71,5 +81,5 @@ export function commitmentName(review: InitiativeReview, id: string): string {
 /** One sentence for screen readers when the result appears. */
 export function reviewAnnouncement(review: InitiativeReview): string {
   const r = review.recommendation;
-  return `AI recommendation: ${r.verdict}. ${LEVEL_LABEL[r.uncertainty.level]}. A proposal only; nothing has been approved or saved.`;
+  return `AI recommendation: ${r.verdict}. ${LEVEL_LABEL[r.uncertainty.level]}. A proposal only; nothing has been approved.`;
 }

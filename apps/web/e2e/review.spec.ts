@@ -5,8 +5,9 @@ import { createConfirmedContext, createDraft } from "./support";
 /**
  * The guided AI review. The suite's API has no model key (playwright.config.ts), so no
  * model is ever called: these tests cover the two steps, the live week bar (the free
- * capacity check, no AI), the "not configured" state and validation. Rendering a
- * successful review is covered by unit tests of the response shape.
+ * capacity check, no AI), the "not configured" state, validation and restoring a lost
+ * review. A successful review, challenge and decision are covered by the API's tests
+ * (with a fake model) and by unit tests of the response shapes.
  */
 
 test("a confirmed context links to the AI review", async ({ page, request }) => {
@@ -67,4 +68,16 @@ test("a draft context must be confirmed first", async ({ page, request }) => {
 
   await expect(page.getByRole("heading", { level: 1, name: "Confirm your context first." })).toBeVisible();
   await expect(page.getByRole("button", { name: /Next: your idea/ })).toHaveCount(0);
+});
+
+test("a review the API no longer has is explained, and a new one can start", async ({ page, request }) => {
+  const context = await createConfirmedContext(request);
+  // A well-formed id the API never issued: the same as a review lost on an API restart.
+  await page.goto(`/review/${context.id}?review=00000000-0000-4000-8000-000000000000`);
+
+  await expect(page.getByRole("status").filter({ hasText: "That review is no longer available" })).toContainText(
+    "kept only until the API restarts",
+  );
+  await expect(page.getByRole("button", { name: /Next: your idea/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make your decision" })).toHaveCount(0);
 });

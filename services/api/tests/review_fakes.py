@@ -15,10 +15,13 @@ from anti_roadmap_api.core.ai_metrics import CallRecord, record_call
 from anti_roadmap_api.orchestration.llm import OutputT
 from anti_roadmap_api.orchestration.review.contracts import (
     AnalystFindings,
+    ChallengeAssessment,
+    ChallengeClaim,
     EvidenceGrade,
     EvidenceItem,
     Objection,
     RecommendationDraft,
+    ReconsiderationDraft,
     SkepticFindings,
     StrategistFindings,
     Uncertainty,
@@ -53,6 +56,8 @@ class FakeModel:
             SkepticFindings: [skeptic()],
             RecommendationDraft: [recommendation()],
             VerifierFindings: [verifier()],
+            ChallengeAssessment: [challenge_assessment()],
+            ReconsiderationDraft: [reconsideration()],
         }
         self.replies.update(replies or {})
         self.calls: list[Call] = []
@@ -199,3 +204,55 @@ def verifier(**overrides: Any) -> VerifierFindings:
     }
     values.update(overrides)
     return VerifierFindings(**values)
+
+
+# --- A founder challenge of the DEFER above (Milestone 3.2) ---------------------------
+
+
+def claim(**overrides: Any) -> ChallengeClaim:
+    values: dict[str, Any] = {
+        "claim": "Beta testers say the backend times out.",
+        "status": "unverified_claim",
+        "basis": "Nothing in the data covers this.",
+        "relevance": "material",
+    }
+    values.update(overrides)
+    return ChallengeClaim(**values)
+
+
+def challenge_assessment(**overrides: Any) -> ChallengeAssessment:
+    values: dict[str, Any] = {
+        "summary": "The founder reports timeouts; nothing in the data confirms them.",
+        "claims": [claim()],
+        "addresses_what_would_change": True,
+        "instruction_attempt": False,
+        "leaning": "DEFER",
+    }
+    values.update(overrides)
+    return ChallengeAssessment(**values)
+
+
+def reconsideration(**overrides: Any) -> ReconsiderationDraft:
+    """By default the verdict stays DEFER: the claim is unverified and the week is full."""
+    values: dict[str, Any] = {
+        "recommendation": recommendation(),
+        "new_evidence": "Reported timeouts from beta testers, an unverified claim.",
+        "reasoning_changed": [],
+        "unchanged_constraints": ["Capacity is 15 h and existing work uses 12 h."],
+        "why": "Even if true, the migration would plan 22 h against 15 h this week.",
+    }
+    values.update(overrides)
+    return ReconsiderationDraft(**values)
+
+
+def changed_to_drop() -> ReconsiderationDraft:
+    return reconsideration(
+        recommendation=recommendation(
+            verdict="DROP",
+            executive_summary="Drop: the founder says the beta runs on a hosted backend.",
+            uncertainty=Uncertainty(level="medium", reasons=["The claim is not verified."]),
+        ),
+        new_evidence="The beta will run on a hosted backend, so the migration is moot.",
+        reasoning_changed=["The migration no longer serves the beta goal."],
+        why="If the beta runs elsewhere, the migration adds nothing to the goal.",
+    )

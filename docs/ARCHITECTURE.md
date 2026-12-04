@@ -118,7 +118,16 @@ services/api (FastAPI)
     and the instructions are in `prompts.py`. The graph depends only on the
     `StructuredModel` protocol (`orchestration/llm.py`).
     `infrastructure/openai_model.py` implements it and is built in `create_app` only when
-    `OPENAI_API_KEY` is set (otherwise 503 `ai_not_configured`). Nothing is stored.
+    `OPENAI_API_KEY` is set (otherwise 503 `ai_not_configured`). The finished review is
+    kept in memory (`infrastructure/review_store.py`) under a `review_id`.
+  - **Challenge and decision (M3.2, M3.3, ADR-027):** `orchestration/review/session.py`
+    holds a review with its reconsiderations and decision, and the challenge limits.
+    `orchestration/review/reconsider.py` is a second LangGraph graph (Challenge assessor,
+    Reconsider, Verifier, `validate`) that reuses the review's data, contracts, rules and
+    deadline. `domain/decision.py` checks the founder's decision and computes the decided
+    week with `capacity.calculate`. Routes in `api/review.py`: `GET`
+    `.../initiative-reviews/{review_id}`, `POST .../reconsiderations`, `POST .../decision`.
+    In memory only; nothing the founder owns is changed.
   - **Monday Sort (ADR-026):** `domain/week_plan.py` totals a week's tasks per pile with
     the capacity engine's `calculate` (pure). `api/week_plan.py` exposes the free
     assessment and two AI routes; `orchestration/week_plan/sort.py` makes one model call
