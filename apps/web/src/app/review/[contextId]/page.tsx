@@ -65,6 +65,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/r
         weeks={weekChoices(new Date())}
         capacityHours={d.weekly_capacity_hours}
         aiModel={ai.ok ? ai.data.model : null}
+        aiProvider={ai.ok ? ai.data.provider : null}
         aiConfigured={ai.ok ? ai.data.configured : null}
         fromMonday={fromMonday}
         initialSession={initialSession && initialSession.review.context.version === context.version ? initialSession : null}

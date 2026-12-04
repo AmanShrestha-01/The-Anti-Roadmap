@@ -160,8 +160,8 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - Owner's UI pass (built locally, awaiting review): the home page has a quote-style
   headline, an uppercase tagline and a larger GET STARTED button. Its box can be dragged
   to spin, and visitors tap tasks to drop them in; the sort is hand-written content, and
-  code only adds up the hours (`homeBox`). The four AI agents have names (Maya analyst,
-  Tom strategist, Sam skeptic, Vera verifier). DO/DEFER/DROP are green/yellow/red.
+  code only adds up the hours (`homeBox`). The four AI agents have names (Ravenclaw analyst,
+  Slytherin strategist, Gryffindor skeptic, Hufflepuff verifier). DO/DEFER/DROP are green/yellow/red.
   How it works now has its own page (`/how-it-works`). The home page no longer links to
   `/demo`, and real pages don't use "example", "sample" or the LaunchPad AI name. Setup
   says "company", not "startup", and asks simpler questions. The review is five steps:
@@ -178,7 +178,7 @@ prototype" link and the new logo in the landing header, and the new favicon.
   the cursor. It's decorative only,
   shows no data, respects reduced motion and pauses off screen. It's used in the dark
   home hero, on each agent's card and on the company setup page. The four AI agents are
-  now Maya (analyst), Tom (strategist), Sam (skeptic) and Vera (verifier), each
+  now Ravenclaw (analyst), Slytherin (strategist), Gryffindor (skeptic) and Hufflepuff (verifier), each
   with an icon and an "AI agent" label.
 - Setup flashcards (owner's request, built locally): `/intake` asks one question per
   card (`lib/strategic-context/cards.ts`): type, tap a quick answer or pick a stage, then
@@ -238,6 +238,16 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - Web: a dark "Make your decision" panel, separate from the AI's verdict, then the
   bright decision outcome (reused from the prototype) with the engine's figures.
 - Session-scoped: kept in memory until the API restarts. No database.
+
+### Groq provider 🔍 (built locally, awaiting review; ADR-028)
+
+- `AI_PROVIDER=groq` with `GROQ_API_KEY` runs every AI call (reviews, challenges, Monday
+  Sort guesses and sorts) on Groq's `openai/gpt-oss-120b` through the same
+  `StructuredModel` interface, with strict JSON schemas and the same Pydantic and
+  deterministic checks. OpenAI stays optional (`AI_PROVIDER=openai`). There is no
+  automatic fallback between providers.
+- `/ai/status` names the provider; the review page says where text is sent.
+- Tested with mocked clients only. A real Groq review has not been run yet.
 
 ### Next in Milestone 3 (not started; needs approval)
 

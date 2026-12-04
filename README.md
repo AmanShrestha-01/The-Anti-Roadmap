@@ -47,14 +47,14 @@ It's a skeptical, constructive cofounder you can open on a Monday morning.
 
 ## Meet your AI agents
 
-![Four AI agent cards: Maya the analyst, Tom the strategist, Sam the skeptic and Vera the verifier](docs/images/agents.png)
+![Four AI agent cards: Ravenclaw the analyst, Slytherin the strategist, Gryffindor the skeptic and Hufflepuff the verifier](docs/images/agents.png)
 
 | Agent | Role | What they do |
 | --- | --- | --- |
-| **Maya** | Analyst | Checks the hours: does this fit your week, and what does it push out? |
-| **Tom** | Strategist | Checks your goal: does this move the one thing that matters right now? |
-| **Sam** | Skeptic | Argues the other side, so you hear the best case against before you commit. |
-| **Vera** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
+| **Ravenclaw** | Analyst | Checks the hours: does this fit your week, and what does it push out? |
+| **Slytherin** | Strategist | Checks your goal: does this move the one thing that matters right now? |
+| **Gryffindor** | Skeptic | Argues the other side, so you hear the best case against before you commit. |
+| **Hufflepuff** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
 
 All four are roles played by one language model, orchestrated with LangGraph. The UI
 always labels them as AI agents.
@@ -88,11 +88,11 @@ model's steps sit in between.
 
 ```mermaid
 flowchart LR
-    A[Capacity check<br/><i>code</i>] --> B[Maya<br/>analyst]
-    B --> C[Tom<br/>strategist]
-    C --> D[Sam<br/>skeptic]
+    A[Capacity check<br/><i>code</i>] --> B[Ravenclaw<br/>analyst]
+    B --> C[Slytherin<br/>strategist]
+    C --> D[Gryffindor<br/>skeptic]
     D --> E[Team answer]
-    E --> F[Vera<br/>verifier]
+    E --> F[Hufflepuff<br/>verifier]
     F --> G{Code validation}
     G -- problems found --> E
     G -- passes --> H[DO / DEFER / DROP<br/>proposal]
@@ -100,10 +100,10 @@ flowchart LR
 ```
 
 - **Capacity check:** the capacity engine works out the hours before any model call.
-- **Code validation:** checks the verdict against the numbers and Vera's findings. If
+- **Code validation:** checks the verdict against the numbers and Hufflepuff's findings. If
   something is off, the answer goes back for one revision.
-- **Push back:** a challenge runs its own short graph: Maya weighs your points, Tom
-  reconsiders, Vera checks, and code validates again.
+- **Push back:** a challenge runs its own short graph: Ravenclaw weighs your points, Slytherin
+  reconsiders, Hufflepuff checks, and code validates again.
 - **Structured output:** every model call returns JSON validated by Pydantic. Invalid
   output is retried or rejected, never shown as-is.
 
@@ -114,7 +114,7 @@ flowchart LR
 | **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
 | **Motion and visuals** | Motion (Framer Motion) for transitions; a custom Canvas 2D ray-marched dot-matrix renderer; an interactive CSS 3D capacity cube |
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
-| **AI orchestration** | LangGraph state machines; OpenAI via a provider-independent `StructuredModel` interface; the model is set by an environment variable |
+| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
 | **Testing** | pytest (374 tests, with a fake model), `node --test` (95 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
@@ -163,7 +163,7 @@ optionally `make`.
 ```bash
 git clone https://github.com/AmanShrestha-01/The-Anti-Roadmap.git
 cd The-Anti-Roadmap
-cp .env.example .env     # then add your own OpenAI key (see below)
+cp .env.example .env     # then add your own Groq key (see below)
 make install             # installs the web app and the API
 make dev-api             # http://localhost:8000
 make dev-web             # http://localhost:3000 (in a second terminal)
@@ -184,21 +184,26 @@ python3.12 -m venv .venv
 .venv/bin/uvicorn anti_roadmap_api.main:app --reload
 ```
 
-The API reads `API_*` and `OPENAI_API_KEY` from the process environment; `make dev-api`
+The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY` and `OPENAI_API_KEY`
+from the process environment; `make dev-api`
 exports the root `.env` for you. The web app reads `API_BASE_URL` (default
 `http://127.0.0.1:8000`) on the server only.
 </details>
 
 **Turning on the AI.** The setup, the Monday Sort totals and the capacity check work
-without a key. The AI features need an OpenAI API key:
+without a key. The AI features run on Groq by default:
 
-1. Create a key at https://platform.openai.com/api-keys. API usage is billed separately
-   from ChatGPT or Claude subscriptions, so check your billing and set a spending limit.
-2. In the root `.env` (git-ignored), set `OPENAI_API_KEY`. Optionally set
-   `API_REVIEW_MODEL`; see `.env.example` for timeouts and token caps.
+1. Create a key at https://console.groq.com/keys.
+2. In the root `.env` (git-ignored), set `AI_PROVIDER=groq`,
+   `AI_MODEL=openai/gpt-oss-120b` and `GROQ_API_KEY`. See `.env.example` for timeouts
+   and token caps.
 3. Restart `make dev-api`. One review makes five to seven model calls and one challenge
-   makes three to five.
+   makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
+   says so and nothing is saved.
 
+To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
+separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
+called: if its key is missing or it fails, the app never switches to the other one.
 Without a key, the app says the AI is switched off and everything else still works.
 Interactive API docs are at http://localhost:8000/docs (not served when
 `API_ENV=production`).

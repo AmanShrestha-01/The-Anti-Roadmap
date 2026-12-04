@@ -25,6 +25,7 @@ from anti_roadmap_api.orchestration.llm import (
     ModelTimeoutError,
     ModelUnavailableError,
     OutputT,
+    ProviderName,
 )
 
 logger = logging.getLogger(AI_LOGGER)
@@ -61,6 +62,10 @@ class OpenAIStructuredModel:
     @property
     def name(self) -> str:
         return self._model
+
+    @property
+    def provider(self) -> ProviderName:
+        return "OpenAI"
 
     def generate(
         self,
@@ -158,12 +163,12 @@ class OpenAIStructuredModel:
             ) from None
         except openai.NotFoundError:
             raise ModelUnavailableError(
-                f'The model "{self._model}" was not found. Check API_REVIEW_MODEL.'
+                f'The model "{self._model}" was not found. Check AI_MODEL (or API_REVIEW_MODEL).'
             ) from None
         except openai.BadRequestError:
             raise ModelUnavailableError(
                 f'The model provider rejected the request for "{self._model}". Check that '
-                "API_REVIEW_MODEL supports Structured Outputs."
+                "AI_MODEL (or API_REVIEW_MODEL) supports Structured Outputs."
             ) from None
         except openai.LengthFinishReasonError:
             raise ModelOutputError(f"The {role} answer was cut off before it finished.") from None

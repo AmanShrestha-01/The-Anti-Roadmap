@@ -211,8 +211,8 @@ async def _model_not_configured(_: Request, exc: Exception) -> JSONResponse:
     return _envelope(
         503,
         "ai_not_configured",
-        "AI review is not configured on this server. Set OPENAI_API_KEY for the API and "
-        "restart it.",
+        "AI review is not configured on this server. Set GROQ_API_KEY (with "
+        "AI_PROVIDER=groq) or OPENAI_API_KEY for the API and restart it.",
     )
 
 

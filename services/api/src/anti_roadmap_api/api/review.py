@@ -102,7 +102,7 @@ def _confirmed_context(services: Services, context_id: UUID, version: int) -> St
 
 def _model(services: Services) -> StructuredModel:
     if services.reasoning_model is None:
-        raise ModelNotConfiguredError("OPENAI_API_KEY is not set.")
+        raise ModelNotConfiguredError("No AI provider key is set.")
     return services.reasoning_model
 
 

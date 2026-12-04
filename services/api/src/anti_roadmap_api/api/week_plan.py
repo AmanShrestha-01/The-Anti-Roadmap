@@ -69,7 +69,7 @@ def _ready_model(services: Services, context: StrategicContext, version: int) ->
     # Context problems are reported before anything costs a model call.
     domain.check_context(context, version)
     if services.reasoning_model is None:
-        raise ModelNotConfiguredError("OPENAI_API_KEY is not set.")
+        raise ModelNotConfiguredError("No AI provider key is set.")
     return services.reasoning_model
 
 

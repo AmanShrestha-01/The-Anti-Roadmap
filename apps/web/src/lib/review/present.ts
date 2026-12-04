@@ -48,22 +48,28 @@ export type ReviewerRole = "analyst" | "strategist" | "skeptic" | "verifier";
  * apart. Short names that read the same in most languages.
  */
 export const REVIEWERS: Record<ReviewerRole, { name: string; role: string; job: string }> = {
-  analyst: { name: "Maya", role: "Analyst", job: "checks the hours" },
-  strategist: { name: "Tom", role: "Strategist", job: "checks your goal" },
-  skeptic: { name: "Sam", role: "Skeptic", job: "argues the other side" },
-  verifier: { name: "Vera", role: "Verifier", job: "checks the facts" },
+  analyst: { name: "Ravenclaw", role: "Analyst", job: "checks the hours" },
+  strategist: { name: "Slytherin", role: "Strategist", job: "checks your goal" },
+  skeptic: { name: "Gryffindor", role: "Skeptic", job: "argues the other side" },
+  verifier: { name: "Hufflepuff", role: "Verifier", job: "checks the facts" },
 };
 
-/** "Maya, your analyst". */
+/** "Ravenclaw, your analyst". */
 export const reviewerTitle = (role: ReviewerRole) => `${REVIEWERS[role].name}, your ${REVIEWERS[role].role.toLowerCase()}`;
 
 /**
- * "gpt-6-luna" → "GPT-6 Luna", "gpt-5.4-mini" → "GPT-5.4 Mini". The id always comes from
- * the API (the model actually configured), never from a constant here.
+ * "gpt-6-luna" → "GPT-6 Luna", "gpt-5.4-mini" → "GPT-5.4 Mini",
+ * "openai/gpt-oss-120b" → "GPT-OSS 120B". The id always comes from the API (the model
+ * actually configured), never from a constant here. A "vendor/" prefix is dropped: the
+ * provider is named separately.
  */
 export function modelDisplayName(id: string): string {
-  const parts = id.trim().split("-").filter(Boolean);
+  const bare = id.trim().split("/").pop() ?? "";
+  const parts = bare.split("-").filter(Boolean);
   if (parts.length === 0) return id;
+  if (parts[0].toLowerCase() === "gpt" && parts[1]?.toLowerCase() === "oss") {
+    return ["GPT-OSS", ...parts.slice(2).map((p) => (/^\d+b$/i.test(p) ? p.toUpperCase() : title(p)))].join(" ");
+  }
   if (parts[0].toLowerCase() === "gpt" && parts.length > 1) {
     const [, version, ...rest] = parts;
     return [`GPT-${version}`, ...rest.map(title)].join(" ");
@@ -75,15 +81,15 @@ const title = (word: string) => (/^[a-z]/.test(word) ? word.charAt(0).toUpperCas
 
 const NODE_LABEL: Record<string, string> = {
   prepare_context: "Capacity check",
-  analyst: "Maya (analyst)",
-  strategist: "Tom (strategist)",
-  skeptic: "Sam (skeptic)",
+  analyst: "Ravenclaw (analyst)",
+  strategist: "Slytherin (strategist)",
+  skeptic: "Gryffindor (skeptic)",
   synthesize: "Team answer",
-  verifier: "Vera (verifier)",
+  verifier: "Hufflepuff (verifier)",
   validate: "Code validation",
   revise: "Sent back for revision",
-  assess_challenge: "Maya weighs your points",
-  reconsider: "Tom reconsiders",
+  assess_challenge: "Ravenclaw weighs your points",
+  reconsider: "Slytherin reconsiders",
 };
 
 export const traceLabel = (node: string): string => NODE_LABEL[node] ?? node;

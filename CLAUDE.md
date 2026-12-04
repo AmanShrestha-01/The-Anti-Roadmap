@@ -50,8 +50,8 @@ approval.
 - Configuration comes from environment variables via `core/config.py`; add new variables
   to `.env.example` with placeholder values only when code reads them.
 - Runtime AI uses a cost-efficient model set by an environment variable, behind the
-  provider-independent `StructuredModel` interface (OpenAI first, by the owner's choice;
-  ADR-023). Automated tests never call a paid API: they use a fake model. Ask the owner
+  provider-independent `StructuredModel` interface (Groq by default, OpenAI optional, no
+  automatic fallback between them; ADR-023, ADR-028). Automated tests never call a paid API: they use a fake model. Ask the owner
   before any live model call that could cost money.
 - Prefer official documentation and stable, actively maintained dependencies. Pin exact
   versions in `pyproject.toml`; commit `package-lock.json`.

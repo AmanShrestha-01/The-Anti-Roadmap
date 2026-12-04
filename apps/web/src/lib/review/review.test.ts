@@ -105,7 +105,7 @@ describe("field errors", () => {
 describe("failure messages", () => {
   test("not configured is explained and not retryable", () => {
     const message = reviewFailureMessage("unavailable", "ai_not_configured", "x");
-    assert.match(message, /OPENAI_API_KEY/);
+    assert.match(message, /GROQ_API_KEY or OPENAI_API_KEY/);
     assert.match(message, /Nothing was sent to a model/);
     assert.equal(isRetryable("unavailable", "ai_not_configured"), false);
   });
@@ -148,10 +148,14 @@ describe("model name", () => {
     assert.equal(modelDisplayName("gpt-6-luna"), "GPT-6 Luna");
     assert.equal(modelDisplayName("gpt-5.4-mini"), "GPT-5.4 Mini");
     assert.equal(modelDisplayName("fake-model"), "Fake Model");
+    assert.equal(modelDisplayName("openai/gpt-oss-120b"), "GPT-OSS 120B");
+    assert.equal(modelDisplayName("openai/gpt-oss-20b"), "GPT-OSS 20B");
   });
 
   test("AI status shape", () => {
     assert.equal(isAiStatus({ configured: true, model: "gpt-6-luna", provider: "OpenAI" }), true);
+    assert.equal(isAiStatus({ configured: true, model: "openai/gpt-oss-120b", provider: "Groq" }), true);
+    assert.equal(isAiStatus({ configured: true, model: "m", provider: "Other" }), false);
     assert.equal(isAiStatus({ configured: false, model: null, provider: null }), true);
     assert.equal(isAiStatus({ configured: "yes", model: null, provider: null }), false);
   });

@@ -24,7 +24,7 @@ services/api (FastAPI)
    core/            configuration                          [Built]
    domain/          rules and maths                        [Built: strategic context]
    orchestration/   LangGraph workflows                    [Built: M3.1 initiative review]
-   infrastructure/  storage, model client, files           [Built: in-memory store, OpenAI client]
+   infrastructure/  storage, model client, files           [Built: in-memory store, Groq and OpenAI clients]
 ```
 
 ## Current state [Built]
@@ -117,8 +117,10 @@ services/api (FastAPI)
     (502). Role outputs are the Pydantic contracts in `orchestration/review/contracts.py`
     and the instructions are in `prompts.py`. The graph depends only on the
     `StructuredModel` protocol (`orchestration/llm.py`).
-    `infrastructure/openai_model.py` implements it and is built in `create_app` only when
-    `OPENAI_API_KEY` is set (otherwise 503 `ai_not_configured`). The finished review is
+    `infrastructure/groq_model.py` and `infrastructure/openai_model.py` implement it.
+    `create_app` builds only the provider `AI_PROVIDER` selects, and only when that
+    provider's key (`GROQ_API_KEY` or `OPENAI_API_KEY`) is set; otherwise 503
+    `ai_not_configured`, with no fallback to the other provider (ADR-028). The finished review is
     kept in memory (`infrastructure/review_store.py`) under a `review_id`.
   - **Challenge and decision (M3.2, M3.3, ADR-027):** `orchestration/review/session.py`
     holds a review with its reconsiderations and decision, and the challenge limits.
@@ -211,6 +213,6 @@ Planned request path for a commitment review:
   and then checked by deterministic rules. The model has no tools and can change nothing.
   This reduces the risk but cannot rule it out: a manipulated review is still only a
   proposal that the founder must judge.
-- Each live review sends the founder's context and proposal to OpenAI (with
-  `store=False`). Only use synthetic or non-confidential data until the owner accepts
+- Each live review sends the founder's context and proposal to the selected provider:
+  Groq, or OpenAI (with `store=False`). Only use synthetic or non-confidential data until the owner accepts
   this.

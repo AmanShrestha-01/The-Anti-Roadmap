@@ -23,6 +23,7 @@ from anti_roadmap_api.core.config import Settings, get_settings
 from anti_roadmap_api.core.log_redaction import install_access_log_redaction
 from anti_roadmap_api.core.logging_setup import configure_logging
 from anti_roadmap_api.domain.repository import StrategicContextRepository
+from anti_roadmap_api.infrastructure.groq_model import GroqStructuredModel
 from anti_roadmap_api.infrastructure.memory_repository import InMemoryStrategicContextRepository
 from anti_roadmap_api.infrastructure.openai_model import OpenAIStructuredModel
 from anti_roadmap_api.infrastructure.review_store import InMemoryReviewStore
@@ -36,11 +37,18 @@ def _utc_now() -> datetime:
 
 
 def _model_from_settings(settings: Settings) -> StructuredModel | None:
-    if settings.openai_api_key is None or not settings.ai_configured:
+    """The selected provider's model, or None without its key.
+
+    Only the selected provider is built. A missing Groq key leaves AI off even when an
+    OpenAI key is set: there is never a silent switch to a paid provider (ADR-028).
+    """
+    api_key = settings.api_key
+    if api_key is None:
         return None
-    return OpenAIStructuredModel(
-        api_key=settings.openai_api_key.get_secret_value().strip(),
-        model=settings.review_model,
+    model_class = GroqStructuredModel if settings.provider == "groq" else OpenAIStructuredModel
+    return model_class(
+        api_key=api_key,
+        model=settings.model,
         reasoning_effort=settings.review_reasoning_effort,
         max_output_tokens=settings.review_max_output_tokens,
         max_retries=settings.review_max_retries,

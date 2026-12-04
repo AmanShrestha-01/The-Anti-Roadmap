@@ -12,7 +12,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from anti_roadmap_api.core.ai_metrics import CallRecord, record_call
-from anti_roadmap_api.orchestration.llm import OutputT
+from anti_roadmap_api.orchestration.llm import OutputT, ProviderName
 from anti_roadmap_api.orchestration.review.contracts import (
     AnalystFindings,
     ChallengeAssessment,
@@ -48,6 +48,7 @@ class FakeModel:
     """Replies are queued per output type; the last one repeats once the queue runs down."""
 
     name = "fake-model"
+    provider: ProviderName = "OpenAI"
 
     def __init__(self, replies: dict[type[BaseModel], list[Reply]] | None = None) -> None:
         self.replies: dict[type[BaseModel], list[Reply]] = {

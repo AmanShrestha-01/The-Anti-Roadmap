@@ -592,3 +592,33 @@ Status values: Accepted, Superseded, Proposed.
 - Playwright cannot reach a real review (its API has no model), so the challenge and
   decision flows are tested in the API with a fake model and in the browser only for the
   restore-a-lost-review path.
+
+## ADR-028: Groq as the default AI provider, OpenAI optional, no automatic fallback
+
+- **Status:** requested by the owner (2026-12-04); built locally, not merged. Tested
+  with mocked clients only; no real Groq call has been made.
+- **Context:** The owner has a Groq API key and wants the AI to run on Groq, with
+  OpenAI kept as an option. Paid OpenAI calls must never happen unless chosen.
+- **Decision:**
+  - `infrastructure/groq_model.py` implements `StructuredModel` against Groq's
+    OpenAI-compatible Chat Completions endpoint (`https://api.groq.com/openai/v1`,
+    through the pinned `openai` SDK). The output type is sent as a JSON schema with
+    `strict: true`, which Groq enforces by constrained decoding on `openai/gpt-oss-120b`.
+    The reply is still validated with Pydantic, so length, size and cross-field rules
+    hold as before. Reasoning text is not requested back (`include_reasoning: false`).
+  - Configuration: `AI_PROVIDER` (`groq` or `openai`), `AI_MODEL` (default
+    `openai/gpt-oss-120b` on Groq; `API_REVIEW_MODEL` on OpenAI), `GROQ_API_KEY` and
+    `OPENAI_API_KEY`. With `AI_PROVIDER` unset, a Groq key selects Groq, otherwise OpenAI
+    (the behaviour before this change).
+  - **No fallback.** Only the selected provider's key is read. If Groq is selected and
+    its key is missing, AI is off even when an OpenAI key is set. If a Groq call fails,
+    the founder sees the error; it is never retried with OpenAI.
+  - `StructuredModel` gains a `provider` name, so `/ai/status` and the review page say
+    where founder text is sent ("Groq" or "OpenAI"). The web app shows
+    `openai/gpt-oss-120b` as "GPT-OSS 120B".
+  - A test checks that every contract's strict schema uses only keywords Groq's strict
+    mode documents (objects, arrays, enums, `anyOf`, `$defs`/`$ref`).
+- **Trade-offs:** Groq's free tier has per-minute and per-day token limits. A review
+  makes five to seven calls in under a minute, so a limit can stop it; the founder then
+  sees "rate limiting" and nothing is saved. `openai.lib._pydantic.to_strict_json_schema`
+  is an SDK internal, safe only because the SDK version is pinned exactly.

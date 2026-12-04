@@ -22,7 +22,7 @@ import {
 import { takeHandoff, type ReviewPrefill } from "@/lib/review/prefill";
 import { modelDisplayName, REVIEWERS, VERDICT_PLAIN, type ReviewerRole } from "@/lib/review/present";
 import { currentRecommendation, valuesFromReview } from "@/lib/review/session";
-import type { ReviewSession } from "@/lib/review/types";
+import type { AiProvider, ReviewSession } from "@/lib/review/types";
 
 import { AgentIcon } from "@/components/agents/agents";
 
@@ -107,6 +107,7 @@ export function ReviewFlow({
   weeks,
   capacityHours,
   aiModel,
+  aiProvider = null,
   aiConfigured,
   fromMonday = false,
   initialSession = null,
@@ -116,8 +117,10 @@ export function ReviewFlow({
   contextVersion: number;
   weeks: WeekChoice[];
   capacityHours: number;
-  /** The configured model id from the API, e.g. "gpt-6-luna"; null when unknown. */
+  /** The configured model id from the API, e.g. "openai/gpt-oss-120b"; null when unknown. */
   aiModel: string | null;
+  /** Who runs the model (from the API), named where founder text is sent; null when unknown. */
+  aiProvider?: AiProvider | null;
   /** false only when the API says no model is configured; null when unknown. */
   aiConfigured: boolean | null;
   /** Opened from the Monday Sort: pick up its one-time hand-off from sessionStorage. */
@@ -488,13 +491,13 @@ export function ReviewFlow({
 
               {aiOff ? (
                 <p role="note" className="mt-6 rounded-2xl bg-sun-soft p-4 text-sm text-charcoal">
-                  AI reviews are switched off on this server: no OPENAI_API_KEY is set for the API. Your week check above still works.
+                  AI reviews are switched off on this server: no AI key is set for the API. Your week check above still works.
                 </p>
               ) : (
                 <p className="mt-6 flex items-start gap-2 text-sm text-quiet">
                   <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
                   <span>
-                    Your AI agents Maya, Tom, Sam and Vera, run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to OpenAI for
+                    Your AI agents Ravenclaw, Slytherin, Gryffindor and Hufflepuff run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to {aiProvider ?? "the AI provider"} for
                     this review only.
                   </span>
                 </p>

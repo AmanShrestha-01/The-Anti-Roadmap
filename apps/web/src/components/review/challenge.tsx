@@ -124,7 +124,7 @@ export function ChallengePanel({
           <div className="rounded-2xl bg-electric-soft p-4 text-sm">
             <p className="font-semibold">Your review team is thinking again ({modelName}).</p>
             <p className="mt-1 text-slate">
-              Maya weighs your points, Tom reconsiders, Vera checks. Then our code checks the numbers again. Usually under a minute; it
+              Ravenclaw weighs your points, Slytherin reconsiders, Hufflepuff checks. Then our code checks the numbers again. Usually under a minute; it
               stops itself after about two and a half.{" "}
               <span aria-hidden className="font-mono tabular-nums">
                 {elapsed} s
@@ -236,7 +236,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       <details className="mt-6 rounded-2xl bg-shell/70 p-4 text-sm text-slate">
         <summary className="cursor-pointer font-semibold text-charcoal">How it was checked</summary>
         <p className="mt-3">
-          <span className="font-semibold text-charcoal">Vera, verifier agent: </span>
+          <span className="font-semibold text-charcoal">Hufflepuff, verifier agent: </span>
           {round.verifier.summary}
         </p>
         <div className="mt-3">

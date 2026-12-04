@@ -272,7 +272,7 @@ export function reviewFailureMessage(kind: string, code: string | null, apiMessa
     case "version_conflict":
       return "The strategic context changed since this page loaded. Reload the page and try again.";
     case "ai_not_configured":
-      return "AI review is not set up on this server yet: the API has no OPENAI_API_KEY. Nothing was sent to a model and nothing was changed.";
+      return "AI review is not set up on this server yet: the API has no AI key (GROQ_API_KEY or OPENAI_API_KEY). Nothing was sent to a model and nothing was changed.";
     case "ai_timeout":
       return "The AI review took too long and was stopped. Nothing was saved or changed. Try again.";
     case "ai_unavailable":

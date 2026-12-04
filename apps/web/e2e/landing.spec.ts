@@ -22,7 +22,7 @@ test("tasks drop into the week box, sort, and the main button starts setup", asy
   await expect(page.getByText("Your week: 15 hours.")).toBeVisible();
 
   await expect(page.getByRole("heading", { name: "Your 4 AI agents." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Maya" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ravenclaw" })).toBeVisible();
   await page.getByRole("link", { name: "Get started" }).first().click();
   await expect(page).toHaveURL("/intake");
 });

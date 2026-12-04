@@ -499,7 +499,7 @@ export function MondaySort({
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
                 <p className="text-lg font-semibold">Something new came up?</p>
                 <p className="mt-1 text-white/75">
-                  Check it against this week before you say yes. Your 4 AI agents (Maya, Tom, Sam and Vera, all run on {model}) suggest DO it now, DEFER it or DROP it.
+                  Check it against this week before you say yes. Your 4 AI agents (Ravenclaw, Slytherin, Gryffindor and Hufflepuff, all run on {model}) suggest DO it now, DEFER it or DROP it.
                 </p>
                 <Link
                   href={reviewLink(contextId)}

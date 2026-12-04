@@ -2,16 +2,19 @@
 
 Agents and the LangGraph workflow only know ``StructuredModel``: give it instructions,
 untrusted data and a Pydantic output type, get back a validated instance of that type
-or one of the errors below. OpenAI is one implementation
-(``infrastructure/openai_model.py``); tests use fakes. Adding another provider means
+or one of the errors below. OpenAI (``infrastructure/openai_model.py``) and Groq
+(``infrastructure/groq_model.py``) implement it; tests use fakes. Adding another provider means
 writing one more class with this method, not changing the agents.
 """
 
-from typing import Protocol, TypeVar
+from typing import Literal, Protocol, TypeVar
 
 from pydantic import BaseModel
 
 OutputT = TypeVar("OutputT", bound=BaseModel)
+
+# The provider's display name, shown to the founder next to the model.
+ProviderName = Literal["OpenAI", "Groq"]
 
 
 class ModelError(Exception):
@@ -40,6 +43,11 @@ class StructuredModel(Protocol):
     @property
     def name(self) -> str:
         """The model identifier, reported with every recommendation."""
+        ...
+
+    @property
+    def provider(self) -> ProviderName:
+        """Who runs the model, so the founder knows where their text is sent."""
         ...
 
     def generate(
