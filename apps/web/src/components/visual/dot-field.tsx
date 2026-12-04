@@ -110,6 +110,9 @@ export function DotField({
     };
 
     const frame = (now: number) => {
+      // A hidden or not-yet-laid-out container has no size: nothing to draw, and
+      // drawImage throws on a zero-sized canvas. ResizeObserver redraws once it has one.
+      if (canvas.width === 0 || canvas.height === 0) return;
       const t = reduce ? 2 : ((now - start) / 1000) * speed;
       const mobile = w < 768;
       const cx = (mobile ? mx0 : cx0) * w;
