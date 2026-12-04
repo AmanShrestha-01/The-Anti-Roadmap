@@ -1,102 +1,129 @@
 "use client";
 
-import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { SiteBar } from "@/components/brand/site-bar";
-import { Mark } from "@/components/brand/mark";
 import { FLAT_TONE, WeekCube, type CubeBlock, type CubePlace } from "@/components/cube/week-cube";
-import { Backdrop, MaskLine, Story, Ticker } from "@/components/demo/landing";
-import { btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal } from "@/components/demo/ui";
-import { comingNext, howItWorks, mondayExample, PILE_LABEL, workingToday, type MondayPile } from "@/content/home";
+import { AgentCard, AGENT_ORDER } from "@/components/agents/agents";
+import { MaskLine } from "@/components/demo/landing";
+import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, VerdictGlyph } from "@/components/demo/ui";
+import { comingNext, homeBox, howItWorks, mondayExample, PILE_LABEL, workingToday, type MondayPile } from "@/content/home";
+import { DotField } from "@/components/visual/dot-field";
+
+import { SectionLink, SiteShell } from "./shell";
 
 /**
- * The home page: the bright cube design, written for first-time founders. The only live
- * value on it is the model's name, passed in from the API's /ai/status. Everything else is
- * fixed copy, and each feature is marked as working today or coming next.
+ * The home page and the How it works page. The only live value is the model's name,
+ * passed in from the API's /ai/status. The box in the hero is hand-written content the
+ * visitor plays with; the page never says a model sorted it. Copy is kept short on
+ * purpose: a line, not a paragraph.
  */
 
-type Phase = "empty" | "pile" | "sorted";
-
 const PLACE: Record<MondayPile, CubePlace> = { "this-week": "in", later: "aside", drop: "gone" };
-
-const NAV = [
-  { href: "#how", label: "How it works" },
-  { href: "#problem", label: "An example" },
-  { href: "#today", label: "What works today" },
-] as const;
+const ALL = mondayExample.tasks.map((t) => t.id);
+const PILE_TONE: Record<MondayPile, string> = { "this-week": "bg-go text-white", later: "bg-sun text-charcoal", drop: "bg-cut text-white" };
+const VERB_TONE = { DO: "bg-go text-white", DEFER: "bg-sun text-charcoal", DROP: "bg-cut text-white" } as const;
 
 function MondayCube() {
-  const [phase, setPhase] = useState<Phase>("empty");
-  const blocks: CubeBlock[] =
-    phase === "empty"
-      ? []
-      : mondayExample.tasks.map((t) => ({ id: t.id, label: t.label, hours: t.hours, tone: t.tone, place: phase === "pile" ? "in" : PLACE[t.pile] }));
-  const status = { text: mondayExample.status[phase], tone: phase === "pile" ? "over" : phase === "sorted" ? "fit" : "neutral" } as const;
+  const [ids, setIds] = useState<string[]>([]);
+  const [sorted, setSorted] = useState(false);
+  const box = homeBox(ids, sorted);
+  const blocks: CubeBlock[] = mondayExample.tasks
+    .filter((t) => ids.includes(t.id))
+    .map((t) => ({ id: t.id, label: t.label, hours: t.hours, tone: t.tone, place: sorted ? PLACE[t.pile] : "in" }));
+
+  const toggle = (id: string) => {
+    setSorted(false);
+    setIds((now) => (now.includes(id) ? now.filter((i) => i !== id) : [...now, id]));
+  };
+  const sort = () => {
+    if (ids.length === 0) setIds(ALL);
+    setSorted(true);
+  };
 
   return (
     <div>
-      <div className="relative mx-auto h-[470px] w-full max-w-[560px] sm:h-[540px] lg:h-[600px]">
-        <WeekCube capacity={mondayExample.capacityHours} blocks={blocks} status={status} className="h-full w-full" sceneClassName="translate-y-6 scale-[0.52] sm:translate-y-0 sm:scale-[0.8] lg:scale-95" />
-        <span className="absolute left-1/2 top-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-sun px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-charcoal">
-          Example · sample week
-        </span>
+      <div className="relative mx-auto h-[400px] w-full max-w-[560px] sm:h-[480px] lg:h-[540px]">
+        <WeekCube
+          playful
+          capacity={mondayExample.capacityHours}
+          blocks={blocks}
+          status={box.status}
+          className="h-full w-full"
+          sceneClassName="translate-y-4 scale-[0.52] sm:translate-y-0 sm:scale-[0.78] lg:scale-90"
+        />
       </div>
 
-      <div className="mt-2 flex flex-col items-center gap-3 text-center">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <ul className="flex max-w-xl flex-wrap justify-center gap-2" aria-label="Tasks for this week">
+          {mondayExample.tasks.map((t) => {
+            const on = ids.includes(t.id);
+            return (
+              <li key={t.id}>
+                <motion.button
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => toggle(t.id)}
+                  whileHover={{ scale: 1.05, rotate: on ? 0 : -1.5 }}
+                  whileTap={{ scale: 0.9 }}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
+                    on ? "border-charcoal bg-charcoal text-white" : "border-charcoal/10 bg-white text-charcoal hover:border-charcoal/40"
+                  }`}
+                >
+                  <span className={`size-2.5 rounded-full ${FLAT_TONE[t.tone]}`} aria-hidden />
+                  {t.label}
+                  <span className={`font-mono text-xs ${on ? "text-white/60" : "text-quiet"}`}>{t.hours}h</span>
+                </motion.button>
+              </li>
+            );
+          })}
+        </ul>
         <div className="flex flex-wrap justify-center gap-2">
-          {phase === "empty" ? (
-            <button type="button" onClick={() => setPhase("pile")} className={btnPrimary}>
+          {ids.length < ALL.length ? (
+            <button type="button" onClick={() => (setSorted(false), setIds(ALL))} className={btnSecondary}>
               <Icon name="plus" className="size-4" />
-              Pour in a Monday
+              Pour in everything
             </button>
           ) : null}
-          {phase === "pile" ? (
-            <button type="button" onClick={() => setPhase("sorted")} className={btnPrimary}>
+          {!sorted ? (
+            <button type="button" onClick={sort} className={btnPrimary}>
               <Icon name="spark" className="size-4" />
-              Sort it into a week that fits
+              Sort my week
             </button>
           ) : null}
-          {phase !== "empty" ? (
-            <button type="button" onClick={() => setPhase("empty")} className={btnSecondary}>
+          {ids.length > 0 ? (
+            <button type="button" onClick={() => (setSorted(false), setIds([]))} className={btnSecondary}>
               <Icon name="reset" className="size-4" />
-              Start again
+              Empty
             </button>
           ) : null}
         </div>
-        <p aria-live="polite" className="max-w-md text-sm text-quiet">
-          {mondayExample.text[phase]}
+        <p aria-live="polite" className="text-sm font-medium text-slate">
+          {box.text}
         </p>
       </div>
 
       <AnimatePresence initial={false}>
-        {phase === "sorted" ? (
+        {sorted ? (
           <motion.ul
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
             transition={{ duration: 0.5, ease: EASE }}
-            className="mx-auto mt-5 grid max-w-xl gap-2"
+            className="mx-auto mt-5 grid max-w-md gap-1.5"
           >
-            {mondayExample.tasks.map((t) => (
-              <li key={t.id} className="flex items-start gap-3 rounded-2xl border border-rule bg-white/85 px-3.5 py-2.5 text-left backdrop-blur">
-                <span className={`mt-1 size-3 shrink-0 rounded ${FLAT_TONE[t.tone]}`} aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-charcoal">
-                    {t.label} <span className="font-mono text-xs font-normal text-quiet">· {t.hours} h</span>
+            {mondayExample.tasks
+              .filter((t) => ids.includes(t.id))
+              .map((t) => (
+                <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-white/90 px-3.5 py-2.5 text-left ring-1 ring-charcoal/[0.06] backdrop-blur">
+                  <span className={`size-2.5 shrink-0 rounded-full ${FLAT_TONE[t.tone]}`} aria-hidden />
+                  <span className="min-w-0 flex-1 text-sm font-medium text-charcoal">{t.label}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${PILE_TONE[t.pile]}`}>
+                    {PILE_LABEL[t.pile]}
                   </span>
-                  <span className="block text-xs text-slate">{t.why}</span>
-                </span>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    t.pile === "this-week" ? "bg-go-soft text-go" : t.pile === "later" ? "bg-sun-soft text-defer" : "bg-cut-soft text-cut"
-                  }`}
-                >
-                  {PILE_LABEL[t.pile]}
-                </span>
-              </li>
-            ))}
+                </li>
+              ))}
           </motion.ul>
         ) : null}
       </AnimatePresence>
@@ -106,100 +133,153 @@ function MondayCube() {
 
 function Hero({ model }: { model: string | null }) {
   return (
-    <section className="relative overflow-hidden px-5 pb-16 pt-14 sm:pt-20">
-      <Backdrop />
-      <div className="mx-auto grid max-w-[1320px] grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-12 lg:gap-6">
-        <div className="relative z-10 lg:col-span-6">
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-slate ring-1 ring-charcoal/[0.07] backdrop-blur"
-          >
-            <span className="size-1.5 rounded-full bg-go" aria-hidden />
-            For founders with more to do than hours to do it
-          </motion.p>
+    <section className="px-3 pt-4 sm:px-5">
+      <div className="relative mx-auto min-h-[min(880px,94svh)] max-w-[1400px] overflow-hidden rounded-[36px] bg-[#07090b] text-white">
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
+        <div aria-hidden className="absolute -right-40 top-10 size-[560px] rounded-full bg-electric/10 blur-[120px]" />
+        <DotField shape="blob" center={[0.74, 0.5]} mobileCenter={[0.5, 0.27]} size={0.62} cell={5} className="absolute inset-0" />
 
-          <h1 className="mt-6 text-[clamp(2.6rem,6.4vw,5.6rem)] font-semibold leading-[0.94] tracking-[-0.045em]">
-            <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
-            <MaskLine delay={0.27}>said no to</MaskLine>{" "}
-            <MaskLine delay={0.39}>almost everything.</MaskLine>
-          </h1>
-          <motion.p
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.55 }}
-            className="mt-5 text-[clamp(1.5rem,2.6vw,2.2rem)] font-display font-semibold leading-tight tracking-[-0.02em] text-electric"
-          >
-            Build yours, one focused week at a time.
-          </motion.p>
-
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.7 }}>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-slate">
-              Pour in everything on your plate. See what actually fits in your week. Before you say yes to something new, get a straight answer:{" "}
-              <strong className="font-semibold text-charcoal">do it now, wait, or drop it</strong>. You always make the call.
-            </p>
-            <p className="mt-4 flex max-w-lg items-start gap-2.5 text-sm text-slate">
-              <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric" />
-              {model ? (
-                <span>
-                  Reviews are written live by <strong className="font-semibold text-charcoal">{model}</strong>, an OpenAI model, playing four reviewers:
-                  an analyst, a strategist, a skeptic and a fact checker.
-                </span>
-              ) : (
-                <span>The AI review is switched off on this server right now. You can still set up and fill your week.</span>
-              )}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/intake" className={btnPrimary}>
-                Get started, it takes 2 minutes
-                <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
-              <a href="#how" className={btnSecondary}>
-                See how it works
-              </a>
-            </div>
-          </motion.div>
+        <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-white/45 sm:inset-x-8">
+          <span>The Anti-Roadmap</span>
+          <span className="hidden sm:inline">4 AI agents · DO / DEFER / DROP</span>
         </div>
 
-        <motion.div
-          className="relative lg:col-span-6"
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 1.1, ease: EASE, delay: 0.3 }}
-        >
-          <MondayCube />
-        </motion.div>
+        <div className="relative z-10 flex min-h-[min(880px,94svh)] flex-col justify-end px-6 pb-10 pt-[58svh] sm:px-10 sm:pb-14 md:pt-28 lg:w-[58%] lg:justify-center lg:px-14">
+          <figure className="relative">
+            <span aria-hidden className="absolute -left-1 -top-12 select-none font-serif text-[6rem] leading-none text-electric sm:-top-16 sm:text-[8rem]">
+              &ldquo;
+            </span>
+            <h1 className="relative font-serif text-[clamp(2.3rem,4.4vw,4.1rem)] font-normal italic leading-[1.02] tracking-[-0.01em]">
+              <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
+              <MaskLine delay={0.27}>
+                said{" "}
+                <span className="rounded-xl border border-cut bg-cut/20 px-2.5 text-white shadow-[0_0_30px_rgba(224,68,47,0.4)]">no</span> to
+              </MaskLine>{" "}
+              <MaskLine delay={0.39}>almost everything.</MaskLine>
+            </h1>
+          </figure>
+
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.6 }}>
+            <p className="mt-10 border-l-4 border-electric pl-4 text-[clamp(1rem,1.6vw,1.3rem)] font-bold uppercase leading-snug tracking-[0.1em]">
+              Build yours.
+              <br />
+              One focused week at a time.
+            </p>
+            <p className="mt-8 flex flex-wrap items-center gap-2 text-white/70">
+              <span className="sr-only">Every new idea gets one answer: </span>
+              {(["DO", "DEFER", "DROP"] as const).map((v) => (
+                <span key={v} className={`rounded-full px-3.5 py-1 text-sm font-extrabold tracking-wide ${VERB_TONE[v]}`}>
+                  {v}
+                </span>
+              ))}
+              <span className="ml-1">You decide.</span>
+            </p>
+            <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <Link href="/intake" className={btnHero}>
+                Get started
+                <Icon name="arrow" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
+              </Link>
+              <SectionLink id="team" className={ghost}>
+                Meet your AI agents
+              </SectionLink>
+            </div>
+            <p className="mt-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
+              <span className={`size-2 rounded-full ${model ? "animate-pulse bg-electric" : "bg-white/30"}`} aria-hidden />
+              {model ? <span>Live AI · {model}</span> : <span className="normal-case tracking-normal">The AI review is switched off on this server right now.</span>}
+            </p>
+          </motion.div>
+        </div>
       </div>
+    </section>
+  );
+}
+
+function TryIt() {
+  return (
+    <section className="px-5 py-24 sm:py-32">
+      <div className="mx-auto grid max-w-[1320px] items-center gap-10 lg:grid-cols-12">
+        <Reveal className="lg:col-span-5">
+          <Eyebrow>Try it</Eyebrow>
+          <h2 className="mt-4 text-[clamp(2.4rem,5vw,4.4rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+            Too much for <span className="text-quiet">one week?</span>
+          </h2>
+          <p className="mt-4 text-lg text-slate">Tap tasks in. Sort. Drag the box.</p>
+        </Reveal>
+        <div className="lg:col-span-7">
+          <MondayCube />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Team() {
+  return (
+    <section id="team" className="scroll-mt-24 px-5 py-24 sm:py-32">
+      <div className="mx-auto max-w-[1320px]">
+        <Reveal className="text-center">
+          <Eyebrow>The Anti-Roadmap</Eyebrow>
+          <h2 className="mt-4 text-[clamp(2.2rem,4.8vw,4.2rem)] font-semibold leading-[0.95] tracking-[-0.05em]">Your 4 AI agents.</h2>
+          <p className="mt-4 text-lg text-slate">Four views. One answer. Your call.</p>
+        </Reveal>
+        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {AGENT_ORDER.map((role, i) => (
+            <Reveal key={role} delay={i * 0.08}>
+              <li className="h-full">
+                <AgentCard role={role} />
+              </li>
+            </Reveal>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+const ANSWERS = [
+  { v: "DO", line: "Worth it. Now.", tone: "bg-go text-white" },
+  { v: "DEFER", line: "Good idea. Later.", tone: "bg-sun text-charcoal" },
+  { v: "DROP", line: "Not worth your week.", tone: "bg-cut text-white" },
+] as const;
+
+function Answers() {
+  return (
+    <section className="px-5 pb-24 sm:pb-32">
+      <ul className="mx-auto grid max-w-[1320px] gap-4 md:grid-cols-3">
+        {ANSWERS.map((a, i) => (
+          <Reveal key={a.v} delay={i * 0.08}>
+            <motion.li whileHover={{ scale: 1.02 }} className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 sm:p-10 ${a.tone}`}>
+              <VerdictGlyph verdict={a.v} className="size-10" />
+              <div>
+                <p className="text-5xl font-semibold tracking-[-0.04em] sm:text-6xl">{a.v}</p>
+                <p className="mt-2 text-lg opacity-85">{a.line}</p>
+              </div>
+            </motion.li>
+          </Reveal>
+        ))}
+      </ul>
     </section>
   );
 }
 
 function HowItWorks() {
   return (
-    <section id="how" className="scroll-mt-24 px-5 py-24 sm:py-28">
+    <section id="how" className="scroll-mt-24 px-5 py-20 sm:py-28">
       <div className="mx-auto max-w-[1320px]">
         <Reveal className="max-w-3xl">
           <Eyebrow>How it works</Eyebrow>
-          <h2 className="mt-4 text-[clamp(2.2rem,5vw,4.2rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
-            Set up once. <span className="text-quiet">Then protect every week.</span>
-          </h2>
+          <h1 className="mt-4 text-[clamp(2.6rem,6vw,5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+            Five steps. <span className="text-quiet">You decide.</span>
+          </h1>
         </Reveal>
-        <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {howItWorks.map((item, i) => (
             <Reveal key={item.step} delay={i * 0.08}>
-              <li className="flex h-full flex-col rounded-[28px] border border-rule bg-white p-6">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-sm text-quiet">{item.step}</span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${item.status === "built" ? "bg-go-soft text-go" : "bg-sun-soft text-defer"}`}
-                  >
-                    {item.status === "built" ? "Works today" : "Coming next"}
-                  </span>
-                </div>
-                <h3 className="mt-5 text-xl font-semibold leading-snug tracking-tight">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate">{item.body}</p>
-              </li>
+              <motion.li whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
+                <span className="font-mono text-sm text-electric-ink">{item.step}</span>
+                <h2 className="mt-10 text-2xl font-semibold tracking-tight">{item.title}</h2>
+                <p className="mt-2 text-slate">{item.body}</p>
+              </motion.li>
             </Reveal>
           ))}
         </ol>
@@ -210,36 +290,25 @@ function HowItWorks() {
 
 function Today() {
   return (
-    <section id="today" className="scroll-mt-24 px-5 py-24 sm:py-28">
-      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-5 lg:grid-cols-2">
-        <Reveal className="rounded-[32px] bg-charcoal p-8 text-white sm:p-12">
-          <Eyebrow className="text-white/60">Works today</Eyebrow>
-          <ul className="mt-8 space-y-6">
-            {workingToday.map(([title, body]) => (
-              <li key={title} className="flex gap-4">
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-electric">
-                  <Icon name="check" className="size-4" />
-                </span>
-                <span>
-                  <span className="block text-lg font-semibold">{title}</span>
-                  <span className="text-white/70">{body}</span>
-                </span>
+    <section id="today" className="scroll-mt-24 px-5 pb-20 sm:pb-28">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 lg:grid-cols-3">
+        <Reveal className="rounded-[32px] bg-charcoal p-8 text-white sm:p-10 lg:col-span-2">
+          <Eyebrow className="text-white/50">Works today</Eyebrow>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {workingToday.map((title) => (
+              <li key={title} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 font-medium">
+                <Icon name="check" className="size-4 text-electric" />
+                {title}
               </li>
             ))}
           </ul>
         </Reveal>
-        <Reveal className="rounded-[32px] bg-sun p-8 sm:p-12" delay={0.1}>
-          <Eyebrow className="text-charcoal/70">Coming next</Eyebrow>
-          <ul className="mt-8 space-y-6">
-            {comingNext.map(([title, body]) => (
-              <li key={title} className="flex gap-4">
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-charcoal text-sun">
-                  <Icon name="compass" className="size-4" />
-                </span>
-                <span>
-                  <span className="block text-lg font-semibold">{title}</span>
-                  <span className="text-charcoal/75">{body}</span>
-                </span>
+        <Reveal className="rounded-[32px] bg-sun p-8 sm:p-10" delay={0.1}>
+          <Eyebrow className="text-charcoal/60">Coming next</Eyebrow>
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {comingNext.map((title) => (
+              <li key={title} className="rounded-full bg-charcoal/10 px-4 py-2 font-medium">
+                {title}
               </li>
             ))}
           </ul>
@@ -249,82 +318,62 @@ function Today() {
   );
 }
 
-function Closing() {
+function Closing({ secondary }: { secondary: ReactNode }) {
   return (
     <section className="relative overflow-hidden px-5 pb-28">
-      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-electric px-6 py-20 text-center text-white sm:px-12 sm:py-28">
-        <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-lavender/60 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-sun/40 blur-3xl" />
-        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.4rem,6.5vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
-          Big companies are built in focused weeks.
+      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-charcoal px-6 py-24 text-center text-white sm:px-12 sm:py-32">
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
+        <DotField shape="torus" cell={6} size={0.95} className="absolute inset-0 opacity-40" speed={0.6} />
+        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+          Say no. <span className="text-electric">Build what matters.</span>
         </h2>
-        <p className="relative mx-auto mt-6 max-w-lg text-lg text-white/85">
-          Start with yours. Two minutes to set up, then fill your week and check your next idea.
-        </p>
-        <div className="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <div className="relative mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/intake"
-            className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-semibold text-charcoal shadow-[0_18px_40px_-16px_rgba(23,25,35,0.6)] transition-transform duration-300 hover:-translate-y-0.5"
+            className="group inline-flex items-center gap-3 rounded-full bg-electric px-9 py-5 text-base font-extrabold uppercase tracking-[0.12em] text-charcoal ring-4 ring-electric/20 transition-transform duration-300 hover:scale-[1.03]"
           >
             Get started
-            <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <Icon name="arrow" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
-          <Link href="/demo/dashboard" className="rounded-full px-6 py-4 text-sm font-semibold text-white/90 ring-1 ring-white/40 transition-colors hover:bg-white/10">
-            Take the guided tour (sample data)
-          </Link>
+          {secondary}
         </div>
       </Reveal>
     </section>
   );
 }
 
+const ghost = "rounded-full px-6 py-4 text-sm font-bold uppercase tracking-[0.08em] text-white ring-2 ring-white/30 transition-colors hover:bg-white/10";
+
 export function Home({ model }: { model: string | null }) {
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="demo-root relative isolate flex min-h-svh flex-1 flex-col bg-cloud font-sans text-charcoal antialiased">
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-charcoal focus:px-4 focus:py-2 focus:text-white"
-        >
-          Skip to content
-        </a>
-        <SiteBar
-          nav={
-            <nav aria-label="Primary" className="hidden md:block">
-              <ul className="flex items-center gap-7 text-sm text-slate">
-                {NAV.map((link) => (
-                  <li key={link.href}>
-                    <a href={link.href} className="transition-colors hover:text-charcoal">
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          }
-        >
-          <Link href="/intake" className="rounded-full bg-charcoal px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-electric">
-            Get started
+    <SiteShell>
+      <Hero model={model} />
+      <Team />
+      <TryIt />
+      <Answers />
+      <Closing
+        secondary={
+          <Link href="/how-it-works" className={ghost}>
+            How it works
           </Link>
-        </SiteBar>
-        <main id="main" className="flex-1">
-          <Hero model={model} />
-          <Ticker />
-          <HowItWorks />
-          <Story live={{ model }} />
-          <Today />
-          <Closing />
-        </main>
-        <footer className="border-t border-charcoal/[0.07] px-5 py-10">
-          <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-5 text-sm text-quiet sm:flex-row">
-            <div className="flex items-center gap-2.5">
-              <Mark className="size-6 text-charcoal" />
-              <span>Early preview. AI suggestions are advice; you make every call.</span>
-            </div>
-            <span>Built for the HETIC AI Agents for Founders Challenge 2026</span>
-          </div>
-        </footer>
-      </div>
-    </MotionConfig>
+        }
+      />
+    </SiteShell>
+  );
+}
+
+export function HowItWorksPage() {
+  return (
+    <SiteShell>
+      <HowItWorks />
+      <Today />
+      <Closing
+        secondary={
+          <SectionLink id="team" className={ghost}>
+            Meet your AI agents
+          </SectionLink>
+        }
+      />
+    </SiteShell>
   );
 }

@@ -90,7 +90,7 @@ function Reviewers({ recommendation }: { recommendation: Recommendation }) {
                 onClick={() => setOpen(expanded ? null : agent.role)}
                 className="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-shell/60"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric">
+                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric-ink">
                   <Icon name={ROLE_ICON[agent.role]} className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -198,7 +198,7 @@ function Challenge() {
               setText(EXAMPLE_COUNTEREVIDENCE);
               setError(false);
             }}
-            className="rounded-full px-4 py-2 text-left text-sm font-medium text-electric underline-offset-4 hover:underline"
+            className="rounded-full px-4 py-2 text-left text-sm font-medium text-electric-ink underline-offset-4 hover:underline"
           >
             Use the example: “Beta users can’t sign up…”
           </button>
@@ -213,7 +213,7 @@ function Challenge() {
               exit={{ opacity: 0 }}
               className="mt-5 flex items-start gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-slate"
             >
-              <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric" />
+              <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
               <span>
                 That doesn’t change the sample call. This prototype recognises one scripted case: evidence that the current backend blocks beta signups.
               </span>
@@ -330,7 +330,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
           </p>
           <button
             type="submit"
-            className="group inline-flex items-center justify-center gap-2 rounded-full bg-sun px-6 py-3.5 text-sm font-semibold text-charcoal transition-transform duration-300 hover:-translate-y-0.5"
+            className="group inline-flex items-center justify-center gap-2 rounded-full bg-sun px-6 py-3.5 text-sm font-semibold text-charcoal transition-transform duration-300"
           >
             Record my decision
             <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -445,7 +445,7 @@ export function Review() {
 
       {edited.length > 0 ? (
         <p className="mt-4 flex items-start gap-2 rounded-2xl border border-electric/20 bg-electric-soft px-4 py-3 text-sm text-charcoal">
-          <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric" />
+          <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
           <span>
             You changed {edited.map((f) => FIELD_LABELS[f].toLowerCase().replace(/\?$/, "")).join(", ")}. This scripted review was written for the sample
             initiative, “{SAMPLE_INITIATIVE.title}” ({SAMPLE_INITIATIVE.effort} h), and does not consider those changes.
@@ -514,8 +514,8 @@ export function Review() {
             </>
           ))}
         />
-        <Panel title="Assumptions" icon={<Icon name="question" className="size-4 text-electric" />} delay={0.08} items={recommendation.assumptions} />
-        <Panel title="What would change this" icon={<Icon name="reset" className="size-4 text-electric" />} delay={0.16} items={recommendation.wouldChange} />
+        <Panel title="Assumptions" icon={<Icon name="question" className="size-4 text-electric-ink" />} delay={0.08} items={recommendation.assumptions} />
+        <Panel title="What would change this" icon={<Icon name="reset" className="size-4 text-electric-ink" />} delay={0.16} items={recommendation.wouldChange} />
         <Panel title="Not assessed" icon={<Icon name="x" className="size-4 text-cut" />} delay={0.24} items={recommendation.notAssessed} />
       </div>
 

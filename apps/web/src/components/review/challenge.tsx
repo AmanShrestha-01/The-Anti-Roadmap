@@ -78,20 +78,18 @@ export function ChallengePanel({
     <section id="challenge" aria-labelledby={`${id}-title`} className={`${surface} scroll-mt-24 p-6 sm:p-8`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-          <Icon name="question" /> Disagree? Challenge it.
+          <Icon name="question" /> Disagree? Push back.
         </h2>
         <span className="rounded-full bg-shell px-3 py-1 font-mono text-[11px] text-slate">
           {left} {left === 1 ? "challenge" : "challenges"} left
         </span>
       </div>
       <p className="mt-2 max-w-2xl text-[15px] text-slate">
-        Tell the AI what it missed: a fact, a number from your users, a constraint. It weighs your point against your confirmed context and
-        capacity. Disagreeing alone won&apos;t change the verdict, and it can&apos;t check anything outside what you entered. To change an hour
-        estimate, change your answers and run a new review: hours only come from the capacity check.
+        Give them a fact they missed. Disagreeing alone won&apos;t change the answer. To change hours, edit your answers.
       </p>
 
       <label htmlFor={`${id}-text`} className="mt-5 block text-sm font-semibold">
-        Your counterevidence or objection
+        What did they miss?
       </label>
       <textarea
         id={`${id}-text`}
@@ -103,12 +101,11 @@ export function ChallengePanel({
         disabled={pending}
         aria-invalid={fieldError ? true : undefined}
         aria-describedby={`${id}-hint${fieldError ? ` ${id}-error` : ""}`}
-        placeholder="e.g. Three beta testers told me signup times out on the current backend."
+        placeholder="Three beta testers told me signup times out on the current backend."
         className={`${field} mt-2`}
       />
       <p id={`${id}-hint`} className="mt-1.5 text-xs text-quiet">
-        {text.trim().length}/{CHALLENGE_MAX} characters. Only what you can stand behind; the AI will label anything it can&apos;t check as
-        your claim.
+        {text.trim().length}/{CHALLENGE_MAX}. Anything they can&apos;t check is marked as your claim.
       </p>
       {fieldError ? (
         <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-cut">
@@ -118,17 +115,17 @@ export function ChallengePanel({
 
       <div className="mt-5">
         <button type="button" onClick={submit} disabled={pending || left === 0} className={btnPrimary}>
-          <Icon name="reset" /> {pending ? "Reconsidering…" : "Ask the AI to reconsider"}
+          <Icon name="reset" /> {pending ? "Reconsidering…" : "Ask them to think again"}
         </button>
       </div>
 
       <div aria-live="polite" role="status" className="mt-5 empty:hidden">
         {pending ? (
           <div className="rounded-2xl bg-electric-soft p-4 text-sm">
-            <p className="font-semibold">{modelName} is weighing your challenge.</p>
+            <p className="font-semibold">Your review team is thinking again ({modelName}).</p>
             <p className="mt-1 text-slate">
-              Three steps: assess your points, reconsider, verify. Then our code checks the numbers again. Usually under a minute; it stops
-              itself after about two and a half.{" "}
+              Maya weighs your points, Tom reconsiders, Vera checks. Then our code checks the numbers again. Usually under a minute; it
+              stops itself after about two and a half.{" "}
               <span aria-hidden className="font-mono tabular-nums">
                 {elapsed} s
               </span>
@@ -180,7 +177,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
         <VerdictBadge verdict={r.verdict} size="lg" />
         <span className="text-2xl font-bold tracking-tight">{VERDICT_PLAIN[r.verdict]}</span>
         <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-white" : "bg-charcoal/10 text-charcoal"}`}
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-charcoal" : "bg-charcoal/10 text-charcoal"}`}
         >
           {round.verdict_changed ? `Changed from ${round.previous_verdict}` : `Unchanged: still ${r.verdict}`}
         </span>
@@ -239,7 +236,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       <details className="mt-6 rounded-2xl bg-shell/70 p-4 text-sm text-slate">
         <summary className="cursor-pointer font-semibold text-charcoal">How it was checked</summary>
         <p className="mt-3">
-          <span className="font-semibold text-charcoal">Verifier (AI): </span>
+          <span className="font-semibold text-charcoal">Vera, verifier agent: </span>
           {round.verifier.summary}
         </p>
         <div className="mt-3">

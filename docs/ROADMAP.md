@@ -157,6 +157,39 @@ prototype" link and the new logo in the landing header, and the new favicon.
   and a labelled Monday example; setup pages use the same theme; the review's week view
   is the cube.
 
+- Owner's UI pass (built locally, awaiting review): the home page has a quote-style
+  headline, an uppercase tagline and a larger GET STARTED button. Its box can be dragged
+  to spin, and visitors tap tasks to drop them in; the sort is hand-written content, and
+  code only adds up the hours (`homeBox`). The four AI agents have names (Maya analyst,
+  Tom strategist, Sam skeptic, Vera verifier). DO/DEFER/DROP are green/yellow/red.
+  How it works now has its own page (`/how-it-works`). The home page no longer links to
+  `/demo`, and real pages don't use "example", "sample" or the LaunchPad AI name. Setup
+  says "company", not "startup", and asks simpler questions. The review is five steps:
+  your week, your idea, the AI's answer, push back, your call.
+- Rebrand (owner's request, built locally): a bright green replaces the blue and purple
+  (aqua stands in for purple in the cube). Fonts are Geist and Geist Mono, with
+  Instrument Serif for the home quote. The logo is now a dark tile: three points on a
+  line (a roadmap) with one red stroke across it; "Roadmap" stays struck through in the
+  wordmark. The home page leads with "Your AI team",
+  and copy is cut to short lines across home, How it works, setup and the review.
+- Futuristic pass (owner's request, built locally): a dot-matrix motion visual
+  (`components/visual/dot-field.tsx`). It draws a turning 3D form in a grid of dots on
+  black, as a morphing, iridescent green-to-teal form with a soft glow that leans toward
+  the cursor. It's decorative only,
+  shows no data, respects reduced motion and pauses off screen. It's used in the dark
+  home hero, on each agent's card and on the company setup page. The four AI agents are
+  now Maya (analyst), Tom (strategist), Sam (skeptic) and Vera (verifier), each
+  with an icon and an "AI agent" label.
+- Setup flashcards (owner's request, built locally): `/intake` asks one question per
+  card (`lib/strategic-context/cards.ts`): type, tap a quick answer or pick a stage, then
+  Next. Required cards can't be skipped. A summary card lists every answer with Edit
+  links before "Create draft". If the API rejects an answer, the first card with an error
+  opens, focused, and nothing typed is lost. Beside the cards, the AI agent that uses the
+  answer lights up. The draft editor still shows all fields on one page.
+- Button fixes: "Meet your AI agents" scrolls every time, even when the address already
+  ends in `#team`. Buttons no longer lift on hover, because the lift moved them out from
+  under a still cursor and made them flicker.
+
 ### M3.1 follow-up: AI run metrics 🔍 (built locally, awaiting review; ADR-026)
 
 - `API_LOG_LEVEL` configures logging; each AI call and each run logs provider model,

@@ -1,9 +1,9 @@
 /**
- * Home-page copy and its one worked example.
+ * Home-page copy and the interactive week box on it.
  *
- * The Monday example is fixed, hand-written content: every hour figure and every status
- * line below is typed here, not computed, and the sort is an illustration of the Monday
- * Sort (labelled as an example on the page), not output from a model.
+ * The box's tasks and their sorting are fixed, hand-written content that shows how the
+ * Monday Sort works. No model is involved and the page never says one was; the only
+ * arithmetic is adding up the hours of the tasks the visitor drops in (`homeWeekTotal`).
  */
 
 import type { CubeTone } from "@/components/cube/week-cube";
@@ -29,18 +29,46 @@ export const mondayExample = {
     { id: "backend", label: "Rebuild the backend", hours: 8, tone: "slate", pile: "later", why: "Come back to it once 20 people use the beta and it starts to strain." },
     { id: "logo", label: "Redesign the logo", hours: 4, tone: "sky", pile: "drop", why: "Nobody signs up because of a logo at this stage." },
   ] satisfies MondayTask[],
-  status: {
-    empty: "An empty 15 h week",
-    pile: "24 h of 15 h · 9 h over",
-    sorted: "12 of 15 h · it fits",
-  },
-  text: {
-    empty: "This box is a founder's week: 15 hours. Pour in everything they want to do on Monday.",
-    pile: "Everything poured in: 24 hours of work in a 15-hour week, 9 hours over. Something has to give.",
-    sorted:
-      "Sorted: three tasks fit this week, 12 of 15 hours. Rebuilding the backend waits, and the logo redesign is dropped.",
-  },
 } as const;
+
+/** Hours of the tasks dropped into the home page's box. Display only. */
+export function homeWeekTotal(ids: readonly string[]): number {
+  return mondayExample.tasks.filter((t) => ids.includes(t.id)).reduce((sum, t) => sum + t.hours, 0);
+}
+
+export type HomeBox = { status: { text: string; tone: "neutral" | "over" | "fit" }; text: string };
+
+const labels = (tasks: readonly MondayTask[]) => tasks.map((t) => t.label).join(", ");
+
+/**
+ * What the home page's box says for the tasks in it, before or after sorting. The sort is
+ * the hand-written `pile` of each task, not a model call.
+ */
+export function homeBox(ids: readonly string[], sorted: boolean): HomeBox {
+  const cap = mondayExample.capacityHours;
+  const inBox: readonly MondayTask[] = mondayExample.tasks.filter((t) => ids.includes(t.id));
+  if (inBox.length === 0) {
+    return { status: { text: `An empty ${cap} h week`, tone: "neutral" }, text: `Your week: ${cap} hours.` };
+  }
+  if (sorted) {
+    const keep = inBox.filter((t) => t.pile === "this-week");
+    const later = inBox.filter((t) => t.pile === "later");
+    const drop = inBox.filter((t) => t.pile === "drop");
+    const hours = homeWeekTotal(keep.map((t) => t.id));
+    const parts = ["It fits."];
+    if (later.length) parts.push(`Later: ${labels(later)}.`);
+    if (drop.length) parts.push(`Dropped: ${labels(drop)}.`);
+    return { status: { text: `${hours} of ${cap} h · it fits`, tone: "fit" }, text: parts.join(" ") };
+  }
+  const total = homeWeekTotal(ids);
+  if (total > cap) {
+    return { status: { text: `${total} of ${cap} h · ${total - cap} h over`, tone: "over" }, text: `${total - cap} hours over. Something has to go.` };
+  }
+  return {
+    status: { text: `${total} of ${cap} h · fits`, tone: "fit" },
+    text: total === cap ? "Your week is full." : `Room for ${cap - total} more hours.`,
+  };
+}
 
 export const PILE_LABEL: Record<MondayPile, string> = {
   "this-week": "This week",
@@ -49,40 +77,13 @@ export const PILE_LABEL: Record<MondayPile, string> = {
 };
 
 export const howItWorks = [
-  {
-    step: "01",
-    title: "Tell us your goal and your hours",
-    body: "Your stage, the one thing you most need to achieve next, and how many hours a week you really have. About two minutes.",
-    status: "built",
-  },
-  {
-    step: "02",
-    title: "Pour in your week",
-    body: "Add what's on your plate. The box fills up, and you see straight away whether it fits.",
-    status: "built",
-  },
-  {
-    step: "03",
-    title: "Check a new idea before you say yes",
-    body: "Describe it and drop it in. The AI argues it out from four sides and suggests: do it now, wait, or drop it.",
-    status: "built",
-  },
-  {
-    step: "04",
-    title: "Get a week that fits, every Monday",
-    body: "The AI sorts your whole pile into this week, later and drop, and can guess how long a task takes. You confirm every number and every move.",
-    status: "built",
-  },
+  { step: "01", title: "Set up", body: "Your goal and your hours.", status: "built" },
+  { step: "02", title: "Fill your week", body: "See what fits.", status: "built" },
+  { step: "03", title: "Check an idea", body: "Your AI team says DO, DEFER or DROP.", status: "built" },
+  { step: "04", title: "Push back", body: "Add a fact. They think again.", status: "built" },
+  { step: "05", title: "Decide", body: "The final call is yours.", status: "built" },
 ] as const;
 
-export const workingToday = [
-  ["Set up your startup", "Your stage, your main goal and your weekly hours, confirmed by you."],
-  ["Live week box", "See your week fill up as you type. Plain arithmetic, no AI."],
-  ["The Monday sort", "Your list sorted into this week, later and drop, in a week that fits. You confirm every move."],
-  ["Time guesses", "The AI can guess how long a task takes; only hours you confirm are counted."],
-  ["Check a new idea", "Four AI reviewers argue it out and suggest do it now, wait or drop it, with reasons."],
-] as const;
+export const workingToday = ["Company setup", "Live week box", "Monday Sort", "Time guesses", "AI idea check", "Push back and decide"] as const;
 
-export const comingNext = [
-  ["Push back and save", "Argue with a suggestion, then keep a record of what you decided and why."],
-] as const;
+export const comingNext = ["Accounts and history"] as const;

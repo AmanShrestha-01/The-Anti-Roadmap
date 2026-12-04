@@ -60,8 +60,8 @@ export const TASK_SUGGESTIONS = [
 ] as const;
 
 /**
- * Example ideas for founders who are not sure what to write. Synthetic, and labelled as
- * examples on the page; tapping one only fills the form.
+ * Starter ideas for founders who are not sure what to write. Synthetic; tapping one only
+ * fills the form, which the founder can then change.
  */
 export const IDEA_STARTERS: { label: string; values: InitiativeValues }[] = [
   { label: "Rebuild the backend", values: LAUNCHPAD_EXAMPLE.initiative },
@@ -77,10 +77,10 @@ export const IDEA_STARTERS: { label: string; values: InitiativeValues }[] = [
     },
   },
   {
-    label: "Go to a startup conference",
+    label: "Go to an industry event",
     values: {
-      title: "Attend a startup conference",
-      description: "Two days at a regional startup conference, including travel.",
+      title: "Go to a two-day industry event",
+      description: "Two days at a regional business event in our field, including travel.",
       whyNow: "Tickets are discounted until Friday.",
       benefit: "Meet possible customers and investors.",
       hours: "16",

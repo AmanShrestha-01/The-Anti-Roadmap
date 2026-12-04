@@ -72,14 +72,14 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
   return (
     <div className="space-y-10">
       <fieldset className="space-y-6">
-        <legend className="font-display font-semibold text-2xl text-ink">Your startup</legend>
-        <Field name="company_name" label="Company name" error={errors.company_name}>
+        <legend className="font-display font-semibold text-2xl text-ink">Your company</legend>
+        <Field name="company_name" label="What is your company called?" error={errors.company_name}>
           {(d) => <input type="text" required autoComplete="organization" {...common("company_name", d)} />}
         </Field>
         <Field
           name="product_description"
-          label="What are you building?"
-          hint="One or two sentences: what it is and who it is for. For example: “An app that helps dog walkers book clients.”"
+          label="What do you make, and who is it for?"
+          hint="One sentence is enough."
           error={errors.product_description}
         >
           {(d) => <textarea rows={3} required {...common("product_description", d)} />}
@@ -120,7 +120,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
               </p>
             ) : null}
           </fieldset>
-          <Field name="team_size" label="How many people work on it, including you?" error={errors.team_size}>
+          <Field name="team_size" label="How many people work on it, you included?" error={errors.team_size}>
             {(d) => <input type="number" inputMode="numeric" step={1} required {...common("team_size", d)} />}
           </Field>
         </div>
@@ -130,8 +130,8 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
         <legend className="font-display font-semibold text-2xl text-ink">Your goal</legend>
         <Field
           name="primary_goal"
-          label="What is the one thing you most need to achieve next?"
-          hint="Something you can count. For example “20 beta users” or “first paying customer”. Every idea is judged against this."
+          label="What is the one thing you need to get done next?"
+          hint="Something you can count, like “20 paying users”."
           error={errors.primary_goal}
         >
           {(d) => <input type="text" required {...common("primary_goal", d)} />}
@@ -141,8 +141,8 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
         </Field>
         <Field
           name="secondary_goals"
-          label="Anything else you are aiming for?"
-          hint="One per line, up to three. Smaller goals that matter less than the main one."
+          label="Anything else you want to get done?"
+          hint="One per line, up to three."
           optional
           error={errors.secondary_goals}
         >
@@ -151,11 +151,11 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       </fieldset>
 
       <fieldset className="space-y-6">
-        <legend className="font-display font-semibold text-2xl text-ink">Your time and limits</legend>
+        <legend className="font-display font-semibold text-2xl text-ink">Your time and your rules</legend>
         <Field
           name="weekly_capacity_hours"
-          label="How many hours a week can you really give it?"
-          hint="Be honest: count only the time you actually have in a normal week, after a job, classes or family. Whole hours."
+          label="How many hours a week do you really have for it?"
+          hint="Be honest. Whole hours."
           error={errors.weekly_capacity_hours}
         >
           {(d) => (
@@ -170,8 +170,8 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
         </Field>
         <Field
           name="constraints"
-          label="Any rules or limits you have set?"
-          hint="Things you won't or can't do, one per line, up to five. For example “No paid ads before launch”."
+          label="Is there anything you have decided not to do?"
+          hint="One per line, up to five. Like “No paid ads”."
           optional
           error={errors.constraints}
         >

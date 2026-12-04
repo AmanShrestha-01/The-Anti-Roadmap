@@ -103,7 +103,7 @@ export function Evaluate() {
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
         <Eyebrow>Step 2 · Evaluate an initiative</Eyebrow>
         <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
-          What’s competing <span className="font-display font-bold tracking-[-0.02em] text-electric">for your week?</span>
+          What’s competing <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">for your week?</span>
         </h1>
       </motion.div>
 
@@ -123,7 +123,7 @@ export function Evaluate() {
                 setValues({ ...SAMPLE_INITIATIVE });
                 setErrors({});
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-xs font-semibold text-charcoal transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-xs font-semibold text-charcoal transition-transform disabled:opacity-50"
             >
               <Icon name="spark" className="size-3.5" />
               Use sample initiative
@@ -243,7 +243,7 @@ export function Evaluate() {
                 return (
                   <li key={role} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
                     <motion.span
-                      animate={done ? { scale: [1, 1.15, 1], backgroundColor: "#15803d", color: "#ffffff" } : { scale: 1, backgroundColor: "#e6eeff", color: "#2563eb" }}
+                      animate={done ? { scale: [1, 1.15, 1], backgroundColor: "#15803d", color: "#ffffff" } : { scale: 1, backgroundColor: "#dcfae8", color: "#1ccf6a" }}
                       transition={{ duration: 0.4 }}
                       className="grid size-9 shrink-0 place-items-center rounded-lg"
                     >

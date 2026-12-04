@@ -52,7 +52,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/r
     <>
       <Heading
         title="Is this new idea worth your time right now?"
-        intro="Got a new idea or request fighting for your hours? In two quick steps, get an honest second opinion: do it now, wait, or drop it. You always make the final call."
+        intro="Your AI team checks it against your week and your goal. DO, DEFER or DROP. You decide."
       >
         <dl className="mt-6 flex flex-wrap gap-2 text-sm">
           <Fact label="Your main goal">{d.primary_goal}</Fact>

@@ -9,7 +9,7 @@ import { TONE_CYCLE, WeekCube, type CubeBlock, type CubePlace, type CubeStatus }
 import { btnPrimary, btnSecondary, EASE, field, Icon, type IconName } from "@/components/demo/ui";
 import { figureText } from "@/lib/capacity/present";
 import {
-  allEstimated,
+  sortBlocker,
   applySort,
   attachGuesses,
   confirmGuess,
@@ -237,6 +237,21 @@ export function MondaySort({
       setGuessNote(outcome.result.disclaimer);
     });
 
+  const [blockerShown, setBlockerShown] = useState(false);
+  const blocker = sortBlocker(rows, isRefused);
+
+  const onSortClick = () => {
+    if (blocker) {
+      setBlockerShown(true);
+      if (blocker.focus) {
+        document.querySelector<HTMLInputElement>(`[data-task-input="${blocker.focus.id}-${blocker.focus.field}"]`)?.focus();
+      }
+      return;
+    }
+    setBlockerShown(false);
+    runSort();
+  };
+
   const runSort = () =>
     startSort(async () => {
       setFailure(null);
@@ -357,7 +372,7 @@ export function MondaySort({
                   </p>
                 ) : (
                   <p className="mb-4 flex items-start gap-2 text-sm text-slate">
-                    <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric" />
+                    <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
                     <span>
                       <strong className="text-charcoal">{model}</strong> suggests what goes in This week, Later or Drop, with a reason for each. You can move anything.
                     </span>
@@ -366,8 +381,9 @@ export function MondaySort({
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <button
                     type="button"
-                    onClick={runSort}
-                    disabled={sorting || aiOff || isRefused || tasks.length < 2 || !allEstimated(rows)}
+                    onClick={onSortClick}
+                    disabled={sorting || aiOff}
+                    aria-describedby={blocker ? "sort-blocker" : undefined}
                     className={btnPrimary}
                   >
                     <Icon name="spark" className="size-4" />
@@ -378,10 +394,19 @@ export function MondaySort({
                   </button>
                 </div>
                 <SlowNote show={sorting && elapsed >= SLOW_AFTER_S} />
-                {tasks.length < 2 ? (
-                  <p className="mt-3 text-xs text-quiet">Add at least two tasks to sort.</p>
-                ) : !allEstimated(rows) ? (
-                  <p className="mt-3 text-xs text-quiet">Every task needs hours before sorting, so the totals are real.</p>
+                {blocker ? (
+                  <p
+                    id="sort-blocker"
+                    role={blockerShown ? "alert" : undefined}
+                    className={
+                      blockerShown
+                        ? "mt-3 flex items-start gap-2 rounded-2xl border border-sun bg-sun-soft px-4 py-3 text-sm font-medium text-charcoal"
+                        : "mt-3 text-xs text-quiet"
+                    }
+                  >
+                    {blockerShown ? <Icon name="info" className="mt-0.5 size-4 shrink-0" /> : null}
+                    <span>{blocker.message}</span>
+                  </p>
                 ) : null}
               </div>
             </Panel>
@@ -395,7 +420,7 @@ export function MondaySort({
               </h2>
               {sort ? (
                 <div className="mt-4 rounded-2xl bg-electric-soft/60 p-4">
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric-ink">
                     <Icon name="spark" className="size-3.5" />
                     Suggested by {modelName ?? sort.model} · you decide
                   </p>
@@ -464,7 +489,7 @@ export function MondaySort({
               <ol className="mt-5 space-y-2">
                 {thisWeek.map((r, i) => (
                   <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-rule bg-white px-4 py-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-electric text-xs font-semibold text-white">{i + 1}</span>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-electric text-xs font-semibold text-charcoal">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-charcoal">{r.title}</span>
                     <span className="font-mono text-sm text-quiet">{r.hours} h</span>
                   </li>
@@ -474,12 +499,12 @@ export function MondaySort({
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
                 <p className="text-lg font-semibold">Something new came up?</p>
                 <p className="mt-1 text-white/75">
-                  Check it against this week before you say yes. {model} plays four reviewers and suggests do it now, wait or drop it.
+                  Check it against this week before you say yes. Your 4 AI agents (Maya, Tom, Sam and Vera, all run on {model}) suggest DO it now, DEFER it or DROP it.
                 </p>
                 <Link
                   href={reviewLink(contextId)}
                   onClick={() => handOff(contextId, thisWeek, null)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-charcoal transition-transform hover:-translate-y-0.5"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-charcoal transition-transform"
                 >
                   Check a new idea against this week
                   <Icon name="arrow" className="size-4" />
@@ -523,9 +548,10 @@ function TaskEditor({
         <label className="min-w-0 flex-1 basis-48">
           <span className="sr-only">Task {n}</span>
           <input
+            data-task-input={`${row.id}-title`}
             className={field}
             value={row.title}
-            placeholder={`Task ${n}, e.g. "Fix the signup bug"`}
+            placeholder={`Task ${n}, like "Fix the signup bug"`}
             maxLength={200}
             aria-invalid={titleError ? true : undefined}
             onChange={(e) => onChange({ title: e.target.value })}
@@ -536,6 +562,7 @@ function TaskEditor({
           <label>
             <span className="sr-only">Hours for task {n}</span>
             <input
+              data-task-input={`${row.id}-hours`}
               className={`${compactField} w-[4.5rem] text-center tabular-nums`}
               inputMode="decimal"
               value={row.hours}
@@ -574,7 +601,7 @@ function TaskEditor({
                 <button
                   type="button"
                   onClick={() => row.guess && onChange(confirmGuess(row, row.guess.likely_hours))}
-                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric"
+                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal"
                 >
                   Use {row.guess.likely_hours} h
                 </button>
@@ -654,7 +681,7 @@ function PileSection({
               </div>
               {row.reason ? (
                 <p className="mt-1.5 text-sm text-slate">
-                  <span className="font-medium text-electric">{modelName}:</span> {row.reason}
+                  <span className="font-medium text-electric-ink">{modelName}:</span> {row.reason}
                 </p>
               ) : null}
               {row.suggested && row.suggested !== row.pile ? (
@@ -678,7 +705,7 @@ function PileSection({
                   <Link
                     href={reviewLink(contextId)}
                     onClick={() => handOff(contextId, thisWeek, { title: row.title, hours: row.hours })}
-                    className="ml-auto text-xs font-semibold text-electric underline-offset-4 hover:underline"
+                    className="ml-auto text-xs font-semibold text-electric-ink underline-offset-4 hover:underline"
                   >
                     Not sure? Get a full second opinion
                   </Link>

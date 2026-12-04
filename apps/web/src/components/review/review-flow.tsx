@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 
 import { liveWeekAction, reviewInitiativeAction, type ReviewOutcome } from "@/app/review/[contextId]/actions";
-import { btnPrimary, btnSecondary, EASE, field, Icon, surface, type IconName } from "@/components/demo/ui";
+import { btnPrimary, btnSecondary, EASE, field, Icon, surface, VerdictBadge, type IconName } from "@/components/demo/ui";
 import type { CapacityAssessment } from "@/lib/capacity/types";
 import {
   EMPTY_INITIATIVE,
@@ -20,9 +20,11 @@ import {
   type WeekChoice,
 } from "@/lib/review/form";
 import { takeHandoff, type ReviewPrefill } from "@/lib/review/prefill";
-import { modelDisplayName } from "@/lib/review/present";
-import { valuesFromReview } from "@/lib/review/session";
+import { modelDisplayName, REVIEWERS, VERDICT_PLAIN, type ReviewerRole } from "@/lib/review/present";
+import { currentRecommendation, valuesFromReview } from "@/lib/review/session";
 import type { ReviewSession } from "@/lib/review/types";
+
+import { AgentIcon } from "@/components/agents/agents";
 
 import { ChallengePanel, ReconsiderationCard } from "./challenge";
 import { DecisionOutcome, DecisionPanel } from "./decision";
@@ -31,27 +33,29 @@ import { useElapsed } from "./use-elapsed";
 
 import { WeekBar } from "./week-bar";
 
-type Step = 1 | 2 | 3;
+type Step = 1 | 2 | 3 | 4 | 5;
 
 const STEPS: { n: Step; label: string }[] = [
   { n: 1, label: "Your week" },
   { n: 2, label: "Your idea" },
-  { n: 3, label: "Second opinion" },
+  { n: 3, label: "The AI's answer" },
+  { n: 4, label: "Push back" },
+  { n: 5, label: "Your call" },
 ];
 
 type Question = { name: Exclude<keyof InitiativeValues, "hours">; label: string; placeholder: string; hint?: string; long?: boolean; optional?: boolean };
 
 const QUESTIONS: Question[] = [
-  { name: "title", label: "What is the idea, in a few words?", placeholder: "e.g. Rebuild our backend" },
-  { name: "description", label: "What would the work involve?", placeholder: "e.g. Move our server code to a new framework", long: true },
-  { name: "whyNow", label: "Why do it now rather than later?", placeholder: "e.g. It will be harder once beta users rely on it", long: true },
-  { name: "benefit", label: "What do you hope it gets you?", placeholder: "e.g. Fewer outages as we grow", long: true },
+  { name: "title", label: "What is the idea, in a few words?", placeholder: "Rebuild our backend" },
+  { name: "description", label: "What would the work involve?", placeholder: "Move our server code to a new framework", long: true },
+  { name: "whyNow", label: "Why do it now rather than later?", placeholder: "It will be harder once people rely on it", long: true },
+  { name: "benefit", label: "What do you hope it gets you?", placeholder: "Fewer outages as we grow", long: true },
 ];
 
 const EVIDENCE: Question = {
   name: "evidence",
   label: "Anything that backs this up?",
-  placeholder: "e.g. 3 customers asked for it, or the server crashed twice last week",
+  placeholder: "3 customers asked for it, or the server crashed twice last week",
   hint: "Things you have actually seen or heard. Leave it blank if there is nothing yet.",
   long: true,
   optional: true,
@@ -124,7 +128,7 @@ export function ReviewFlow({
   restoreMissing?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const [step, setStep] = useState<Step>(initialSession ? 3 : 1);
+  const [step, setStep] = useState<Step>(initialSession ? (initialSession.decision ? 5 : 3) : 1);
   const [values, setValues] = useState<ReviewFormValues>(() => {
     if (!initialSession) {
       return { week: weeks[0]?.value ?? "", existing: [{ description: "", hours: "" }], initiative: EMPTY_INITIATIVE };
@@ -172,7 +176,7 @@ export function ReviewFlow({
   const [outcome, setOutcome] = useState<ReviewOutcome | null>(null);
   const [pending, startTransition] = useTransition();
   const elapsed = useElapsed(pending);
-  const live = useLiveWeek(contextId, contextVersion, values, step === 2, step !== 3);
+  const live = useLiveWeek(contextId, contextVersion, values, step === 2, step < 3);
   const rootRef = useRef<HTMLDivElement>(null);
   // Set when the founder moves between steps, so the new step's heading takes focus once
   // it has animated in (not on first load).
@@ -225,6 +229,13 @@ export function ReviewFlow({
       const errorStep = result.ok ? null : stepOfError(result.fieldErrors);
       if (errorStep) goTo(errorStep);
     });
+  };
+
+  const reviewAnother = () => {
+    setValues((v) => ({ ...v, initiative: EMPTY_INITIATIVE }));
+    setOutcome(null);
+    showSession(null);
+    goTo(2);
   };
 
   const setRow = (index: number, patch: Partial<CommitmentRow>) =>
@@ -281,11 +292,11 @@ export function ReviewFlow({
         {step === 1 ? (
           <StepPanel key="week">
             <form onSubmit={onNext} noValidate className={`${surface} p-6 sm:p-8`}>
-              <StepHeading movedRef={movedRef} kicker="Step 1 of 2">
+              <StepHeading movedRef={movedRef} kicker="Step 1 · Your week">
                 What are you already doing that week?
               </StepHeading>
               <p className="mt-2 text-slate">
-                Add the work you have already promised to do and roughly how many hours each takes. Rough guesses are fine.
+                Your tasks and rough hours.
               </p>
 
               <label htmlFor="week" className="mt-6 block text-sm font-semibold">
@@ -334,7 +345,7 @@ export function ReviewFlow({
                             <input
                               id={d}
                               value={row.description}
-                              placeholder={index === 0 ? "e.g. Talking to customers" : undefined}
+                              placeholder={index === 0 ? "Talking to customers" : undefined}
                               onChange={(e) => setRow(index, { description: e.target.value })}
                               className={`${field} mt-1`}
                               aria-invalid={errors[d] ? true : undefined}
@@ -397,7 +408,7 @@ export function ReviewFlow({
               ) : null}
 
               <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-quiet">Nothing planned yet? That&apos;s fine, go straight to your idea.</p>
+                <p className="text-sm text-quiet">Nothing planned? Skip ahead.</p>
                 <button type="submit" className={btnPrimary}>
                   Next: your idea <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
@@ -409,13 +420,13 @@ export function ReviewFlow({
         {step === 2 ? (
           <StepPanel key="idea">
             <form onSubmit={onReview} noValidate className={`${surface} p-6 sm:p-8`}>
-              <StepHeading movedRef={movedRef} kicker="Step 2 of 2">
+              <StepHeading movedRef={movedRef} kicker="Step 2 · Your idea">
                 What new thing are you thinking of taking on?
               </StepHeading>
-              <p className="mt-2 text-slate">A feature, a rebuild, an event, a request from a customer: anything competing for your hours.</p>
+              <p className="mt-2 text-slate">Anything competing for your hours.</p>
 
               <div className="mt-5 rounded-2xl bg-electric-soft/60 p-4">
-                <p className="text-sm font-semibold">Not sure what to write? Tap an example to see how it works.</p>
+                <p className="text-sm font-semibold">Start from one of these:</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {IDEA_STARTERS.map((starter) => (
                     <Chip
@@ -481,10 +492,10 @@ export function ReviewFlow({
                 </p>
               ) : (
                 <p className="mt-6 flex items-start gap-2 text-sm text-quiet">
-                  <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric" />
+                  <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
                   <span>
-                    Reviewed by <strong className="font-semibold text-charcoal">{modelName}</strong>
-                    {aiModel ? ", an OpenAI model," : ""} playing four reviewers. Your answers are sent to OpenAI for this review only. Nothing is saved.
+                    Your AI agents Maya, Tom, Sam and Vera, run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to OpenAI for
+                    this review only.
                   </span>
                 </p>
               )}
@@ -494,7 +505,7 @@ export function ReviewFlow({
                   <Icon name="back" /> Back to your week
                 </button>
                 <button type="submit" disabled={pending || aiOff} className={btnPrimary}>
-                  Get my second opinion <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-0.5" />
+                  Get the AI&apos;s answer <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-0.5" />
                 </button>
               </div>
             </form>
@@ -504,7 +515,7 @@ export function ReviewFlow({
         {step === 3 ? (
           <StepPanel key="result">
             <FocusHeading movedRef={movedRef} className="sr-only outline-none">
-              Second opinion
+              The AI&apos;s answer
             </FocusHeading>
             <div aria-live="polite" role="status">
               {pending ? <Thinking modelName={modelName} elapsed={elapsed} /> : null}
@@ -531,64 +542,100 @@ export function ReviewFlow({
 
             {session ? (
               <>
-                <ReviewResult
-                  review={session.review}
-                  next={session.decision ? undefined : { challenge: session.challenges_left > 0, decide: true }}
-                >
-                  {session.reconsiderations.length ? (
-                    <section aria-label="Your challenges and the AI's reconsiderations" className="space-y-6">
-                      {session.reconsiderations.map((round) => (
-                        <ReconsiderationCard key={round.round} round={round} />
-                      ))}
-                    </section>
-                  ) : null}
-                  {session.decision ? (
-                    <DecisionOutcome session={session} decision={session.decision} />
-                  ) : (
-                    <>
-                      {session.challenges_left > 0 ? (
-                        <ChallengePanel
-                          key={session.reconsiderations.length}
-                          session={session}
-                          contextId={contextId}
-                          contextVersion={contextVersion}
-                          modelName={modelName}
-                          onSession={showSession}
-                        />
-                      ) : (
-                        <p className="rounded-2xl bg-shell px-4 py-3 text-sm text-slate">
-                          This review has had all its challenges. Make your call below, or change your answers to run a new review.
-                        </p>
-                      )}
-                      <DecisionPanel
-                        key={`decide-${session.reconsiderations.length}`}
-                        session={session}
-                        contextId={contextId}
-                        contextVersion={contextVersion}
-                        onSession={showSession}
-                      />
-                    </>
-                  )}
+                <ReviewResult review={session.review}>
+                  <nav aria-label="Your next steps" className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    {session.decision ? (
+                      <button type="button" onClick={() => goTo(5)} className={btnPrimary}>
+                        See your decision <Icon name="arrow" className="size-4" />
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => goTo(5)} className={btnPrimary}>
+                          <Icon name="check" /> I agree, make my call
+                        </button>
+                        <button type="button" onClick={() => goTo(4)} className={btnSecondary}>
+                          <Icon name="question" /> I disagree, push back
+                        </button>
+                      </>
+                    )}
+                  </nav>
                 </ReviewResult>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                  <button type="button" onClick={() => goTo(2)} className={btnSecondary}>
-                    <Icon name="back" /> Change my answers
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setValues((v) => ({ ...v, initiative: EMPTY_INITIATIVE }));
-                      setOutcome(null);
-                      showSession(null);
-                      goTo(2);
-                    }}
-                    className={btnPrimary}
-                  >
-                    <Icon name="plus" /> Review another idea
-                  </button>
-                </div>
+                <StartOver onChange={() => goTo(2)} onAnother={reviewAnother} />
               </>
             ) : null}
+          </StepPanel>
+        ) : null}
+
+        {step === 4 && session ? (
+          <StepPanel key="push-back">
+            <div className="space-y-6">
+              <div className={`${surface} p-6 sm:p-8`}>
+                <StepHeading movedRef={movedRef} kicker="Step 4 · Push back">
+                  Think the AI got it wrong? Tell it why.
+                </StepHeading>
+                <LatestAnswer session={session} />
+              </div>
+              {session.reconsiderations.length ? (
+                <section aria-label="Your challenges and the AI's answers" className="space-y-6">
+                  {session.reconsiderations.map((round) => (
+                    <ReconsiderationCard key={round.round} round={round} />
+                  ))}
+                </section>
+              ) : null}
+              {session.decision ? (
+                <p className="rounded-2xl bg-shell px-4 py-3 text-sm text-slate">You have made your call on this review, so it can&apos;t be challenged again.</p>
+              ) : session.challenges_left > 0 ? (
+                <ChallengePanel
+                  key={session.reconsiderations.length}
+                  session={session}
+                  contextId={contextId}
+                  contextVersion={contextVersion}
+                  modelName={modelName}
+                  onSession={showSession}
+                />
+              ) : (
+                <p className="rounded-2xl bg-shell px-4 py-3 text-sm text-slate">
+                  This review has had all its challenges. Make your call, or change your answers to run a new review.
+                </p>
+              )}
+              <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+                <button type="button" onClick={() => goTo(3)} className={btnSecondary}>
+                  <Icon name="back" /> Back to the AI&apos;s answer
+                </button>
+                <button type="button" onClick={() => goTo(5)} className={btnPrimary}>
+                  Next: make my call <Icon name="arrow" className="size-4" />
+                </button>
+              </div>
+            </div>
+          </StepPanel>
+        ) : null}
+
+        {step === 5 && session ? (
+          <StepPanel key="decide">
+            <div className="space-y-6">
+              <div className={`${surface} p-6 sm:p-8`}>
+                <StepHeading movedRef={movedRef} kicker="Step 5 · Your call">
+                  {session.decision ? "Your decision is recorded." : "It's your company. You decide."}
+                </StepHeading>
+              </div>
+              {session.decision ? (
+                <DecisionOutcome session={session} decision={session.decision} />
+              ) : (
+                <DecisionPanel
+                  key={`decide-${session.reconsiderations.length}`}
+                  session={session}
+                  contextId={contextId}
+                  contextVersion={contextVersion}
+                  onSession={showSession}
+                />
+              )}
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <button type="button" onClick={() => goTo(session.decision ? 3 : 4)} className={btnSecondary}>
+                  <Icon name="back" /> {session.decision ? "Back to the AI's answer" : "Back to push back"}
+                </button>
+              </div>
+              <StartOver onChange={() => goTo(2)} onAnother={reviewAnother} />
+            </div>
           </StepPanel>
         ) : null}
       </AnimatePresence>
@@ -609,7 +656,7 @@ function Progress({ step }: { step: Step }) {
             <li key={s.n} className="flex flex-1 items-center gap-2" aria-current={current ? "step" : undefined}>
               <span
                 className={`grid size-8 shrink-0 place-items-center rounded-full font-mono text-sm font-semibold transition-colors duration-300 ${
-                  current ? "bg-charcoal text-white" : done ? "bg-electric text-white" : "bg-shell text-quiet"
+                  current ? "bg-charcoal text-white" : done ? "bg-electric text-charcoal" : "bg-shell text-quiet"
                 }`}
               >
                 {done ? <Icon name="check" /> : s.n}
@@ -673,7 +720,7 @@ function Chip({ children, onClick, pressed, tone = "shell" }: { children: ReactN
       aria-pressed={pressed}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
         pressed
-          ? "border-electric bg-electric text-white"
+          ? "border-electric bg-electric text-charcoal"
           : `${tone === "white" ? "bg-white" : "bg-shell/70"} border-rule text-charcoal hover:border-charcoal/30`
       }`}
     >
@@ -738,36 +785,52 @@ function QuestionField({
   );
 }
 
-const REVIEWERS: { name: string; icon: IconName; job: string }[] = [
-  { name: "Analyst", icon: "chart", job: "checks your hours and evidence" },
-  { name: "Strategist", icon: "compass", job: "asks if it moves your goal" },
-  { name: "Skeptic", icon: "question", job: "argues the other side" },
-  { name: "Verifier", icon: "shield", job: "checks the answer holds up" },
-];
+const THINKING: ReviewerRole[] = ["analyst", "strategist", "skeptic", "verifier"];
+
+/** The AI's latest answer in one line, at the top of the Push back and Your call steps. */
+function LatestAnswer({ session }: { session: ReviewSession }) {
+  const r = currentRecommendation(session);
+  return (
+    <p className="mt-4 flex flex-wrap items-center gap-3 text-slate">
+      <span>{session.reconsiderations.length ? "The AI's latest answer:" : "The AI's answer:"}</span>
+      <VerdictBadge verdict={r.verdict} />
+      <span className="font-semibold text-charcoal">{VERDICT_PLAIN[r.verdict]}</span>
+    </p>
+  );
+}
+
+function StartOver({ onChange, onAnother }: { onChange: () => void; onAnother: () => void }) {
+  return (
+    <div className="mt-8 flex flex-col gap-3 border-t border-rule pt-6 sm:flex-row">
+      <button type="button" onClick={onChange} className={btnSecondary}>
+        <Icon name="back" /> Change my answers
+      </button>
+      <button type="button" onClick={onAnother} className={btnSecondary}>
+        <Icon name="plus" /> Review another idea
+      </button>
+    </div>
+  );
+}
 
 /** Honest waiting: who is involved and real elapsed time, with no invented progress. */
 function Thinking({ modelName, elapsed }: { modelName: string; elapsed: number }) {
   return (
     <div className={`${surface} p-6 sm:p-8`}>
-      <p className="text-lg font-semibold">{modelName} is reviewing your idea.</p>
+      <p className="text-lg font-semibold">Your 4 AI agents are on it ({modelName}).</p>
       <p className="mt-1 text-sm text-quiet">
-        It plays four reviewers who take turns, then our own code checks every number. Usually under a minute.{" "}
+        Usually under a minute.{" "}
         <span aria-hidden className="font-mono tabular-nums">
           {elapsed} s
         </span>
       </p>
       <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-        {REVIEWERS.map((r, i) => (
-          <li key={r.name} className="flex items-center gap-3 rounded-2xl bg-shell/70 p-3">
-            <motion.span
-              className="grid size-10 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric"
-              animate={{ opacity: [0.45, 1, 0.45] }}
-              transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.3 }}
-            >
-              <Icon name={r.icon} className="size-5" />
+        {THINKING.map((role, i) => (
+          <li key={role} className="flex items-center gap-3 rounded-2xl bg-shell/70 p-3">
+            <motion.span animate={{ opacity: [0.45, 1, 0.45] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.3 }}>
+              <AgentIcon role={role} className="size-10" />
             </motion.span>
             <span className="text-sm">
-              <span className="font-semibold">{r.name}</span> <span className="text-quiet">{r.job}</span>
+              <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-quiet">{REVIEWERS[role].job}</span>
             </span>
           </li>
         ))}

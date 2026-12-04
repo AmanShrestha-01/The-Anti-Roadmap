@@ -126,7 +126,7 @@ export function DecisionPanel({
                 <span className="flex items-center justify-between gap-2">
                   <VerdictBadge verdict={v} />
                   {v === ai.verdict ? (
-                    <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${selected ? "bg-electric-soft text-electric" : "bg-white/10"}`}>
+                    <span className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${selected ? "bg-electric-soft text-electric-ink" : "bg-white/10"}`}>
                       AI&apos;s proposal
                     </span>
                   ) : null}
@@ -173,7 +173,7 @@ export function DecisionPanel({
         maxLength={REASON_MAX}
         aria-invalid={errors.reason ? true : undefined}
         aria-describedby={errors.reason ? `${id}-reason-error` : undefined}
-        placeholder={override ? "e.g. Our two pilot customers need it before they sign." : "Anything you want to remember about this call."}
+        placeholder={override ? "Our two pilot customers need it before they sign." : "Anything you want to remember about this call."}
         className={`${field} mt-2`}
       />
       {errors.reason ? (

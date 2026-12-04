@@ -35,11 +35,14 @@
   --color-slate: #464c61;
   --color-quiet: #5f6578;
   --color-rule: #e4e4ec;
-  --color-electric: #2563eb;
-  --color-electric-deep: #1d4ed8;
-  --color-electric-soft: #e6eeff;
-  --color-lavender: #b8a4ff;
-  --color-lavender-soft: #efeaff;
+  /* Brand: a bright green. Text in green uses electric-ink, which keeps AA contrast. */
+  --color-electric: #1ccf6a;
+  --color-electric-deep: #12b158;
+  --color-electric-ink: #0a7a3f;
+  --color-electric-soft: #dcfae8;
+  /* Was purple; now aqua. The token keeps its name so the cube's tones stay stable. */
+  --color-lavender: #6ee7d2;
+  --color-lavender-soft: #d9faf3;
   --color-sun: #f9d66b;
   --color-sun-soft: #fdf3d3;
   --color-go: #15803d;
@@ -49,6 +52,7 @@
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-marquee: marquee 40s linear infinite;
+  --animate-orbit: orbit 22s linear infinite;
 
   @keyframes float {
     0%,
@@ -57,6 +61,11 @@
     }
     50% {
       transform: translateY(-10px);
+    }
+  }
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
     }
   }
   @keyframes marquee {
@@ -70,6 +79,7 @@
   --font-sans: var(--font-body);
   --font-mono: var(--font-code);
   --font-display: var(--font-heading);
+  --font-serif: var(--font-quote);
 }
 
 :root {
@@ -116,7 +126,7 @@ html:has(.demo-root) {
 }
 
 .demo-root :focus-visible {
-  outline-color: var(--color-electric);
+  outline-color: var(--color-electric-ink);
 }
 
 .demo-root ::selection {
@@ -133,8 +143,7 @@ html:has(.demo-root) {
   h2,
   h3 {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
   }
 }

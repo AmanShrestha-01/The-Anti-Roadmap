@@ -154,3 +154,30 @@ export async function orLost<T>(call: Promise<T>): Promise<T | LostAnswer> {
     return LOST_ANSWER;
   }
 }
+
+/**
+ * Why the AI sort can't run yet, and which input to fix, or null when it can. Shown when
+ * the founder presses the sort button too early, instead of a silent disabled button.
+ */
+export function sortBlocker(
+  rows: readonly TaskRow[],
+  refused: boolean,
+): { message: string; focus: { id: string; field: "title" | "hours" } | null } | null {
+  const tasks = filled(rows);
+  if (refused) return { message: "Fix the task marked in red first.", focus: null };
+  if (tasks.length < 2) {
+    const blank = rows.find((r) => r.title.trim() === "");
+    return {
+      message: "Add at least two tasks, each with its hours, so there is something to sort.",
+      focus: blank ? { id: blank.id, field: "title" } : null,
+    };
+  }
+  const noHours = tasks.find((r) => r.hours.trim() === "");
+  if (noHours) {
+    return {
+      message: "Every task needs hours before sorting, so the totals are real. Type them, or use the guess button.",
+      focus: { id: noHours.id, field: "hours" },
+    };
+  }
+  return null;
+}

@@ -14,8 +14,12 @@ import {
   traceLabel,
   VERDICT_MEANING,
   VERDICT_PLAIN,
+  REVIEWERS,
+  type ReviewerRole,
 } from "@/lib/review/present";
 import type { InitiativeReview } from "@/lib/review/types";
+
+import { AgentIcon } from "@/components/agents/agents";
 
 import { LiveLabel } from "./live-label";
 
@@ -23,15 +27,18 @@ import { LiveLabel } from "./live-label";
  * A live AI review. Every string from the model is rendered as React text, so it can
  * never become markup. Capacity figures come from the API's deterministic engine.
  */
+const VERDICT_TINT = {
+  DO: "border-go/30 bg-go-soft",
+  DEFER: "border-sun bg-sun-soft",
+  DROP: "border-cut/30 bg-cut-soft",
+} as const;
+
 export function ReviewResult({
   review,
-  next,
   children,
 }: {
   review: InitiativeReview;
-  /** Jump links to the founder's next steps, when they are still open. */
-  next?: { challenge: boolean; decide: boolean };
-  /** The challenge, reconsiderations and decision (3.2, 3.3), after the review itself. */
+  /** Shown right under the AI's answer: the buttons to the founder's next steps. */
   children?: ReactNode;
 }) {
   const r = review.recommendation;
@@ -45,7 +52,7 @@ export function ReviewResult({
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: EASE }}
-        className={`${card} overflow-hidden border border-electric/20 bg-white p-6 sm:p-9`}
+        className={`${card} overflow-hidden border-2 p-6 sm:p-9 ${VERDICT_TINT[r.verdict]}`}
       >
         <div className="flex flex-wrap items-center gap-2">
           <LiveLabel model={modelDisplayName(review.model)} />
@@ -67,27 +74,14 @@ export function ReviewResult({
           {review.validation.revisions > 0 ? <Pill>Revised once after failing a check</Pill> : null}
         </div>
         {r.uncertainty.reasons.length ? <Bullets items={r.uncertainty.reasons} className="mt-4" /> : null}
-        <p className="mt-6 rounded-2xl bg-shell px-4 py-3 text-sm text-slate">{review.disclaimer}</p>
-        {next && (next.challenge || next.decide) ? (
-          <nav aria-label="Your next steps" className="mt-6 flex flex-wrap gap-3">
-            {next.challenge ? (
-              <a href="#challenge" className="inline-flex items-center gap-2 rounded-full border border-charcoal/15 px-4 py-2 text-sm font-semibold hover:border-charcoal/40">
-                <Icon name="question" /> Challenge it
-              </a>
-            ) : null}
-            {next.decide ? (
-              <a href="#decide" className="inline-flex items-center gap-2 rounded-full bg-charcoal px-4 py-2 text-sm font-semibold text-white hover:bg-electric">
-                <Icon name="check" /> Make your call
-              </a>
-            ) : null}
-          </nav>
-        ) : null}
+        <p className="mt-6 rounded-2xl bg-white/70 px-4 py-3 text-sm text-slate">{review.disclaimer}</p>
+        {children}
       </motion.section>
 
       <section aria-labelledby="capacity-title" className={`${surface} p-6 sm:p-8`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="capacity-title" className="text-xl font-semibold tracking-tight">
-            Capacity impact
+            What it does to your week
           </h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-shell px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">
             <Icon name="check" className="size-3.5" /> Calculated by code
@@ -102,7 +96,7 @@ export function ReviewResult({
           ))}
         </dl>
         <Bullets items={review.capacity.explanation} className="mt-5" />
-        <h3 className="mt-6 text-sm font-semibold">The reviewers&apos; reading</h3>
+        <h3 className="mt-6 text-sm font-semibold">What your review team reads from it</h3>
         <p className="mt-2 text-[15px] leading-relaxed text-slate">{r.capacity_impact}</p>
         {paused.length ? (
           <p className="mt-4 rounded-2xl bg-electric-soft px-4 py-3 text-sm text-charcoal">
@@ -155,7 +149,7 @@ export function ReviewResult({
         <div className="mt-5 grid gap-6 md:grid-cols-2">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <Icon name="shield" /> Verifier (AI)
+              <Icon name="shield" /> {REVIEWERS.verifier.name}, verifier (AI)
             </h3>
             <p className="mt-2 text-[15px] text-slate">{review.agents.verifier.summary}</p>
             {review.agents.verifier.findings.length ? (
@@ -188,16 +182,15 @@ export function ReviewResult({
         </ol>
       </section>
 
-      {children}
     </article>
   );
 }
 
-const ROLES: { key: "analyst" | "strategist" | "skeptic" | "verifier"; title: string; icon: IconName }[] = [
-  { key: "analyst", title: "Analyst", icon: "chart" },
-  { key: "strategist", title: "Strategist", icon: "compass" },
-  { key: "skeptic", title: "Skeptic", icon: "question" },
-  { key: "verifier", title: "Verifier", icon: "shield" },
+const ROLES: { key: ReviewerRole; icon: IconName }[] = [
+  { key: "analyst", icon: "chart" },
+  { key: "strategist", icon: "compass" },
+  { key: "skeptic", icon: "question" },
+  { key: "verifier", icon: "shield" },
 ];
 
 function Reviewers({ review }: { review: InitiativeReview }) {
@@ -274,7 +267,7 @@ function Reviewers({ review }: { review: InitiativeReview }) {
   return (
     <section aria-labelledby="reviewers-title">
       <h2 id="reviewers-title" className="text-2xl font-semibold tracking-tight">
-        How the four reviewers saw it
+        What each AI agent said
       </h2>
       <div className="mt-5 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
         {ROLES.map((role, i) => {
@@ -295,11 +288,11 @@ function Reviewers({ review }: { review: InitiativeReview }) {
                 onClick={() => setOpen(expanded ? null : role.key)}
                 className="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-shell/60"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric">
-                  <Icon name={role.icon} className="size-5" />
-                </span>
+                <AgentIcon role={role.key} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium uppercase tracking-wider text-quiet">{role.title}</span>
+                  <span className="block text-xs font-medium uppercase tracking-wider text-quiet">
+                    {REVIEWERS[role.key].name} · AI agent · {REVIEWERS[role.key].role}
+                  </span>
                   <span className="block font-semibold">{detail[role.key].stance}</span>
                 </span>
                 <motion.span animate={{ rotate: expanded ? 45 : 0 }} className="text-quiet">

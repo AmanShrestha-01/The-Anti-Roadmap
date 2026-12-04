@@ -49,7 +49,7 @@ test("without a model key the review button explains why it is off", async ({ pa
   await page.getByRole("button", { name: "Add a pricing page" }).click();
 
   await expect(page.getByRole("note")).toContainText("AI reviews are switched off on this server");
-  await expect(page.getByRole("button", { name: /Get my second opinion/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Get the AI.s answer/ })).toBeDisabled();
 });
 
 test("tasks can be added and removed", async ({ page, request }) => {

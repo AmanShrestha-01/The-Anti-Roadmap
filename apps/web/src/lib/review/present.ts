@@ -37,9 +37,25 @@ export const VERDICT_MEANING: Record<Verdict, string> = {
 /** The verdict as a founder would say it. */
 export const VERDICT_PLAIN: Record<Verdict, string> = {
   DO: "Do it now",
-  DEFER: "Wait for now",
+  DEFER: "Not now, later",
   DROP: "Drop it",
 };
+
+export type ReviewerRole = "analyst" | "strategist" | "skeptic" | "verifier";
+
+/**
+ * Your AI review team. One model plays all four; the names make each voice easy to tell
+ * apart. Short names that read the same in most languages.
+ */
+export const REVIEWERS: Record<ReviewerRole, { name: string; role: string; job: string }> = {
+  analyst: { name: "Maya", role: "Analyst", job: "checks the hours" },
+  strategist: { name: "Tom", role: "Strategist", job: "checks your goal" },
+  skeptic: { name: "Sam", role: "Skeptic", job: "argues the other side" },
+  verifier: { name: "Vera", role: "Verifier", job: "checks the facts" },
+};
+
+/** "Maya, your analyst". */
+export const reviewerTitle = (role: ReviewerRole) => `${REVIEWERS[role].name}, your ${REVIEWERS[role].role.toLowerCase()}`;
 
 /**
  * "gpt-6-luna" → "GPT-6 Luna", "gpt-5.4-mini" → "GPT-5.4 Mini". The id always comes from
@@ -59,15 +75,15 @@ const title = (word: string) => (/^[a-z]/.test(word) ? word.charAt(0).toUpperCas
 
 const NODE_LABEL: Record<string, string> = {
   prepare_context: "Capacity check",
-  analyst: "Analyst",
-  strategist: "Strategist",
-  skeptic: "Skeptic",
-  synthesize: "Synthesis",
-  verifier: "Verifier",
+  analyst: "Maya (analyst)",
+  strategist: "Tom (strategist)",
+  skeptic: "Sam (skeptic)",
+  synthesize: "Team answer",
+  verifier: "Vera (verifier)",
   validate: "Code validation",
   revise: "Sent back for revision",
-  assess_challenge: "Challenge assessor",
-  reconsider: "Reconsideration",
+  assess_challenge: "Maya weighs your points",
+  reconsider: "Tom reconsiders",
 };
 
 export const traceLabel = (node: string): string => NODE_LABEL[node] ?? node;

@@ -37,8 +37,8 @@ const CAP = HOURS.capacity * U;
 type Shade = { top: string; front: string; side: string; ink: string };
 
 const SHADES: Record<string, Shade> = {
-  interviews: { top: "#5f8ff6", front: "#2563eb", side: "#1d4ed8", ink: "#ffffff" },
-  onboarding: { top: "#d7ccff", front: "#b8a4ff", side: "#9d88f3", ink: "#171923" },
+  interviews: { top: "#6ee89f", front: "#1ccf6a", side: "#12b158", ink: "#ffffff" },
+  onboarding: { top: "#a7f3e6", front: "#6ee7d2", side: "#4fd1bb", ink: "#171923" },
   signup: { top: "#fde7a3", front: "#f9d66b", side: "#e6bb3c", ink: "#171923" },
   proposal: { top: "#3d4259", front: "#232634", side: "#171923", ink: "#ffffff" },
 };
@@ -100,8 +100,8 @@ function Slab({ children, x = 0, y = 0, z }: { children: ReactNode; x?: number; 
 
 const glass: CSSProperties = {
   ...face,
-  background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(184,164,255,0.12))",
-  border: "1px solid rgba(37,99,235,0.28)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(110,231,210,0.12))",
+  border: "1px solid rgba(28,207,106,0.28)",
 };
 
 /** Where each piece sits in each phase. Positions are layout, not arithmetic on hours. */
@@ -183,7 +183,7 @@ export function WeekBox({
   const pausing = phase === "do";
   const flagged = phase === "trade";
   const over = phase === "over" || phase === "trade";
-  const rimColor = over ? "#c9302c" : phase === "do" ? "#15803d" : "#2563eb";
+  const rimColor = over ? "#c9302c" : phase === "do" ? "#15803d" : "#1ccf6a";
   const pose = proposalPose(phase);
   const status = STATUS[phase];
 
@@ -203,7 +203,7 @@ export function WeekBox({
                 height: W,
                 borderRadius: 10,
                 background: "radial-gradient(circle at 60% 40%, #ffffff, #e9edfb)",
-                boxShadow: "0 40px 80px -10px rgba(37,99,235,0.25), 0 0 0 1px rgba(37,99,235,0.18)",
+                boxShadow: "0 40px 80px -10px rgba(28,207,106,0.25), 0 0 0 1px rgba(28,207,106,0.18)",
               }}
             />
             <div
@@ -214,7 +214,7 @@ export function WeekBox({
                 height: CAP,
                 transformOrigin: "bottom",
                 transform: "rotateX(-90deg)",
-                backgroundImage: `repeating-linear-gradient(to top, rgba(37,99,235,0.16) 0 1px, transparent 1px ${U}px), ${glass.background}`,
+                backgroundImage: `repeating-linear-gradient(to top, rgba(28,207,106,0.16) 0 1px, transparent 1px ${U}px), ${glass.background}`,
               }}
             />
             <div
@@ -225,7 +225,7 @@ export function WeekBox({
                 height: W,
                 transformOrigin: "left",
                 transform: "rotateY(-90deg)",
-                backgroundImage: `repeating-linear-gradient(to left, rgba(37,99,235,0.16) 0 1px, transparent 1px ${U}px), ${glass.background}`,
+                backgroundImage: `repeating-linear-gradient(to left, rgba(28,207,106,0.16) 0 1px, transparent 1px ${U}px), ${glass.background}`,
               }}
             />
 
@@ -264,7 +264,7 @@ export function WeekBox({
             <motion.div
               style={{ ...face, width: W, height: W, transform: `translateZ(${CAP}px)`, borderRadius: 4, borderStyle: "solid", borderWidth: 2.5 }}
               initial={false}
-              animate={{ borderColor: rimColor, boxShadow: `0 0 28px ${over ? "rgba(201,48,44,0.45)" : "rgba(37,99,235,0.25)"}` }}
+              animate={{ borderColor: rimColor, boxShadow: `0 0 28px ${over ? "rgba(201,48,44,0.45)" : "rgba(28,207,106,0.25)"}` }}
               transition={{ duration: 0.6 }}
             />
           </motion.div>

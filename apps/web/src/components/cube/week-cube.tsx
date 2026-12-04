@@ -8,7 +8,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import type { CSSProperties, PointerEvent } from "react";
+import { useRef, type CSSProperties, type PointerEvent } from "react";
 
 import { EASE } from "@/components/demo/ui";
 
@@ -43,8 +43,8 @@ export type CubeStatus = { text: string; tone: "neutral" | "over" | "fit" | "wai
 type Shade = { top: string; front: string; side: string; ink: string };
 
 const SHADES: Record<CubeTone, Shade> = {
-  blue: { top: "#5f8ff6", front: "#2563eb", side: "#1d4ed8", ink: "#ffffff" },
-  lavender: { top: "#d7ccff", front: "#b8a4ff", side: "#9d88f3", ink: "#171923" },
+  blue: { top: "#6ee89f", front: "#1ccf6a", side: "#12b158", ink: "#ffffff" },
+  lavender: { top: "#a7f3e6", front: "#6ee7d2", side: "#4fd1bb", ink: "#171923" },
   sun: { top: "#fde7a3", front: "#f9d66b", side: "#e6bb3c", ink: "#171923" },
   slate: { top: "#8a90a6", front: "#5d6380", side: "#474c63", ink: "#ffffff" },
   sky: { top: "#bfe3ff", front: "#8cc8f5", side: "#6aaee0", ink: "#171923" },
@@ -56,7 +56,7 @@ export const TONE_CYCLE: readonly CubeTone[] = ["blue", "lavender", "sun", "slat
 
 /** The same tones as flat Tailwind classes, for legends and bars beside the cube. */
 export const FLAT_TONE: Record<CubeTone, string> = {
-  blue: "bg-electric text-white",
+  blue: "bg-electric text-charcoal",
   lavender: "bg-lavender text-charcoal",
   sun: "bg-sun text-charcoal",
   slate: "bg-[#5d6380] text-white",
@@ -90,8 +90,8 @@ const face: CSSProperties = { position: "absolute", left: 0, top: 0, backfaceVis
 
 const glass: CSSProperties = {
   ...face,
-  background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(184,164,255,0.12))",
-  border: "1px solid rgba(37,99,235,0.28)",
+  background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(110,231,210,0.12))",
+  border: "1px solid rgba(28,207,106,0.28)",
 };
 
 function Cuboid({ h, shade, label, hatch, opacity }: { h: number; shade: Shade; label?: string; hatch: boolean; opacity: number }) {
@@ -206,6 +206,7 @@ export function WeekCube({
   status,
   className = "",
   sceneClassName = "",
+  playful = false,
 }: {
   capacity: number;
   blocks: readonly CubeBlock[];
@@ -213,21 +214,42 @@ export function WeekCube({
   className?: string;
   /** Scales the 3D scene only, so the status label keeps its size. */
   sceneClassName?: string;
+  /** Follows the cursor strongly and can be dragged to spin (the home page). */
+  playful?: boolean;
 }) {
   const reduce = useReducedMotion();
   const px = useMotionValue(0);
   const py = useMotionValue(0);
-  const spring = { stiffness: 60, damping: 18 };
-  const rx = useSpring(useTransform(py, [-0.5, 0.5], [62, 52]), spring);
-  const rz = useSpring(useTransform(px, [-0.5, 0.5], [-50, -34]), spring);
+  // Extra turn from dragging; springs back to the resting angle on release.
+  const spin = useMotionValue(0);
+  const spring = playful ? { stiffness: 140, damping: 15 } : { stiffness: 60, damping: 18 };
+  const rx = useSpring(useTransform(py, [-0.5, 0.5], playful ? [72, 38] : [62, 52]), spring);
+  const tilt = useTransform(px, [-0.5, 0.5], playful ? [-78, -14] : [-50, -34]);
+  const rz = useSpring(useTransform(() => tilt.get() + spin.get()), spring);
+  const drag = useRef<{ x: number; base: number } | null>(null);
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduce || e.pointerType !== "mouse") return;
+    if (reduce) return;
+    if (playful && drag.current) {
+      spin.set(drag.current.base + (e.clientX - drag.current.x) * 0.6);
+      return;
+    }
+    if (e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
     px.set((e.clientX - r.left) / r.width - 0.5);
     py.set((e.clientY - r.top) / r.height - 0.5);
   };
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (!playful || reduce) return;
+    drag.current = { x: e.clientX, base: spin.get() };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onUp = () => {
+    drag.current = null;
+    spin.set(0);
+  };
   const onLeave = () => {
+    if (drag.current) return;
     px.set(0);
     py.set(0);
   };
@@ -235,10 +257,18 @@ export function WeekCube({
   const { placed, unit } = place(blocks, capacity);
   const rim = capacity * unit;
   const over = status?.tone === "over";
-  const rimColor = over ? "#c9302c" : status?.tone === "fit" ? "#15803d" : "#2563eb";
+  const rimColor = over ? "#c9302c" : status?.tone === "fit" ? "#15803d" : "#1ccf6a";
 
   return (
-    <div className={`relative select-none ${className}`} onPointerMove={onMove} onPointerLeave={onLeave} aria-hidden>
+    <div
+      className={`relative select-none ${playful ? "cursor-grab touch-pan-y active:cursor-grabbing" : ""} ${className}`}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      aria-hidden
+    >
       <div className={`absolute inset-0 origin-center [perspective:1800px] ${sceneClassName}`}>
         {/* Set-aside work sits to the right of the box, so the box moves left to keep the
             two centred together instead of pushing the aside pile off a narrow card. */}
@@ -258,12 +288,12 @@ export function WeekCube({
                 height: W,
                 borderRadius: 10,
                 background: "radial-gradient(circle at 60% 40%, #ffffff, #e9edfb)",
-                boxShadow: "0 40px 80px -10px rgba(37,99,235,0.25), 0 0 0 1px rgba(37,99,235,0.18)",
+                boxShadow: "0 40px 80px -10px rgba(28,207,106,0.25), 0 0 0 1px rgba(28,207,106,0.18)",
               }}
             />
             {/* Back walls, with a line for every hour while the hours are few enough to read. */}
             {(["back", "left"] as const).map((wall) => {
-              const lines = unit >= 6 ? `repeating-linear-gradient(to ${wall === "back" ? "top" : "left"}, rgba(37,99,235,0.16) 0 1px, transparent 1px ${unit}px), ` : "";
+              const lines = unit >= 6 ? `repeating-linear-gradient(to ${wall === "back" ? "top" : "left"}, rgba(28,207,106,0.16) 0 1px, transparent 1px ${unit}px), ` : "";
               const style: CSSProperties =
                 wall === "back"
                   ? { ...glass, top: -rim, width: W, height: rim, transformOrigin: "bottom", transform: "rotateX(-90deg)" }
@@ -282,7 +312,7 @@ export function WeekCube({
             <motion.div
               style={{ ...face, width: W, height: W, transform: `translateZ(${rim}px)`, borderRadius: 4, borderStyle: "solid", borderWidth: 2.5 }}
               initial={false}
-              animate={{ borderColor: rimColor, boxShadow: `0 0 28px ${over ? "rgba(201,48,44,0.45)" : "rgba(37,99,235,0.25)"}` }}
+              animate={{ borderColor: rimColor, boxShadow: `0 0 28px ${over ? "rgba(201,48,44,0.45)" : "rgba(28,207,106,0.25)"}` }}
               transition={{ duration: 0.6 }}
             />
           </motion.div>

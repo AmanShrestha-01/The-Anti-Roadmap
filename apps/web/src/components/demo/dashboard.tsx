@@ -25,7 +25,7 @@ export function Dashboard() {
           {COMPANY.name} · Week {COMPANY.week} · sample company
         </Eyebrow>
         <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
-          {HOURS.remaining} hours left. <span className="font-display font-bold tracking-[-0.02em] text-electric">Spend them well.</span>
+          {HOURS.remaining} hours left. <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">Spend them well.</span>
         </h1>
       </motion.div>
 
@@ -51,7 +51,7 @@ export function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.34 }}
           whileHover={{ y: -4 }}
-          className={`${card} col-span-3 bg-electric p-6 text-white lg:col-span-1`}
+          className={`${card} col-span-3 bg-electric p-6 text-charcoal lg:col-span-1`}
         >
           <p className="text-sm font-medium text-white/75">Current goal</p>
           <p className="mt-5 text-2xl font-semibold leading-tight tracking-[-0.02em]">{COMPANY.goal}</p>
@@ -103,7 +103,7 @@ export function Dashboard() {
             Describe it and get a sample DO, DEFER or DROP call with the trade-off spelled out.
           </p>
           <div className="relative mt-auto pt-8">
-            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-charcoal transition-[background-color,transform] duration-300 hover:-translate-y-0.5 hover:bg-sun">
+            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-charcoal transition-[background-color,transform] duration-300 hover:bg-sun">
               {initiative ? "Evaluate another initiative" : "Evaluate an initiative"}
               <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>

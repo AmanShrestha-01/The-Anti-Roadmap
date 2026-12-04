@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { HANDOFF_TTL_MS, isFromMonday, saveHandoff, takeHandoff, type HandoffStore } from "../review/prefill.ts";
 import {
   allEstimated,
+  sortBlocker,
   applySort,
   attachGuesses,
   confirmGuess,
@@ -187,4 +188,13 @@ test("an AI step that fails in transit becomes a message, so loading always ends
   assert.equal(await orLost(Promise.resolve(failed)), failed);
   assert.deepEqual(await orLost(Promise.reject(new TypeError("Failed to fetch"))), LOST_ANSWER);
   assert.match(LOST_ANSWER.message, /Nothing was changed/);
+});
+
+test("an early sort click says what is missing and where", () => {
+  const row = (n: number, title: string, hours = "") => ({ ...newTask(n, title), hours });
+  assert.deepEqual(sortBlocker([newTask(1)], false)?.focus, { id: "task-1", field: "title" });
+  assert.match(sortBlocker([row(1, "Calls", "4")], false)?.message ?? "", /at least two tasks/);
+  assert.deepEqual(sortBlocker([row(1, "Calls", "4"), row(2, "Logo")], false)?.focus, { id: "task-2", field: "hours" });
+  assert.match(sortBlocker([row(1, "Calls", "4"), row(2, "Logo", "2")], true)?.message ?? "", /marked in red/);
+  assert.equal(sortBlocker([row(1, "Calls", "4"), row(2, "Logo", "2")], false), null);
 });
