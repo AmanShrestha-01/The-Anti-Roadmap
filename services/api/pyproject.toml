@@ -13,6 +13,9 @@ dependencies = [
   "fastapi==0.165.0",
   "langgraph==1.2.25",
   "openai==3.63.0",
+  # Pulled in by FastAPI with no upper bound; 1.46.0 breaks FastAPI 0.165's telemetry
+  # (deprecated `_logs` import, changed `get_logger` signature).
+  "opentelemetry-api==1.45.3",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
   "uvicorn==0.55.0",
