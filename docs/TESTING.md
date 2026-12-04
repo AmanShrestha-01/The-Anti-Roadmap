@@ -24,9 +24,10 @@ the suite.
 | --------- | -------------- |
 | `src/lib/strategic-context/outcomes.test.ts` | Fetch errors are classified (timeout, refused, reset); after a timeout, dropped connection, 5xx or unreadable answer, create/save/confirm messages say the outcome is unknown and never "not saved"; refused connections say nothing was written; load failures never mention saving; draft ids are redacted; capacity-check failures say nothing was changed |
 | `src/lib/capacity/form.test.ts` | Form → request mapping for the capacity check (LaunchPad, skipped blank rows, rows with hours but no description still sent), hours parsing (blank → no estimate, negative numbers sent as numbers so the API explains the range, other text forwarded for the API to reject), API field paths mapped back to the right input |
+| `src/lib/demo/simulate.test.ts` | **Prototype only.** The fixed scenario's hours agree with each other and with the capacity check's LaunchPad AI figures; the initiative form requires every field but evidence and accepts 0.25 to 80 hours only; edited fields are named against the sample; the one scripted counterevidence case (blocked signups) revises the sample verdict and anything else leaves it; accepted vs overridden; the capacity outcome for each choice |
 | `src/lib/capacity/present.test.ts` | **Rows:** the result rows the page builds from the API's figures, with no arithmetic. A proposal larger than the week is shown as "None would be enough", never as a displacement figure. Existing overload is shown apart from what the proposal adds. An exact fit has no added-shortfall row. "At least 0 h" is shown as "Unknown (0 h estimated)". **Announcements:** the live-region text for a result and for out-of-date figures. **Labels:** a unique accessible name for every commitment field. **Shape check:** it requires the new shortfall fields and rejects a non-null recommendation |
 
-39 tests (21 from M2.1, 18 for M2.2). These cover pure modules only. Components and pages
+47 tests (21 from M2.1, 18 for M2.2, 8 for the UI prototype). These cover pure modules only. Components and pages
 are exercised only by the Playwright tests below, and only for the pages and interactions
 listed there.
 
@@ -50,6 +51,7 @@ refuses a connection, and stops the run with a clear error if anything is listen
 | `/intake/[id]`, confirmed | The "Strategic context confirmed." heading after confirming; overflow. Its links are not followed. |
 | `/intake/[id]`, API down | The load-error heading; no version shown. |
 | `/intake/[id]/capacity` | Week, up to 3 existing rows and the proposal; "Check capacity"; the LaunchPad AI figures; the status announcement; the out-of-date mark after an edit; a field error with focus; overflow with a result; the load-error heading when the API is down. Other result states (a proposal larger than the week, existing overload, missing estimates, exact fit) are **not** exercised in the browser; they are covered by the API and unit tests. |
+| `/demo`, `/demo/dashboard`, `/demo/evaluate`, `/demo/review`, `/demo/outcome` (prototype) | The whole journey at the default desktop size: the landing heading and demo label; the hero's "Try adding" toggle and its text; the dashboard heading and capacity bar; the initiative form with nothing filled in (alert, focus), then "Use sample initiative"; the scripted DEFER with its label and trade-off; unrecognised counterevidence (call unchanged); the scripted case (revised to DO, labelled); an override without a reason (alert), then with one; the outcome page; the decision listed on the dashboard. Overflow at 375 px on all five (review and outcome in their empty states). The scroll chapters and their DO/DEFER/DROP buttons, reviewer cards, edited-field notice, "Restart demo", the 3D animation and reduced motion are **not** asserted. |
 | Not covered | `not-found` pages, the draft-context version of the capacity page ("Confirm your context first"), keyboard-only use, and any page not listed above. |
 
 | Test file | Test | What it checks |
@@ -61,9 +63,11 @@ refuses a connection, and stops the run with a clear error if anything is listen
 | | Invalid input | 1.3 h is rejected by the API: alert, `aria-invalid`, "Use quarter hours…" on the field, focus on it, all values kept, no result shown |
 | `api-unavailable.spec.ts` | Intake with no API | A second `next start` points at a closed port: submitting says the service "is not reachable right now" and "your draft was not created", stays on `/intake`, keeps the answers |
 | | Pages with no API | The draft page and the capacity page show their load-error headings; no version, form or result is shown |
+| `demo.spec.ts` | Prototype journey | The click-through described in the coverage table above. No API is involved |
+| | Prototype at 375 px | No horizontal overflow on the five prototype screens |
 | `responsive.spec.ts` | 375 px and 1440 px | No horizontal overflow on `/`, `/intake`, a confirmed context's page and its capacity page, including with a capacity result shown |
 
-9 tests. Command: `make e2e` (or `cd apps/web && npm run test:e2e`). See "Running tests".
+11 tests (9 from M2.3, 2 for the UI prototype). Command: `make e2e` (or `cd apps/web && npm run test:e2e`). See "Running tests".
 
 **Evidence (2026-12-03, local, macOS, Node 26.8.2, Python 3.12):**
 - `make e2e`: 9 passed.

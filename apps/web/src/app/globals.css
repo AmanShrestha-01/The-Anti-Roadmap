@@ -23,6 +23,46 @@
   /* Form errors. Deliberately not the DROP red: verdict colours carry meaning. */
   --color-error: #9b1c4a;
   --color-error-soft: #f7e1e9;
+
+  /*
+   * Prototype (/demo): a bright, editorial theme. Separate names, so nothing else
+   * changes. Verdict colours always travel with an icon, a shape and a word.
+   */
+  --color-cloud: #fbfbfd;
+  --color-shell: #f4f3ef;
+  --color-charcoal: #171923;
+  --color-slate: #464c61;
+  --color-quiet: #5f6578;
+  --color-rule: #e4e4ec;
+  --color-electric: #2563eb;
+  --color-electric-deep: #1d4ed8;
+  --color-electric-soft: #e6eeff;
+  --color-lavender: #b8a4ff;
+  --color-lavender-soft: #efeaff;
+  --color-sun: #f9d66b;
+  --color-sun-soft: #fdf3d3;
+  --color-go: #15803d;
+  --color-go-soft: #dcf5e4;
+  --color-cut: #c9302c;
+  --color-cut-soft: #ffe3df;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
 @theme inline {
@@ -57,4 +97,28 @@ textarea {
   html {
     scroll-behavior: auto;
   }
+
+  /* The prototype's CSS motion stops; Motion components follow MotionConfig. */
+  .demo-root *,
+  .demo-root *::before,
+  .demo-root *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* The prototype is bright from edge to edge, including overscroll. */
+html:has(.demo-root) {
+  background: var(--color-cloud);
+}
+
+.demo-root :focus-visible {
+  outline-color: var(--color-electric);
+}
+
+.demo-root ::selection {
+  background: var(--color-sun);
+  color: var(--color-charcoal);
 }

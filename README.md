@@ -84,6 +84,13 @@ server only. Next.js does not read the root `.env`: set it in the shell or in
 To try the founder intake, run both servers and open http://localhost:3000/intake. After
 confirming, the context page links to the capacity check.
 
+To explore the UI/UX prototype, run `make dev-web` (the API is not needed) and open
+http://localhost:3000/demo. It is a bright, editorial walkthrough: a landing page with an
+interactive 3D "week box", then four screens (dashboard, evaluate an initiative, decision
+review with a challenge, and the outcome of your decision). Recommendations and reviewer
+reasoning are scripted sample output for the fixed LaunchPad AI scenario: no AI model is
+called, and nothing is saved.
+
 Check the API is up:
 
 ```bash

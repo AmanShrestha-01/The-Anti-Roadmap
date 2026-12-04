@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { Mark } from "@/components/brand/mark";
 import { navLinks } from "@/content/landing";
 
 export function SiteHeader() {
@@ -19,9 +22,12 @@ export function SiteHeader() {
             ))}
           </ul>
         </nav>
-        <span className="rounded-full border border-line bg-paper-2 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-muted">
-          Early preview
-        </span>
+        <Link
+          href="/demo"
+          className="rounded-full border border-line bg-paper-2 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-soft transition-colors hover:border-ink/40 hover:text-ink"
+        >
+          Try the prototype →
+        </Link>
       </div>
     </header>
   );
@@ -29,10 +35,8 @@ export function SiteHeader() {
 
 function Logo() {
   return (
-    <svg aria-hidden width="26" height="26" viewBox="0 0 26 26" fill="none">
-      <rect x="0.75" y="0.75" width="24.5" height="24.5" rx="6" className="fill-ink" />
-      <path d="M7 9h12M7 13h8M7 17h5" className="stroke-paper" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M6 20 20 6" className="stroke-drop-bright" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <span aria-hidden className="grid size-[26px] place-items-center rounded-md bg-ink text-paper">
+      <Mark className="size-5" />
+    </span>
   );
 }

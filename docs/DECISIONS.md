@@ -279,3 +279,43 @@ Status values: Accepted, Superseded, Proposed.
     and the servers' stderr, which Playwright prints with draft ids shortened.
   - Firefox and WebKit are not covered.
 
+## ADR-022: A scripted, client-only UI prototype at `/demo`
+
+- **Status:** Proposed (UI/UX prototype, awaiting review)
+- **Context:** Before building the Milestone 3 AI review, the project owner wants to see
+  and click through the founder experience: a dashboard, evaluating an initiative, the
+  AI decision review with a challenge, and the decision's outcome, behind a cinematic
+  landing page. This must not touch the live intake and capacity flows, call a model,
+  or put business arithmetic in the browser.
+- **Decision:**
+  - A separate `/demo` route group with its own layout and a bright theme (new tokens in
+    `globals.css` with names of their own, so the rest of the app is unaffected).
+  - Two prepared recommendations exist; `src/lib/demo/simulate.ts` picks the revised one
+    only when counterevidence mentions signups and something going wrong. The initiative
+    form is validated there too, and fields changed from the sample are named on the
+    review, which says the script does not consider them. Every recommendation is
+    labelled as sample output, and the demo says no AI model is called. No confidence
+    scores, citations or measured impact are shown.
+  - One fixed LaunchPad AI scenario (`src/lib/demo/scenario.ts`). Its hours are constants
+    copied from what the capacity API returns for the same inputs, and a unit test keeps
+    them consistent. Bar widths are layout only.
+  - State (the initiative, the challenge, the founder's decision) lives in a React context
+    in the `/demo` layout. It survives moving between screens, but not a reload, and is
+    never sent or stored, so a sample decision can't become a founder record.
+  - Motion for React (`motion`, pinned at 14.14.0) for interface motion, inside
+    `MotionConfig reducedMotion="user"`, so transform and layout animations stop when
+    the system asks for reduced motion. The few CSS keyframes stop too.
+  - The landing centerpiece is CSS 3D transforms animated by Motion, not WebGL. The
+    scene is a handful of boxes, so Three.js or React Three Fiber would add weight and a
+    canvas needing a fallback without adding meaning. It stays off the app screens. No
+    smooth-scroll library (Lenis) either: native scrolling with scroll-linked
+    transforms is enough and does not take over the scroll wheel.
+- **Trade-offs:**
+  - Edited initiative details don't change the scenario; the review says so.
+  - The re-evaluation recognises only one case. Any other counterevidence is answered
+    with an explicit "unchanged" message.
+  - Short staged pauses (reviewers "checking in", a re-check) are timers, skipped under
+    reduced motion. They imply nothing about model latency and say they are scripted.
+  - CSS 3D depth sorting differs slightly between browsers; the scene is decorative and
+    its state is always given in text beside it.
+  - Reloading a prototype page resets the demo.

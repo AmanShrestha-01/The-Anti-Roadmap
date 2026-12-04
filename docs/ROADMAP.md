@@ -100,7 +100,7 @@ CORS is no longer needed: the web server calls the API server-side (ADR-013).
 
 Nothing is stored: commitments are re-entered per check until persistence (Milestone 4).
 
-### M2.3 Essential browser automation 🔍 (built, awaiting review)
+### M2.3 Essential browser automation ✅ (merged in PR #3)
 
 | Item | Status |
 | ---- | ------ |
@@ -109,9 +109,28 @@ Nothing is stored: commitments are re-entered per check until persistence (Miles
 | One command: `make e2e` (`npm run test:e2e`); local results 9 of 9, 90 of 90 with `--repeat-each=10`, and 3 clean back-to-back runs | ✅ |
 | CI: a separate E2E job (API venv, `npx playwright install --with-deps chromium`, `npm run test:e2e`); the Web and API jobs are unchanged. Passed on GitHub Actions for PR #3 head `33f25c7` (run 47234293692: Web, API and E2E all succeeded; 9 E2E tests passed) | ✅ |
 
+### UI/UX prototype (before Milestone 3) 🔍 (built, awaiting review)
+
+| Item | Status |
+| ---- | ------ |
+| `/demo`: a bright, editorial landing page and four screens: dashboard, evaluate an initiative, decision review, decision outcome | ✅ |
+| Landing: oversized masked headline, an interactive CSS 3D "week box" (15 h of glass, the commitments as slabs, a 10 h migration that does not fit), and three sticky scroll chapters (the problem, the reasoning, your call) that drive the same box | ✅ |
+| Dashboard: metric cards, the week's capacity bar and commitments, recent sample decisions (plus this tab's decision) | ✅ |
+| Evaluate: a validated initiative form with a live preview and a sample fill; the review screen names any fields changed from the sample, which the script does not consider | ✅ |
+| Review: the sample verdict, trade-off with a capacity bar, evidence, assumptions, what would change it, what was not assessed, four reviewer cards; challenge with new information (one recognised case revises DEFER to DO, anything else is explicitly left unchanged); the founder's DO/DEFER/DROP with a required reason to override | ✅ |
+| Outcome: the decision, accepted or overridden, the week after it, suggested next steps | ✅ |
+| DO/DEFER/DROP each have a shape and symbol as well as a colour (circle and tick, rounded square and pause, diamond and cross) | ✅ |
+| Fixed LaunchPad AI figures as constants matching the capacity check; no arithmetic for displayed figures in the browser (ADR-022) | ✅ |
+| Brand mark recoloured for the bright theme (also the favicon and the landing header logo) | ✅ |
+| Motion for React (`motion` 14.14.0, the only new dependency) under `MotionConfig reducedMotion="user"`; CSS keyframes stopped under `prefers-reduced-motion`; no WebGL, Three.js or smooth-scroll library | ✅ |
+| Tests: 8 web unit tests and 2 Playwright tests (journey; no overflow at 375 px) | ✅ |
+
+The existing landing, intake and capacity routes are unchanged, apart from a "Try the
+prototype" link and the new logo in the landing header, and the new favicon.
+
 ### Remaining in Milestone 2
 
-- Nothing beyond review of M2.3. Broader browser coverage (other browsers, timeout
+- Nothing beyond review of the UI/UX prototype. Broader browser coverage (other browsers, timeout
   recovery, screen readers) is not planned for Milestone 2.
 
 ## Milestone 3: AI-assisted reviews ⏳ (proposed)
