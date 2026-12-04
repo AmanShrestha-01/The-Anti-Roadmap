@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { createDraftAction, type FormState } from "@/app/intake/actions";
 import { AgentIcon } from "@/components/agents/agents";
@@ -23,7 +23,7 @@ import { SetupVisual } from "./setup-visual";
 const initialState: FormState = { message: null, fieldErrors: {}, values: null, outcomeUnknown: false };
 
 const inputBase =
-  "block w-full border-0 border-b-2 border-charcoal/15 bg-transparent px-0 pb-3 pt-2 text-2xl font-medium text-charcoal placeholder:text-quiet/50 focus:border-electric focus:outline-none focus:ring-0 sm:text-3xl";
+  "block w-full rounded-2xl border-2 border-charcoal/10 bg-shell/70 px-5 py-4 text-2xl font-semibold tracking-[-0.02em] text-charcoal shadow-[inset_0_1px_2px_rgba(23,25,35,0.05)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-medium placeholder:text-quiet/45 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_6px_rgba(28,207,106,0.16)] focus:outline-none aria-[invalid=true]:border-cut sm:text-3xl";
 
 export function IntakeCards() {
   const [state, formAction, pending] = useActionState(createDraftAction, initialState);
@@ -92,13 +92,23 @@ export function IntakeCards() {
     go(step + 1);
   };
 
+  // Enter moves on from every card, including long answers and the stage choice; Shift+Enter
+  // still adds a line in a long answer. Buttons keep their own Enter behaviour.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    event.preventDefault();
+    event.currentTarget.requestSubmit();
+  };
+
   const fieldError = card ? (local ?? errors[card.name] ?? null) : null;
   const describedBy = card ? [card.hint ? `${card.name}-hint` : null, fieldError ? `${card.name}-error` : null].filter(Boolean).join(" ") || undefined : undefined;
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <form action={formAction} onSubmit={onSubmit} noValidate className="min-w-0" aria-describedby="intake-status">
+        <form action={formAction} onSubmit={onSubmit} onKeyDown={onKeyDown} noValidate className="min-w-0" aria-describedby="intake-status">
           {FIELD_NAMES.map((name) => (
             <textarea key={name} name={name} value={values[name]} readOnly hidden aria-hidden tabIndex={-1} />
           ))}
@@ -131,7 +141,7 @@ export function IntakeCards() {
                       {card.agent ? (
                         <span className="inline-flex items-center gap-2 rounded-full bg-shell px-2.5 py-1 text-xs font-medium text-slate">
                           <AgentIcon role={card.agent} className="size-5 rounded-md" />
-                          {REVIEWERS[card.agent].name} uses this
+                          {REVIEWERS[card.agent].name} ({REVIEWERS[card.agent].role}) uses this
                         </span>
                       ) : null}
                     </div>
@@ -146,7 +156,8 @@ export function IntakeCards() {
                         {fieldError}
                       </p>
                     ) : null}
-                    <div className="mt-10 flex items-center justify-between gap-3">
+                    <KeyHint long={card.kind === "long"} />
+                    <div className="mt-8 flex items-center justify-between gap-3">
                       {step > 0 ? (
                         <button type="button" onClick={() => go(step - 1)} className={navBtn}>
                           <Icon name="back" className="size-4" /> Back
@@ -189,6 +200,28 @@ const navBtn =
   "inline-flex items-center gap-2 rounded-full px-5 py-3 text-[13px] font-bold uppercase tracking-[0.08em] text-slate transition-colors hover:bg-shell hover:text-charcoal";
 const nextBtn =
   "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-300 hover:bg-electric hover:text-charcoal disabled:opacity-60";
+
+/** How to move on by keyboard; Shift+Enter matters only where a new line is allowed. */
+function KeyHint({ long }: { long: boolean }) {
+  return (
+    <p className="mt-5 hidden items-center gap-2 text-xs text-quiet sm:flex" aria-hidden>
+      <kbd className={kbd}>
+        Enter <Icon name="enter" className="size-3" />
+      </kbd>
+      next
+      {long ? (
+        <>
+          <span className="mx-1 text-charcoal/20">·</span>
+          <kbd className={kbd}>Shift</kbd>+<kbd className={kbd}>Enter</kbd>
+          new line
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+const kbd =
+  "inline-flex items-center gap-1 rounded-md border border-charcoal/15 bg-white px-1.5 py-0.5 font-mono text-[11px] font-semibold text-charcoal shadow-[0_1px_0_rgba(23,25,35,0.12)]";
 
 function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) => void; errors: FormState["fieldErrors"] }) {
   return (
@@ -233,7 +266,7 @@ function CardInput({
   error: string | null;
   describedBy: string | undefined;
 }) {
-  const question = "mt-6 block text-3xl font-semibold leading-tight tracking-[-0.03em] text-charcoal sm:text-4xl";
+  const question = "mt-6 block text-3xl font-bold leading-tight tracking-[-0.035em] text-charcoal sm:text-[2.6rem]";
   const common = { id: card.name, value, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy } as const;
 
   if (card.kind === "stage") {
@@ -244,7 +277,7 @@ function CardInput({
           {STAGES.map((stage) => (
             <label
               key={stage}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-charcoal/10 bg-white p-4 transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft"
+              className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-charcoal/10 bg-white p-5 transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft has-[:checked]:shadow-[0_0_0_6px_rgba(28,207,106,0.12)]"
             >
               <input
                 type="radio"
@@ -255,7 +288,7 @@ function CardInput({
                 className="size-4 accent-electric"
               />
               <span>
-                <span className="block font-semibold text-charcoal">{STAGE_LABELS[stage]}</span>
+                <span className="block text-lg font-bold text-charcoal">{STAGE_LABELS[stage]}</span>
                 <span className="block text-sm text-quiet">{STAGE_HINTS[stage]}</span>
               </span>
             </label>
@@ -278,7 +311,7 @@ function CardInput({
             rows={2}
             placeholder={card.placeholder}
             onChange={(e) => onChange(e.target.value)}
-            className={`${inputBase} min-h-24 resize-none text-xl [field-sizing:content] sm:text-2xl`}
+            className={`${inputBase} min-h-28 resize-none !text-xl leading-snug [field-sizing:content] sm:!text-2xl`}
           />
         ) : (
           <input
@@ -301,8 +334,8 @@ function CardInput({
               whileTap={{ scale: 0.92 }}
               onClick={() => onChange(pick)}
               aria-pressed={value === pick}
-              className={`min-w-12 rounded-full border-2 px-4 py-2 font-mono text-sm font-semibold transition-colors ${
-                value === pick ? "border-charcoal bg-charcoal text-white" : "border-charcoal/10 text-charcoal hover:border-charcoal/40"
+              className={`min-w-14 rounded-xl border-2 px-4 py-2.5 font-mono text-base font-bold transition-colors ${
+                value === pick ? "border-electric bg-electric text-charcoal" : "border-charcoal/10 bg-white text-charcoal hover:border-charcoal/40"
               }`}
             >
               {pick}
@@ -335,21 +368,35 @@ function Summary({
   };
   return (
     <div>
-      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-electric-ink">All set</span>
-      <h2 className="mt-6 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Check your answers.</h2>
-      <dl className="mt-6 divide-y divide-charcoal/[0.06]">
-        {SETUP_CARDS.map((card, i) => (
-          <div key={card.name} className="flex items-start gap-4 py-3">
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs text-quiet">{card.label}</dt>
-              <dd className={`mt-0.5 font-medium ${values[card.name].trim() ? "text-charcoal" : "text-quiet"}`}>{shown(card)}</dd>
-              {errors[card.name] ? <dd className="mt-0.5 text-sm font-medium text-error">{errors[card.name]}</dd> : null}
+      <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-electric-ink">
+        <Icon name="check" className="size-3.5" /> All set
+      </span>
+      <h2 className="mt-5 text-4xl font-bold tracking-[-0.04em] sm:text-5xl">Check your answers.</h2>
+      <p className="mt-2 text-slate">Your AI agents read these first. Edit anything before you create the draft.</p>
+      <dl className="mt-7 grid gap-3 sm:grid-cols-2">
+        {SETUP_CARDS.map((card, i) => {
+          const empty = !values[card.name].trim();
+          const wide = card.kind === "long" || card.name === "primary_goal";
+          return (
+            <div
+              key={card.name}
+              className={`group relative rounded-2xl border-2 p-4 transition-colors ${
+                errors[card.name] ? "border-cut bg-cut-soft/40" : "border-charcoal/[0.07] bg-shell/60 hover:border-charcoal/20"
+              } ${wide ? "sm:col-span-2" : ""}`}
+            >
+              <dt className="pr-14 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-quiet">{card.label}</dt>
+              <dd className={`mt-1.5 break-words text-lg font-bold leading-snug ${empty ? "font-medium text-quiet" : "text-charcoal"}`}>{shown(card)}</dd>
+              {errors[card.name] ? <dd className="mt-1 text-sm font-medium text-error">{errors[card.name]}</dd> : null}
+              <button
+                type="button"
+                onClick={() => onEdit(i)}
+                className="absolute right-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold text-electric-ink ring-1 ring-charcoal/10 transition-colors hover:bg-electric hover:text-charcoal"
+              >
+                Edit<span className="sr-only">: {card.label}</span>
+              </button>
             </div>
-            <button type="button" onClick={() => onEdit(i)} className="shrink-0 text-sm font-semibold text-electric-ink underline-offset-4 hover:underline">
-              Edit<span className="sr-only">: {card.label}</span>
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </dl>
       <div className="mt-8 flex items-center justify-between gap-3">
         <button type="button" onClick={onBack} className={navBtn}>

@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 import { LiveFrame } from "@/components/review/live-frame";
-import { modelDisplayName } from "@/lib/review/present";
+import { modelWithProvider } from "@/lib/review/present";
 import { getAiStatus } from "@/lib/strategic-context/api-client";
 
 export const metadata: Metadata = {
@@ -14,6 +14,6 @@ export const viewport: Viewport = { themeColor: "#fbfbfd", colorScheme: "light" 
 
 export default async function WeekLayout({ children }: LayoutProps<"/week">) {
   const ai = await getAiStatus();
-  const model = ai.ok && ai.data.model ? modelDisplayName(ai.data.model) : undefined;
+  const model = ai.ok && ai.data.model ? modelWithProvider(ai.data.model, ai.data.provider) : undefined;
   return <LiveFrame model={model}>{children}</LiveFrame>;
 }

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 
 import { guessEstimatesAction, sortWeekAction, weekTotalsAction, type PlanFailure } from "@/app/week/[contextId]/actions";
-import { TONE_CYCLE, WeekCube, type CubeBlock, type CubePlace, type CubeStatus } from "@/components/cube/week-cube";
+import { TONE_CYCLE, toneColor, WeekCube, type CubeBlock, type CubePlace, type CubeStatus } from "@/components/cube/week-cube";
+import { AGENT_ORDER, AgentIcon } from "@/components/agents/agents";
 import { btnPrimary, btnSecondary, EASE, field, Icon, type IconName } from "@/components/demo/ui";
 import { figureText } from "@/lib/capacity/present";
 import {
@@ -23,6 +24,7 @@ import {
   reviewLink,
   type TaskRow,
 } from "@/lib/week-plan/form";
+import { REVIEWERS } from "@/lib/review/present";
 import { saveHandoff } from "@/lib/review/prefill";
 import { PILES, type Pile, type WeekPlanAssessment, type WeekSort } from "@/lib/week-plan/types";
 
@@ -110,6 +112,45 @@ function useElapsed(running: boolean): number {
 
 const PLACE: Record<Pile, CubePlace> = { this_week: "in", later: "aside", drop: "gone" };
 
+/** This week is green, Later yellow, Drop red: the same colours as DO, DEFER and DROP. */
+const PILE_STYLE: Record<Pile, { icon: IconName; panel: string; badge: string; on: string; off: string; bar: string }> = {
+  this_week: {
+    icon: "calendar",
+    panel: "bg-go-soft/60 ring-go/20",
+    badge: "bg-go text-white",
+    on: "bg-go text-white ring-go",
+    off: "hover:bg-go-soft hover:text-go hover:ring-go/40",
+    bar: "border-l-go",
+  },
+  later: {
+    icon: "clock",
+    panel: "bg-sun-soft/70 ring-sun/50",
+    badge: "bg-sun text-charcoal",
+    on: "bg-sun text-charcoal ring-sun",
+    off: "hover:bg-sun-soft hover:text-defer hover:ring-sun",
+    bar: "border-l-sun",
+  },
+  drop: {
+    icon: "x",
+    panel: "bg-cut-soft/60 ring-cut/20",
+    badge: "bg-cut text-white",
+    on: "bg-cut text-white ring-cut",
+    off: "hover:bg-cut-soft hover:text-cut hover:ring-cut/40",
+    bar: "border-l-cut",
+  },
+};
+
+/** An icon and a colour for each quick-add task; anything else gets a plain plus. */
+const STARTER_LOOK: Record<string, { icon: IconName; tone: string }> = {
+  "Talk to 5 customers": { icon: "users", tone: "bg-electric-soft text-electric-ink" },
+  "Fix the signup bug": { icon: "bug", tone: "bg-cut-soft text-cut" },
+  "Finish onboarding": { icon: "flag", tone: "bg-lavender-soft text-[#0f8f7c]" },
+  "Rebuild the backend": { icon: "code", tone: "bg-[#e6eeff] text-[#3d6fe6]" },
+  "Redesign the logo": { icon: "brush", tone: "bg-[#fde8f1] text-[#c2407a]" },
+  "Write a launch post": { icon: "pen", tone: "bg-sun-soft text-defer" },
+  "Prepare investor update": { icon: "trend", tone: "bg-electric-soft text-electric-ink" },
+};
+
 function cubeOf(rows: TaskRow[], totals: WeekPlanAssessment | null, phase: Phase): { blocks: CubeBlock[]; status?: CubeStatus } {
   if (!totals) return { blocks: [] };
   const toneOf = new Map(rows.map((r, i) => [r.id, TONE_CYCLE[i % TONE_CYCLE.length]]));
@@ -158,13 +199,16 @@ export function MondaySort({
   contextVersion,
   capacityHours,
   modelName,
+  aiProvider = null,
   aiConfigured,
 }: {
   contextId: string;
   contextVersion: number;
   capacityHours: number;
-  /** Display name, e.g. "GPT-6 Luna"; null when unknown. */
+  /** Display name, e.g. "GPT-OSS 120B"; null when unknown. */
   modelName: string | null;
+  /** Who runs the model, e.g. "Groq"; null when unknown. */
+  aiProvider?: string | null;
   aiConfigured: boolean | null;
 }) {
   const reduce = useReducedMotion();
@@ -181,6 +225,7 @@ export function MondaySort({
   const moved = useRef(false);
 
   const model = modelName ?? "the AI model";
+  const modelOn = modelName && aiProvider ? `${modelName} on ${aiProvider}` : model;
   const aiOff = aiConfigured === false;
   const tasks = filled(rows);
   const missing = tasks.filter((r) => r.hours.trim() === "");
@@ -277,18 +322,30 @@ export function MondaySort({
   const thisWeek = tasks.filter((r) => r.pile === "this_week");
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-16 pt-8 sm:px-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
+    <div className="mx-auto grid w-full max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
       <aside className="lg:order-2">
-        <div className="rounded-[28px] border border-rule bg-white/80 p-4 backdrop-blur lg:sticky lg:top-24">
+        <div className="relative overflow-hidden rounded-[32px] bg-white p-5 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] lg:sticky lg:top-24">
+          <div aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-electric/15 blur-[70px]" />
+          <div aria-hidden className="absolute -bottom-24 -left-10 size-56 rounded-full bg-sun/25 blur-[70px]" />
+          <p className="relative flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-quiet">
+            <span>Your {capacityHours} h week</span>
+            <span className="flex items-center gap-3">
+              {(["this_week", "later", "drop"] as const).map((p) => (
+                <span key={p} className="flex items-center gap-1">
+                  <span className={`size-2 rounded-full ${PILE_STYLE[p].badge.split(" ")[0]}`} />
+                  {PILE_LABEL[p]}
+                </span>
+              ))}
+            </span>
+          </p>
           <WeekCube capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[300px] w-full sm:h-[380px]" sceneClassName="translate-y-4 scale-[0.5] min-[400px]:scale-[0.58] sm:scale-[0.78]" />
-          <p className={`mt-2 text-sm font-medium ${(phase === "list" ? (totals?.figures.all_over.hours ?? 0) > 0 : fits === false) ? "text-cut" : "text-charcoal"}`} aria-live="polite">
+          <p className={`relative mt-2 text-base font-semibold ${(phase === "list" ? (totals?.figures.all_over.hours ?? 0) > 0 : fits === false) ? "text-cut" : "text-charcoal"}`} aria-live="polite">
             {words}
           </p>
-          {phase !== "list" ? (
-            <p className="mt-1 text-xs text-quiet">Later tasks sit beside the box; dropped ones float away. Totals are worked out by code, not the AI.</p>
-          ) : (
-            <p className="mt-1 text-xs text-quiet">The box is your {capacityHours} h week. Totals are worked out by code, not the AI.</p>
-          )}
+          <p className="relative mt-1 flex items-center gap-1.5 text-xs text-quiet">
+            <Icon name="lock" className="size-3.5" />
+            {phase !== "list" ? "Later sits beside the box, Drop floats away. " : ""}Code does the maths, not the AI.
+          </p>
         </div>
       </aside>
 
@@ -297,22 +354,28 @@ export function MondaySort({
           {phase === "list" ? (
             <Panel key="list">
               <Kicker>Step 1 of 2 · Pour it all in</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
-                What&apos;s on your plate this week?
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
+                What&apos;s on your plate?
               </h2>
-              <p className="mt-2 text-slate">
-                Everything: the work you planned, the requests that came in, the ideas you can&apos;t stop thinking about. Add rough hours if you know them.
-              </p>
+              <p className="mt-2 text-lg text-slate">Everything. Rough hours are fine.</p>
 
-              <div className="mt-5 rounded-2xl bg-electric-soft/60 p-4">
-                <p className="text-sm font-semibold text-charcoal">Quick add</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {MONDAY_STARTERS.filter((s) => !rows.some((r) => r.title.trim().toLowerCase() === s.toLowerCase())).map((s) => (
-                    <Chip key={s} onClick={() => add(s)}>
-                      <Icon name="plus" className="size-3.5" />
-                      {s}
-                    </Chip>
-                  ))}
+              <div className="mt-6">
+                <p className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-quiet">
+                  <Icon name="spark" className="size-3.5 text-electric-ink" /> Quick add
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {MONDAY_STARTERS.filter((s) => !rows.some((r) => r.title.trim().toLowerCase() === s.toLowerCase())).map((s) => {
+                    const look = STARTER_LOOK[s] ?? { icon: "plus" as IconName, tone: "bg-shell text-charcoal" };
+                    return (
+                      <Chip key={s} onClick={() => add(s)}>
+                        <span className={`grid size-7 place-items-center rounded-full ${look.tone}`}>
+                          <Icon name={look.icon} className="size-3.5" />
+                        </span>
+                        {s}
+                        <Icon name="plus" className="size-3.5 text-quiet" />
+                      </Chip>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -327,9 +390,10 @@ export function MondaySort({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.3, ease: EASE }}
-                        className="rounded-2xl border border-rule bg-white p-3"
+                        className="rounded-2xl border border-rule bg-white p-3 shadow-[0_1px_0_rgba(23,25,35,0.03)]"
                       >
                         <TaskEditor
+                          tone={toneColor(TONE_CYCLE[index % TONE_CYCLE.length])}
                           row={row}
                           index={index}
                           errors={byRow}
@@ -371,11 +435,15 @@ export function MondaySort({
                     The AI is switched off on this server, so it can&apos;t sort for you. You can still sort your week yourself.
                   </p>
                 ) : (
-                  <p className="mb-4 flex items-start gap-2 text-sm text-slate">
-                    <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
-                    <span>
-                      <strong className="text-charcoal">{model}</strong> suggests what goes in This week, Later or Drop, with a reason for each. You can move anything.
-                    </span>
+                  <p className="mb-4 flex flex-wrap items-center gap-2 text-sm text-slate">
+                    <Icon name="spark" className="size-4 shrink-0 text-electric-ink" />
+                    <strong className="text-charcoal">{modelOn}</strong> sorts it into
+                    {(["this_week", "later", "drop"] as const).map((p) => (
+                      <span key={p} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${PILE_STYLE[p].badge}`}>
+                        {PILE_LABEL[p]}
+                      </span>
+                    ))}
+                    You decide.
                   </p>
                 )}
                 <div className="flex flex-col gap-3 sm:flex-row">
@@ -415,14 +483,14 @@ export function MondaySort({
           {phase === "sorted" ? (
             <Panel key="sorted">
               <Kicker>Step 2 of 2 · Make it yours</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
                 {sort ? "Here's a week that fits. Change anything." : "Sort your week."}
               </h2>
               {sort ? (
                 <div className="mt-4 rounded-2xl bg-electric-soft/60 p-4">
                   <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric-ink">
                     <Icon name="spark" className="size-3.5" />
-                    Suggested by {modelName ?? sort.model} · you decide
+                    Suggested by {modelName ? modelOn : sort.model} · you decide
                   </p>
                   <p className="mt-2 text-charcoal">{sort.summary}</p>
                   <details className="mt-2 text-sm text-slate">
@@ -435,10 +503,10 @@ export function MondaySort({
                   </details>
                 </div>
               ) : (
-                <p className="mt-2 text-slate">Everything starts in This week. Move what doesn&apos;t fit to Later or Drop.</p>
+                <p className="mt-2 text-lg text-slate">Move what doesn&apos;t fit.</p>
               )}
 
-              <div className="mt-6 space-y-6">
+              <div className="mt-6 space-y-4">
                 {PILES.map((pile) => (
                   <PileSection
                     key={pile}
@@ -479,17 +547,16 @@ export function MondaySort({
           {phase === "accepted" ? (
             <Panel key="accepted">
               <Kicker>Your week</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
                 Your week is set. Protect it.
               </h2>
-              <p className="mt-2 text-slate">
-                You chose these. {totals ? `${figureText(totals.figures.this_week)} of your ${figureText(totals.figures.capacity)}.` : null} This page doesn&apos;t save
-                anything yet (saved weeks are planned), so keep this tab open or note it down.
+              <p className="mt-2 text-lg text-slate">
+                {totals ? `${figureText(totals.figures.this_week)} of your ${figureText(totals.figures.capacity)}. ` : null}Not saved yet: keep this tab open.
               </p>
               <ol className="mt-5 space-y-2">
                 {thisWeek.map((r, i) => (
                   <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-rule bg-white px-4 py-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-electric text-xs font-semibold text-charcoal">{i + 1}</span>
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-go text-xs font-bold text-white">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-charcoal">{r.title}</span>
                     <span className="font-mono text-sm text-quiet">{r.hours} h</span>
                   </li>
@@ -497,10 +564,19 @@ export function MondaySort({
               </ol>
 
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
-                <p className="text-lg font-semibold">Something new came up?</p>
-                <p className="mt-1 text-white/75">
-                  Check it against this week before you say yes. Your 4 AI agents (Ravenclaw, Slytherin, Gryffindor and Hufflepuff, all run on {model}) suggest DO it now, DEFER it or DROP it.
-                </p>
+                <p className="text-2xl font-bold tracking-tight">Something new came up?</p>
+                <p className="mt-1 text-white/70">Check it against this week before you say yes.</p>
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {AGENT_ORDER.map((role) => (
+                    <li key={role} className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] px-3 py-2 ring-1 ring-white/10">
+                      <AgentIcon role={role} className="size-7 rounded-lg" />
+                      <span className="text-sm">
+                        <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-white/60">· {REVIEWERS[role].role}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-white/50">All four run on {modelOn}. They say DO, DEFER or DROP; you decide.</p>
                 <Link
                   href={reviewLink(contextId)}
                   onClick={() => handOff(contextId, thisWeek, null)}
@@ -523,6 +599,7 @@ export function MondaySort({
 }
 
 function TaskEditor({
+  tone,
   row,
   index,
   errors,
@@ -531,6 +608,8 @@ function TaskEditor({
   onRemove,
   modelName,
 }: {
+  /** The colour of this task's block in the box. */
+  tone: string;
   row: TaskRow;
   index: number;
   errors: Record<string, string>;
@@ -545,6 +624,7 @@ function TaskEditor({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
+        <span aria-hidden className="h-10 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: tone }} />
         <label className="min-w-0 flex-1 basis-48">
           <span className="sr-only">Task {n}</span>
           <input
@@ -638,17 +718,20 @@ function PileSection({
   contextId: string;
   thisWeek: TaskRow[];
 }) {
-  const accent = pile === "this_week" ? "bg-go-soft text-go" : pile === "later" ? "bg-sun-soft text-defer" : "bg-cut-soft text-cut";
+  const look = PILE_STYLE[pile];
   return (
-    <section aria-labelledby={`pile-${pile}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h3 id={`pile-${pile}`} className="flex items-center gap-2 text-lg">
-          <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${accent}`}>{PILE_LABEL[pile]}</span>
-          <span className="text-sm font-normal text-quiet">{PILE_HELP[pile]}</span>
+    <section aria-labelledby={`pile-${pile}`} className={`rounded-[24px] p-3 ring-1 sm:p-4 ${look.panel}`}>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h3 id={`pile-${pile}`} className="flex items-center gap-2.5 text-lg">
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${look.badge}`}>
+            <Icon name={look.icon} className="size-3.5" />
+            {PILE_LABEL[pile]}
+          </span>
+          <span className="text-sm font-normal text-slate">{PILE_HELP[pile]}</span>
         </h3>
-        {total ? <span className="font-mono text-sm text-quiet">{total}</span> : null}
+        {total ? <span className="font-mono text-sm font-semibold text-charcoal">{total}</span> : null}
       </div>
-      <ul className="mt-2 space-y-2">
+      <ul className="mt-3 space-y-2">
         <AnimatePresence initial={false}>
           {rows.map((row) => (
             <motion.li
@@ -659,7 +742,7 @@ function PileSection({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.35, ease: EASE }}
-              className="rounded-2xl border border-rule bg-white p-3.5"
+              className={`rounded-2xl border-l-4 bg-white p-3.5 shadow-[0_1px_2px_rgba(23,25,35,0.06)] ${look.bar}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="min-w-0 flex-1 font-semibold text-charcoal">{row.title}</p>
@@ -694,10 +777,11 @@ function PileSection({
                     type="button"
                     aria-pressed={row.pile === to}
                     onClick={() => onMove(row.id, to)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                      row.pile === to ? "bg-charcoal text-white" : "bg-shell text-charcoal hover:bg-rule"
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ring-1 transition-colors ${
+                      row.pile === to ? PILE_STYLE[to].on : `bg-white text-charcoal ring-charcoal/10 ${PILE_STYLE[to].off}`
                     }`}
                   >
+                    <Icon name={PILE_STYLE[to].icon} className="size-3" />
                     {PILE_LABEL[to]}
                   </button>
                 ))}
@@ -714,7 +798,7 @@ function PileSection({
             </motion.li>
           ))}
         </AnimatePresence>
-        {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-rule px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
+        {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-charcoal/15 bg-white/50 px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
       </ul>
     </section>
   );
@@ -757,7 +841,7 @@ function Chip({ children, onClick }: { children: ReactNode; onClick: () => void 
       type="button"
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-white px-3.5 py-2 text-sm font-medium text-charcoal transition-colors hover:border-charcoal/30"
+      className="inline-flex items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-charcoal shadow-[0_1px_2px_rgba(23,25,35,0.05)] transition-colors hover:border-charcoal/30"
     >
       {children}
     </motion.button>

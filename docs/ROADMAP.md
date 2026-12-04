@@ -249,6 +249,21 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - `/ai/status` names the provider; the review page says where text is sent.
 - Tested with mocked clients only. A real Groq review has not been run yet.
 
+### UI polish: setup, draft and Monday Sort 🔍 (built locally, awaiting review)
+
+Presentation only; no new features and no change to the API.
+
+- Setup cards: Enter moves to the next card on every card (Shift+Enter adds a line in long
+  answers). Bigger, bolder inputs, and a clearer check-your-answers summary.
+- Draft and confirmed pages: bolder headings, grouped form sections, a dark confirm panel,
+  and next steps as large cards with icons.
+- Monday Sort: a dark hero, and the piles use the same colours everywhere (This week
+  green, Later yellow, Drop red). Quick-add tasks have icons, the copy is shorter, and the
+  page uses the full width. The live-AI pill and the sort button name the provider (Groq).
+- How it works: one icon per step.
+- Every mention of an AI agent's house name now carries its role, such as
+  "Ravenclaw (Analyst)".
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

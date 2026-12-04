@@ -15,7 +15,7 @@ export function SetupVisual({ active = null }: { active?: ReviewerRole | null })
       <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-electric/15 blur-[90px]" />
       <div className="relative flex justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
         <span>Your company</span>
-        <span>{active ? `${REVIEWERS[active].name} is listening` : "Your AI agents"}</span>
+        <span>{active ? `${REVIEWERS[active].name} (${REVIEWERS[active].role}) is listening` : "Your AI agents"}</span>
       </div>
       <DotField shape="blob" cell={5} size={0.78} className="relative -mx-6 my-2 h-64 sm:-mx-8 sm:h-72" speed={0.8} />
       <p className="relative text-2xl font-semibold tracking-tight">Your AI agents read this first.</p>
@@ -29,7 +29,9 @@ export function SetupVisual({ active = null }: { active?: ReviewerRole | null })
           >
             <AgentIcon role={role} className="size-9" />
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{REVIEWERS[role].name}</span>
+              <span className="block font-semibold">
+                {REVIEWERS[role].name} <span className="font-medium text-white/60">· {REVIEWERS[role].role}</span>
+              </span>
               <span className="block text-xs text-white/55">{REVIEWERS[role].job}</span>
             </span>
             <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-electric">{agentTag(role)}</span>

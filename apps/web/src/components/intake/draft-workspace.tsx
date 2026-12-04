@@ -8,6 +8,7 @@ import {
   type ConfirmState,
   type FormState,
 } from "@/app/intake/actions";
+import { Icon } from "@/components/demo/ui";
 import { formValuesFromDetails, type StrategicContext } from "@/lib/strategic-context/types";
 
 import { CheckSavedDraft } from "./check-saved-draft";
@@ -40,20 +41,18 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
-      <section aria-labelledby="summary-title" className="space-y-6 lg:sticky lg:top-24">
-        <div className="rounded-2xl border border-line bg-white/70 p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="summary-title" className="font-display font-semibold text-2xl text-ink">
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start lg:gap-10">
+      <section aria-labelledby="summary-title" className="space-y-5 lg:sticky lg:top-24">
+        <div className="rounded-[28px] bg-white p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="summary-title" className="text-3xl font-bold tracking-[-0.03em] text-charcoal">
               Your draft
             </h2>
-            <p className="font-mono text-xs uppercase tracking-wider text-muted">
+            <p className="rounded-full bg-shell px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-quiet">
               Version {context.version} · saved {formatUtc(context.updated_at)}
             </p>
           </div>
-          <p className="mt-2 text-sm text-ink-soft">
-            This is exactly what will be confirmed. Check every line.
-          </p>
+          <p className="mt-2 text-slate">Exactly what will be confirmed. Check every line.</p>
           <div className="mt-4">
             <ContextSummary details={context.details} />
           </div>
@@ -62,19 +61,20 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
         <form
           action={confirmAction}
           aria-labelledby="confirm-title"
-          className="space-y-4 rounded-2xl border border-ink/20 bg-paper-2 p-6"
+          className="relative space-y-4 overflow-hidden rounded-[28px] bg-[#07090b] p-6 text-white sm:p-8"
         >
-          <h2 id="confirm-title" className="font-display font-semibold text-2xl text-ink">
+          <div aria-hidden className="absolute -right-16 -top-20 size-56 rounded-full bg-electric/25 blur-[70px]" />
+          <h2 id="confirm-title" className="relative text-3xl font-bold tracking-[-0.03em]">
             Confirm
           </h2>
-          <label className="flex items-start gap-3 text-sm text-ink">
+          <label className="relative flex items-start gap-3 text-[15px] font-medium text-white/85">
             <input
               type="checkbox"
               name="acknowledge"
               value="yes"
               required
               disabled={dirty}
-              className="mt-0.5 size-4 accent-ink"
+              className="mt-0.5 size-5 accent-electric"
             />
             <span>
               I have reviewed version {context.version} of this strategic context and confirm it
@@ -82,7 +82,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
             </span>
           </label>
           {dirty ? (
-            <p className="text-sm text-ink-soft">
+            <p className="relative text-sm font-medium text-sun">
               You have unsaved edits. Save or discard them before confirming.
             </p>
           ) : null}
@@ -93,12 +93,12 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
           <button
             type="submit"
             disabled={dirty || confirming}
-            className="inline-flex w-full items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
+            className="relative inline-flex w-full items-center justify-center gap-2 rounded-full bg-electric px-6 py-4 text-[13px] font-extrabold uppercase tracking-[0.1em] text-charcoal shadow-[0_18px_40px_-14px_rgba(28,207,106,0.8)] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {confirming ? "Confirming…" : "Confirm strategic context"}
           </button>
-          <p className="text-xs text-muted">
-            Once confirmed, this context is final and can no longer be edited.
+          <p className="relative flex items-center gap-1.5 text-xs text-white/50">
+            <Icon name="lock" className="size-3.5" /> Final once confirmed. It can no longer be edited.
           </p>
         </form>
       </section>
@@ -133,13 +133,11 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
 
   return (
     <section aria-labelledby="edit-title">
-      <h2 id="edit-title" className="font-display font-semibold text-3xl text-ink">
+      <h2 id="edit-title" className="text-3xl font-bold tracking-[-0.03em] text-charcoal">
         Edit the draft
       </h2>
-      <p className="mt-2 text-ink-soft">
-        Change anything that is wrong or missing, then save. Saving creates a new version.
-      </p>
-      <form ref={formRef} action={saveAction} onChange={onEdit} className="mt-8 space-y-10">
+      <p className="mt-2 text-slate">Fix anything that&apos;s off, then save. Saving makes a new version.</p>
+      <form ref={formRef} action={saveAction} onChange={onEdit} className="mt-6 space-y-6">
         <ContextFields values={values} errors={state.fieldErrors} />
         <div className="space-y-4">
           <FormAlert message={state.message} />
@@ -150,7 +148,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save changes"}
             </button>
@@ -158,7 +156,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
               type="button"
               onClick={onDiscard}
               disabled={saving || !dirty}
-              className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50 disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-full border-2 border-charcoal/15 bg-white px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-charcoal transition-colors hover:border-charcoal/50 disabled:opacity-50"
             >
               Discard edits
             </button>

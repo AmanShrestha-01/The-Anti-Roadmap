@@ -10,11 +10,14 @@ import {
 } from "@/lib/strategic-context/types";
 
 const inputClass =
-  "mt-2 block w-full rounded-lg border bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none disabled:opacity-60";
+  "mt-2.5 block w-full rounded-2xl border-2 bg-shell/60 px-4 py-3 text-lg font-semibold text-charcoal transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-medium placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_5px_rgba(28,207,106,0.15)] focus:outline-none disabled:opacity-60";
 
 function borderFor(error: string | undefined) {
-  return error ? "border-error" : "border-line";
+  return error ? "border-error" : "border-charcoal/10";
 }
+
+const legendClass = "flex items-center gap-2.5 text-2xl font-bold tracking-[-0.02em] text-charcoal";
+const sectionClass = "rounded-[28px] bg-white p-6 ring-1 ring-charcoal/[0.06] sm:p-8";
 
 type FieldProps = {
   name: FieldName;
@@ -31,12 +34,12 @@ function Field({ name, label, hint, optional, error, children }: FieldProps) {
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div>
-      <label htmlFor={name} className="flex items-baseline justify-between gap-3 text-sm font-medium text-ink">
+      <label htmlFor={name} className="flex items-baseline justify-between gap-3 text-[15px] font-bold text-charcoal">
         {label}
-        {optional ? <span className="text-xs font-normal text-muted">Optional</span> : null}
+        {optional ? <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-quiet">Optional</span> : null}
       </label>
       {hint ? (
-        <p id={hintId} className="mt-1 text-sm text-muted">
+        <p id={hintId} className="mt-1 text-sm text-quiet">
           {hint}
         </p>
       ) : null}
@@ -70,9 +73,10 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
   });
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
+      <div className={sectionClass}>
       <fieldset className="space-y-6">
-        <legend className="font-display font-semibold text-2xl text-ink">Your company</legend>
+        <legend className={legendClass}>Your company</legend>
         <Field name="company_name" label="What is your company called?" error={errors.company_name}>
           {(d) => <input type="text" required autoComplete="organization" {...common("company_name", d)} />}
         </Field>
@@ -86,17 +90,18 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
         </Field>
         <div className="grid gap-6 sm:grid-cols-2">
           <fieldset
+            className="sm:col-span-2"
             aria-describedby={errors.stage ? "stage-error" : undefined}
             data-invalid={errors.stage ? "true" : undefined}
           >
-            <legend className="text-sm font-medium text-ink">How far along are you?</legend>
+            <legend className="text-[15px] font-bold text-charcoal">How far along are you?</legend>
             {/* Radios, not a <select>: React resets the form after an action, and a reset
                 <select> loses the choice, while radios restore their defaultChecked. */}
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
               {STAGES.map((stage, index) => (
                 <label
                   key={stage}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-sm text-ink has-[:checked]:border-ink has-[:checked]:bg-paper-2 ${borderFor(errors.stage)}`}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-2xl border-2 bg-white px-3 py-2.5 text-sm font-bold text-charcoal transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft ${borderFor(errors.stage)}`}
                 >
                   <input
                     type="radio"
@@ -105,11 +110,11 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
                     required
                     defaultChecked={values.stage === stage}
                     id={index === 0 ? "stage" : undefined}
-                    className="accent-ink"
+                    className="accent-electric"
                   />
                   <span>
                     {STAGE_LABELS[stage]}
-                    <span className="block text-xs text-muted">{STAGE_HINTS[stage]}</span>
+                    <span className="block text-xs font-normal text-quiet">{STAGE_HINTS[stage]}</span>
                   </span>
                 </label>
               ))}
@@ -125,9 +130,11 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
           </Field>
         </div>
       </fieldset>
+      </div>
 
+      <div className={sectionClass}>
       <fieldset className="space-y-6">
-        <legend className="font-display font-semibold text-2xl text-ink">Your goal</legend>
+        <legend className={legendClass}>Your goal</legend>
         <Field
           name="primary_goal"
           label="What is the one thing you need to get done next?"
@@ -149,9 +156,11 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
           {(d) => <textarea rows={3} {...common("secondary_goals", d)} />}
         </Field>
       </fieldset>
+      </div>
 
+      <div className={sectionClass}>
       <fieldset className="space-y-6">
-        <legend className="font-display font-semibold text-2xl text-ink">Your time and your rules</legend>
+        <legend className={legendClass}>Your time and your rules</legend>
         <Field
           name="weekly_capacity_hours"
           label="How many hours a week do you really have for it?"
@@ -178,6 +187,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
           {(d) => <textarea rows={4} {...common("constraints", d)} />}
         </Field>
       </fieldset>
+      </div>
     </div>
   );
 }

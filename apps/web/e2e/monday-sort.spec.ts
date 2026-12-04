@@ -65,11 +65,11 @@ test("a confirmed setup opens the Monday Sort, and AI-off still lets the founder
   // Explicit approval. Focus follows every step change, after the exit animation.
   await page.getByRole("button", { name: "This is my week" }).click();
   await expect(page.getByRole("heading", { name: "Your week is set. Protect it." })).toBeFocused();
-  await expect(page.getByText("doesn't save anything yet")).toBeVisible();
+  await expect(page.getByText("Not saved yet")).toBeVisible();
   await page.getByRole("button", { name: "Change my week" }).click();
   await expect(page.getByRole("heading", { name: "Sort your week." })).toBeFocused();
   await page.getByRole("button", { name: "Back to my list" }).click();
-  await expect(page.getByRole("heading", { name: "What's on your plate this week?" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "What's on your plate?" })).toBeFocused();
   await page.getByRole("button", { name: "I'll sort it myself" }).click();
   await expect(page.getByRole("heading", { name: "Sort your week." })).toBeFocused();
   await page.getByRole("button", { name: "This is my week" }).click();

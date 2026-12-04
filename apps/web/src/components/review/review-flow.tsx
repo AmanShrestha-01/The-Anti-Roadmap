@@ -497,7 +497,7 @@ export function ReviewFlow({
                 <p className="mt-6 flex items-start gap-2 text-sm text-quiet">
                   <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
                   <span>
-                    Your AI agents Ravenclaw, Slytherin, Gryffindor and Hufflepuff run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to {aiProvider ?? "the AI provider"} for
+                    Your AI agents Ravenclaw (Analyst), Slytherin (Strategist), Gryffindor (Skeptic) and Hufflepuff (Verifier) run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to {aiProvider ?? "the AI provider"} for
                     this review only.
                   </span>
                 </p>
@@ -833,7 +833,7 @@ function Thinking({ modelName, elapsed }: { modelName: string; elapsed: number }
               <AgentIcon role={role} className="size-10" />
             </motion.span>
             <span className="text-sm">
-              <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-quiet">{REVIEWERS[role].job}</span>
+              <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-slate">({REVIEWERS[role].role})</span> <span className="text-quiet">{REVIEWERS[role].job}</span>
             </span>
           </li>
         ))}

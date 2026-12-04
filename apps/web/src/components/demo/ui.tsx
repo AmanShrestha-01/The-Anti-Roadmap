@@ -41,7 +41,19 @@ export type IconName =
   | "minus"
   | "info"
   | "lock"
-  | "spark";
+  | "spark"
+  | "users"
+  | "bug"
+  | "flag"
+  | "code"
+  | "brush"
+  | "pen"
+  | "trend"
+  | "clock"
+  | "calendar"
+  | "target"
+  | "layers"
+  | "enter";
 
 const PATHS: Record<IconName, ReactNode> = {
   arrow: <path d="M5 12h14m-6-6 6 6-6 6" />,
@@ -80,6 +92,44 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   spark: <path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M6 18l2.5-2.5m7-7L18 6" />,
+  users: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5a6.5 6.5 0 0 1 3 5.5" />
+    </>
+  ),
+  bug: (
+    <>
+      <rect x="7" y="8" width="10" height="12" rx="5" />
+      <path d="M9 8a3 3 0 0 1 6 0M12 12v8M3 13h4m10 0h4M4 7l3 2m13-2-3 2M4 19l3-2m13 2-3-2" />
+    </>
+  ),
+  flag: <path d="M5 21V4m0 0h11l-2 4 2 4H5" />,
+  code: <path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16" />,
+  brush: <path d="M18.5 3.5a2.1 2.1 0 0 1 3 3L12 16l-3-3zM9 13l-3 .5C4 14 4 16 3 19c3 0 5.5-.5 6.5-2.5L10 16" />,
+  pen: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" />,
+  trend: <path d="M3 17 9 11l4 4 8-8M15 7h6v6" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="15" rx="2" />
+      <path d="M4 10h16M9 3v4m6-4v4" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </>
+  ),
+  layers: <path d="m12 3 9 5-9 5-9-5zm-9 9 9 5 9-5M3 16l9 5 9-5" />,
+  enter: <path d="M20 5v6a3 3 0 0 1-3 3H5m4-4-4 4 4 4" />,
 };
 
 export function Icon({ name, className = "size-4" }: { name: IconName; className?: string }) {

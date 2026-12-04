@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { FLAT_TONE, WeekCube, type CubeBlock, type CubePlace } from "@/components/cube/week-cube";
 import { AgentCard, AGENT_ORDER } from "@/components/agents/agents";
 import { MaskLine } from "@/components/demo/landing";
-import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, VerdictGlyph } from "@/components/demo/ui";
+import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, type IconName, VerdictGlyph } from "@/components/demo/ui";
 import { comingNext, homeBox, howItWorks, mondayExample, PILE_LABEL, workingToday, type MondayPile } from "@/content/home";
 import { DotField } from "@/components/visual/dot-field";
 
@@ -262,6 +262,15 @@ function Answers() {
   );
 }
 
+// One small icon per step; colours echo the pages they lead to (green week, yellow defer).
+const STEP_LOOK: Record<(typeof howItWorks)[number]["step"], { icon: IconName; tone: string }> = {
+  "01": { icon: "pen", tone: "bg-electric-soft text-electric-ink" },
+  "02": { icon: "calendar", tone: "bg-go-soft text-go" },
+  "03": { icon: "users", tone: "bg-lavender-soft text-charcoal" },
+  "04": { icon: "question", tone: "bg-sun-soft text-charcoal" },
+  "05": { icon: "check", tone: "bg-charcoal text-electric" },
+};
+
 function HowItWorks() {
   return (
     <section id="how" className="scroll-mt-24 px-5 py-20 sm:py-28">
@@ -276,8 +285,13 @@ function HowItWorks() {
           {howItWorks.map((item, i) => (
             <Reveal key={item.step} delay={i * 0.08}>
               <motion.li whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
-                <span className="font-mono text-sm text-electric-ink">{item.step}</span>
-                <h2 className="mt-10 text-2xl font-semibold tracking-tight">{item.title}</h2>
+                <div className="flex items-center justify-between">
+                  <span className={`grid size-12 place-items-center rounded-2xl ${STEP_LOOK[item.step].tone}`}>
+                    <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
+                  </span>
+                  <span className="font-mono text-sm text-quiet">{item.step}</span>
+                </div>
+                <h2 className="mt-8 text-2xl font-semibold tracking-tight">{item.title}</h2>
                 <p className="mt-2 text-slate">{item.body}</p>
               </motion.li>
             </Reveal>

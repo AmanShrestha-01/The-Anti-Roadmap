@@ -54,6 +54,9 @@ export const REVIEWERS: Record<ReviewerRole, { name: string; role: string; job: 
   verifier: { name: "Hufflepuff", role: "Verifier", job: "checks the facts" },
 };
 
+/** "Ravenclaw (Analyst)": a house name alone doesn't say what the agent does. */
+export const agentWithRole = (role: ReviewerRole) => `${REVIEWERS[role].name} (${REVIEWERS[role].role})`;
+
 /** "Ravenclaw, your analyst". */
 export const reviewerTitle = (role: ReviewerRole) => `${REVIEWERS[role].name}, your ${REVIEWERS[role].role.toLowerCase()}`;
 
@@ -63,6 +66,12 @@ export const reviewerTitle = (role: ReviewerRole) => `${REVIEWERS[role].name}, y
  * actually configured), never from a constant here. A "vendor/" prefix is dropped: the
  * provider is named separately.
  */
+/** "GPT-OSS 120B · Groq": the model and who runs it, for the live-AI labels. */
+export function modelWithProvider(id: string, provider: string | null): string {
+  const name = modelDisplayName(id);
+  return provider ? `${name} · ${provider}` : name;
+}
+
 export function modelDisplayName(id: string): string {
   const bare = id.trim().split("/").pop() ?? "";
   const parts = bare.split("-").filter(Boolean);
@@ -88,8 +97,8 @@ const NODE_LABEL: Record<string, string> = {
   verifier: "Hufflepuff (verifier)",
   validate: "Code validation",
   revise: "Sent back for revision",
-  assess_challenge: "Ravenclaw weighs your points",
-  reconsider: "Slytherin reconsiders",
+  assess_challenge: "Ravenclaw (analyst) weighs your points",
+  reconsider: "Slytherin (strategist) reconsiders",
 };
 
 export const traceLabel = (node: string): string => NODE_LABEL[node] ?? node;

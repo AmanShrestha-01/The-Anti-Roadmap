@@ -15,7 +15,7 @@ export function formatUtc(iso: string): string {
 }
 
 function List({ items }: { items: string[] }) {
-  if (items.length === 0) return <span className="text-muted">None</span>;
+  if (items.length === 0) return <span className="font-medium text-quiet">None</span>;
   return (
     <ul className="list-disc space-y-1 pl-5">
       {items.map((item) => (
@@ -38,7 +38,7 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
       value: details.goal_deadline ? (
         UTC_DATE.format(new Date(`${details.goal_deadline}T00:00:00Z`))
       ) : (
-        <span className="text-muted">Not set</span>
+        <span className="font-medium text-quiet">Not set</span>
       ),
     },
     { label: "Other goals", value: <List items={details.secondary_goals} /> },
@@ -47,11 +47,11 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
   ];
 
   return (
-    <dl className="divide-y divide-line text-sm">
+    <dl className="divide-y divide-charcoal/[0.07]">
       {rows.map((row) => (
-        <div key={row.label} className="grid gap-1 py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
-          <dt className="text-muted">{row.label}</dt>
-          <dd className="break-words text-ink">{row.value}</dd>
+        <div key={row.label} className="grid gap-1 py-3.5 sm:grid-cols-[9.5rem_1fr] sm:gap-4">
+          <dt className="pt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-quiet">{row.label}</dt>
+          <dd className="break-words text-base font-semibold text-charcoal">{row.value}</dd>
         </div>
       ))}
     </dl>

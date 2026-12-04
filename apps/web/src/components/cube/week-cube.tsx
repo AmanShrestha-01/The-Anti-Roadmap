@@ -51,6 +51,9 @@ const SHADES: Record<CubeTone, Shade> = {
   idea: { top: "#3d4259", front: "#232634", side: "#171923", ink: "#ffffff" },
 };
 
+/** A block's main colour, so a list row can match its block in the box. */
+export const toneColor = (tone: CubeTone): string => SHADES[tone].front;
+
 /** Tones handed out in order to blocks that don't name one. */
 export const TONE_CYCLE: readonly CubeTone[] = ["blue", "lavender", "sun", "slate", "sky"];
 

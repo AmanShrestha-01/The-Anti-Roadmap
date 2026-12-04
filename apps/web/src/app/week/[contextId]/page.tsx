@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { btnSecondary, Eyebrow } from "@/components/demo/ui";
+import { btnSecondary, Icon } from "@/components/demo/ui";
 import { MondaySort } from "@/components/week/monday-sort";
 import { modelDisplayName } from "@/lib/review/present";
 import { getAiStatus, getStrategicContext } from "@/lib/strategic-context/api-client";
@@ -41,14 +41,23 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
   const d = context.details;
   return (
     <>
-      <Heading
-        title="Too much to do? Let's find a week that fits."
-        intro="Pour in everything competing for your time. See how far over your hours it goes, then sort it into This week, Later and Drop. The AI suggests; you decide."
-      >
-        <dl className="mt-6 flex flex-wrap gap-2 text-sm">
-          <Fact label="Your North Star">{d.primary_goal}</Fact>
-          <Fact label="Hours this week">{d.weekly_capacity_hours}</Fact>
-          <Link href={`/intake/${context.id}`} className="self-center text-sm text-quiet underline underline-offset-4 hover:text-charcoal">
+      <Heading title="Too much to do? Let's find a week that fits.">
+        <ul className="mt-6 flex flex-wrap items-center gap-2" aria-label="Where tasks can go">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-go px-3.5 py-1.5 text-sm font-bold text-white">
+            <Icon name="calendar" className="size-3.5" /> This week
+          </li>
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-sm font-bold text-charcoal">
+            <Icon name="clock" className="size-3.5" /> Later
+          </li>
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-cut px-3.5 py-1.5 text-sm font-bold text-white">
+            <Icon name="x" className="size-3.5" /> Drop
+          </li>
+          <li className="ml-1 text-white/60">You decide.</li>
+        </ul>
+        <dl className="mt-8 flex flex-wrap items-center gap-2 text-sm">
+          <Fact label="Your North Star" icon="target">{d.primary_goal}</Fact>
+          <Fact label="Hours this week" icon="clock">{d.weekly_capacity_hours} h</Fact>
+          <Link href={`/intake/${context.id}`} className="ml-1 text-sm text-white/55 underline underline-offset-4 hover:text-white">
             Change these
           </Link>
         </dl>
@@ -58,28 +67,39 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
         contextVersion={context.version}
         capacityHours={d.weekly_capacity_hours}
         modelName={ai.ok && ai.data.model ? modelDisplayName(ai.data.model) : null}
+        aiProvider={ai.ok ? ai.data.provider : null}
         aiConfigured={ai.ok ? ai.data.configured : null}
       />
     </>
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Fact({ label, icon, children }: { label: string; icon: "target" | "clock"; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 rounded-full border border-rule bg-white px-3.5 py-1.5">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-quiet">{label}</dt>
-      <dd className="font-medium text-charcoal">{children}</dd>
+    <div className="flex items-center gap-2.5 rounded-2xl bg-white/[0.07] px-4 py-2.5 ring-1 ring-white/10">
+      <Icon name={icon} className="size-4 text-electric" />
+      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/50">{label}</dt>
+      <dd className="font-semibold text-white">{children}</dd>
     </div>
   );
 }
 
-function Heading({ title, intro, children }: { title: string; intro: string; children?: ReactNode }) {
+/** A dark panel like the home hero, so the Monday Sort opens in the same style. */
+function Heading({ title, intro, children }: { title: string; intro?: string; children?: ReactNode }) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 pt-32 sm:px-8 sm:pt-36">
-      <Eyebrow>Monday Sort</Eyebrow>
-      <h1 className="mt-3 max-w-3xl text-4xl font-bold leading-[1.02] tracking-tight text-charcoal sm:text-6xl">{title}</h1>
-      <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate">{intro}</p>
-      {children}
+    <div className="mx-auto w-full max-w-[1320px] px-5 pt-28 sm:px-8 sm:pt-32">
+      <section className="relative overflow-hidden rounded-[36px] bg-[#07090b] px-7 py-10 text-white sm:px-12 sm:py-14">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1.2px)] bg-[length:14px_14px]" />
+        <div aria-hidden className="absolute -right-20 -top-28 size-[26rem] rounded-full bg-electric/25 blur-[110px]" />
+        <div aria-hidden className="absolute -bottom-36 right-1/3 size-80 rounded-full bg-sun/15 blur-[110px]" />
+        <div aria-hidden className="absolute -bottom-24 -right-10 size-72 rounded-full bg-cut/15 blur-[100px]" />
+        <div className="relative">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-white/50">Monday Sort</p>
+          <h1 className="mt-3 max-w-4xl text-[clamp(2.4rem,5.2vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.045em]">{title}</h1>
+          {intro ? <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">{intro}</p> : null}
+          {children}
+        </div>
+      </section>
     </div>
   );
 }
