@@ -15,6 +15,13 @@ rarely made explicit, and optimism is easily mistaken for evidence.
 Early-stage technology startup founders, typically pre-seed or seed, often with fewer than
 five people, where the founder's own weekly hours are the binding constraint.
 
+**Agreed focus (ADR-025):** first-time founders with more to do than hours and nobody to
+push back. The front door is the Monday check-in, the **Monday Sort** (pour in everything,
+get one week that fits: This week / Later / Drop) **[Built locally, ADR-026]**; the second
+use is checking a new idea midweek **[Built, M3.1]**. The AI can guess task durations as
+ranges, which the founder confirms before any arithmetic uses them **[Built locally]**.
+Saving a week is planned.
+
 ## Personality
 
 A **constructive skeptical cofounder**. It asks hard questions because it wants the company

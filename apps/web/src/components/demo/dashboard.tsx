@@ -25,7 +25,7 @@ export function Dashboard() {
           {COMPANY.name} · Week {COMPANY.week} · sample company
         </Eyebrow>
         <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
-          {HOURS.remaining} hours left. <span className="font-display font-normal italic tracking-[-0.02em] text-electric">Spend them well.</span>
+          {HOURS.remaining} hours left. <span className="font-display font-bold tracking-[-0.02em] text-electric">Spend them well.</span>
         </h1>
       </motion.div>
 

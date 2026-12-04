@@ -91,6 +91,46 @@ review with a challenge, and the outcome of your decision). Recommendations and 
 reasoning are scripted sample output for the fixed LaunchPad AI scenario: no AI model is
 called, and nothing is saved.
 
+### AI review (Milestone 3.1)
+
+After confirming a context, its page links to **Check a new idea**
+(`/review/<contextId>`). Four AI roles (Analyst, Strategist, Skeptic, Verifier) weigh one
+initiative against your confirmed goal; plain code calculates every hour figure and
+checks the answer. The result is a DO / DEFER / DROP **proposal**: nothing is approved or
+saved.
+
+It needs an OpenAI API key, which the API reads and the browser never sees:
+
+1. Create a key at https://platform.openai.com/api-keys. API usage is billed separately
+   from ChatGPT or Claude subscriptions; check your API billing and limits first.
+2. In the root `.env` (git-ignored), set `OPENAI_API_KEY=sk-...`. Optionally set
+   `API_REVIEW_MODEL` (default `gpt-6-luna`), and see `.env.example` for timeouts and
+   token caps.
+3. Restart with `make dev-api`, run `make dev-web`, and open the review page. One review
+   makes five to seven model calls, usually in under two minutes.
+
+Without a key, the review page says AI is not configured and nothing else changes. Tests
+never call the real API.
+
+### Monday Sort
+
+After confirming a context, its main button is **Plan my week (Monday Sort)**
+(`/week/<contextId>`). List what's on your plate with hours; the box shows how far over
+your week it goes (plain code, no AI). The model can guess hours you leave blank (you
+confirm each guess) and suggest This week / Later / Drop with a reason per task (one model
+call each). You move anything, then say "This is my week". From there, "Check a new idea
+against this week" opens the review with your week filled in. Nothing is saved.
+
+API: `POST /strategic-contexts/{id}/week-plans/assessment` (no AI), `.../estimate-guesses`
+and `.../sort` (AI, proposals only).
+
+### AI run logs
+
+The API logs one line per model call and one summary per run (`ai call ...`,
+`ai run ...`): provider model, calls, failures, retries, revisions, input/output tokens
+and seconds. Prompts, founder text and keys are never logged, and no cost is calculated.
+`API_LOG_LEVEL` (default `INFO`) sets the level; `WARNING` hides these lines.
+
 Check the API is up:
 
 ```bash

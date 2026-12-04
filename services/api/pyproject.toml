@@ -5,12 +5,14 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "anti-roadmap-api"
 version = "0.1.0"
-description = "API service for The Anti-Roadmap (Milestone 1: health check only)."
+description = "API service for The Anti-Roadmap."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 # Runtime dependencies are pinned exactly so local, CI and future deploys match.
 dependencies = [
   "fastapi==0.165.0",
+  "langgraph==1.2.25",
+  "openai==3.63.0",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
   "uvicorn==0.55.0",

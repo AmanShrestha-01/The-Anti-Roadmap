@@ -9,6 +9,16 @@ import {
   type Operation,
 } from "./outcomes";
 import { isCapacityAssessment, type AssessmentRequest, type CapacityAssessment } from "../capacity/types";
+import { isAiStatus, isInitiativeReview, type AiStatus, type InitiativeReview, type ReviewRequest } from "../review/types";
+import {
+  isEstimateGuesses,
+  isWeekPlanAssessment,
+  isWeekSort,
+  type EstimateGuesses,
+  type WeekPlanAssessment,
+  type WeekPlanRequest,
+  type WeekSort,
+} from "../week-plan/types";
 import {
   FIELD_NAMES,
   STAGES,
@@ -26,6 +36,14 @@ import {
 
 const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const TIMEOUT_MS = 5000;
+/**
+ * An AI review makes five or more model calls. The API stops itself after its own
+ * deadline (150 s by default) and answers 504; this is a little longer, so that answer
+ * arrives instead of a bare client timeout.
+ */
+const REVIEW_TIMEOUT_MS = 175_000;
+// A Monday Sort step is one model call, plus at most one retry.
+const PLAN_TIMEOUT_MS = 100_000;
 
 export type ApiFailureKind = "validation" | "not_found" | "conflict" | "unavailable" | "unexpected";
 
@@ -138,7 +156,7 @@ function parseErrorEnvelope(body: unknown): ErrorEnvelope {
 async function request<T>(
   operation: Operation,
   path: string,
-  init: { method: string; body?: unknown },
+  init: { method: string; body?: unknown; timeoutMs?: number },
   isExpected: (value: unknown) => value is T,
 ): Promise<ApiResult<T>> {
   // Never log request bodies, and never a full draft id (it is the only key to a draft).
@@ -150,7 +168,7 @@ async function request<T>(
       headers: { accept: "application/json", "content-type": "application/json" },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
     });
   } catch (error) {
     // No response. Automatic retries are deliberately absent: a create or confirm that
@@ -190,7 +208,11 @@ async function request<T>(
         code: envelope.code,
       });
     default:
-      console.error(`${where}: HTTP ${response.status}`);
+      console.error(`${where}: HTTP ${response.status}${envelope.code ? ` ${envelope.code}` : ""}`);
+      // AI failures carry our own message (never model output or founder text).
+      if (envelope.code?.startsWith("ai_") && envelope.message) {
+        return failure("unavailable", envelope.message, { code: envelope.code });
+      }
       return transportFailure(operation, response.status >= 500 ? "server_error" : "rejected");
   }
 }
@@ -229,5 +251,48 @@ export function assessCapacity(id: string, body: AssessmentRequest): Promise<Api
     `${contextPath(id)}/capacity-assessments`,
     { method: "POST", body },
     isCapacityAssessment,
+  );
+}
+
+/**
+ * Read-only AI review: four model roles over the deterministic capacity facts. Nothing
+ * is stored; the answer is a proposal that the founder has not approved.
+ */
+export function reviewInitiative(id: string, body: ReviewRequest): Promise<ApiResult<InitiativeReview>> {
+  return request(
+    "review",
+    `${contextPath(id)}/initiative-reviews`,
+    { method: "POST", body, timeoutMs: REVIEW_TIMEOUT_MS },
+    isInitiativeReview,
+  );
+}
+
+/** Which model reviews use, or that none is configured. Never includes the key. */
+export function getAiStatus(): Promise<ApiResult<AiStatus>> {
+  return request("load", "/ai/status", { method: "GET" }, isAiStatus);
+}
+
+/** Monday Sort totals for the founder's own piles. Deterministic, no AI, stores nothing. */
+export function assessWeekPlan(id: string, body: WeekPlanRequest): Promise<ApiResult<WeekPlanAssessment>> {
+  return request("assess", `${contextPath(id)}/week-plans/assessment`, { method: "POST", body }, isWeekPlanAssessment);
+}
+
+/** AI time guesses for tasks with no hours. Suggestions only: nothing counts until confirmed. */
+export function guessWeekEstimates(id: string, body: WeekPlanRequest): Promise<ApiResult<EstimateGuesses>> {
+  return request(
+    "plan",
+    `${contextPath(id)}/week-plans/estimate-guesses`,
+    { method: "POST", body, timeoutMs: PLAN_TIMEOUT_MS },
+    isEstimateGuesses,
+  );
+}
+
+/** An AI proposal of This week / Later / Drop. The founder's piles are not changed. */
+export function sortWeekPlan(id: string, body: WeekPlanRequest): Promise<ApiResult<WeekSort>> {
+  return request(
+    "plan",
+    `${contextPath(id)}/week-plans/sort`,
+    { method: "POST", body, timeoutMs: PLAN_TIMEOUT_MS },
+    isWeekSort,
   );
 }

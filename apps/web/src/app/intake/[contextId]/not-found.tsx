@@ -6,7 +6,7 @@ export default function ContextNotFound() {
       <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">
         Founder intake
       </p>
-      <h1 className="mt-3 font-display text-4xl leading-[1.05] text-ink sm:text-5xl">
+      <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">
         This strategic context doesn&apos;t exist.
       </h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-soft">

@@ -12,7 +12,7 @@ import { PHASE_TEXT, WeekBox, type BoxPhase } from "./week-box";
 
 const VERDICTS: readonly Verdict[] = ["DO", "DEFER", "DROP"];
 
-function Backdrop() {
+export function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div className="absolute -right-[10%] -top-[20%] size-[70vw] max-w-[900px] rounded-full bg-[radial-gradient(closest-side,rgba(184,164,255,0.55),transparent)] blur-2xl" />
@@ -24,7 +24,7 @@ function Backdrop() {
 }
 
 /** A headline line that rises out of a mask, the way a title card cuts in. */
-function MaskLine({ children, delay }: { children: ReactNode; delay: number }) {
+export function MaskLine({ children, delay }: { children: ReactNode; delay: number }) {
   return (
     <span className="block overflow-hidden pb-[0.06em]">
       <motion.span
@@ -63,7 +63,7 @@ function Hero() {
             </motion.span>{" "}
             <motion.span className="block" style={{ x: lineB }}>
               <MaskLine delay={0.3}>
-                <span className="pr-[0.12em] font-display font-normal italic tracking-[-0.03em] text-electric">not</span> to build.
+                <span className="pr-[0.12em] font-display font-bold tracking-[-0.03em] text-electric">not</span> to build.
               </MaskLine>
             </motion.span>
           </h1>
@@ -134,7 +134,7 @@ const TICKER = [
   ["DEFER", "Public changelog"],
 ] as const;
 
-function Ticker() {
+export function Ticker() {
   const items = [...TICKER, ...TICKER];
   return (
     <div aria-hidden className="relative overflow-hidden border-y border-charcoal/[0.07] bg-white py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
@@ -164,7 +164,11 @@ function Chapter({ id, index, onActive, children }: { id: string; index: number;
   );
 }
 
-function Story() {
+/**
+ * The scroll story around the sample week. `live` swaps the prototype's wording for the
+ * home page's: the same scripted example, introduced as an example of the live review.
+ */
+export function Story({ live }: { live?: { model: string | null } } = {}) {
   const ref = useRef<HTMLElement>(null);
   const [chapter, setChapter] = useState(-1);
   const [choice, setChoice] = useState<Verdict | null>(null);
@@ -180,7 +184,7 @@ function Story() {
         <Reveal className="max-w-3xl">
           <Eyebrow>How it decides</Eyebrow>
           <h2 className="mt-4 text-[clamp(2.5rem,6.5vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
-            One week. <span className="font-display font-normal italic tracking-[-0.02em] text-quiet">Three questions.</span>
+            One week. <span className="font-display font-bold tracking-[-0.02em] text-quiet">Three questions.</span>
           </h2>
         </Reveal>
 
@@ -212,7 +216,10 @@ function Story() {
                 Four reviewers argue it out. <span className="text-quiet">Out loud.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
-                Making room would stop {HOURS.displacement} hours of beta work. The planned product asks four reviewers whether that trade is worth it. Here, their words are scripted.
+                Making room would stop {HOURS.displacement} hours of beta work.{" "}
+                {live
+                  ? `${live.model ?? "The AI"} plays four reviewers who ask whether that trade is worth it. The words below are an example.`
+                  : "The planned product asks four reviewers whether that trade is worth it. Here, their words are scripted."}
               </p>
               <ul className="mt-8 grid max-w-lg grid-cols-1 gap-2.5">
                 {AGENT_ROLES.map((role, i) => {
@@ -239,16 +246,16 @@ function Story() {
                   );
                 })}
               </ul>
-              <DemoLabel className="mt-5 self-start">Sample reasoning · scripted</DemoLabel>
+              <DemoLabel className="mt-5 self-start">{live ? "Example reasoning" : "Sample reasoning · scripted"}</DemoLabel>
             </Chapter>
 
             <Chapter id="your-call" index={2} onActive={setChapter}>
               <Eyebrow>03 · Your call</Eyebrow>
               <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
-                You decide. <span className="font-display font-normal italic tracking-[-0.02em] text-electric">Always.</span>
+                You decide. <span className="font-display font-bold tracking-[-0.02em] text-electric">Always.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
-                The sample recommendation is DEFER, but it is only a proposal. Nothing is final until you choose. Try each one and watch the week.
+                {live ? "In this example the suggestion is to wait (DEFER)" : "The sample recommendation is DEFER"}, but it is only a proposal. Nothing is final until you choose. Try each one and watch the week.
               </p>
               <div role="group" aria-label="Make the call" className="mt-8 grid max-w-lg grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {VERDICTS.map((verdict) => {
@@ -343,7 +350,7 @@ function Closing() {
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-lavender/60 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-sun/40 blur-3xl" />
         <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
-          Most roadmaps only grow. <span className="font-display font-normal italic tracking-[-0.02em]">Yours gets shorter.</span>
+          Most roadmaps only grow. <span className="font-display font-bold tracking-[-0.02em]">Yours gets shorter.</span>
         </h2>
         <p className="relative mx-auto mt-6 max-w-lg text-lg text-white/80">
           Walk through a full review with the sample startup: dashboard, initiative, recommendation, challenge and decision.

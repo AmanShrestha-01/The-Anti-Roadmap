@@ -14,6 +14,14 @@ export const STAGE_LABELS: Record<Stage, string> = {
   series_a_plus: "Series A or later",
 };
 
+/** What each stage means, for founders who don't know the funding terms. */
+export const STAGE_HINTS: Record<Stage, string> = {
+  idea: "Nothing built yet",
+  pre_seed: "Building, little or no funding",
+  seed: "Some funding, first customers",
+  series_a_plus: "Growing with a team",
+};
+
 export type StrategicContextDetails = {
   company_name: string;
   product_description: string;

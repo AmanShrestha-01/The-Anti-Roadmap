@@ -133,13 +133,53 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - Nothing beyond review of the UI/UX prototype. Broader browser coverage (other browsers, timeout
   recovery, screen readers) is not planned for Milestone 2.
 
-## Milestone 3: AI-assisted reviews ⏳ (proposed)
+## Milestone 3: AI-assisted reviews ⏳ (in progress)
 
-- Model client (free-tier Gemini or an open-weight model) behind an interface in
-  `infrastructure/`, with a fake implementation for tests.
-- LangGraph orchestration for context clarification and the new-commitment review.
-- Strict schema validation of model output; recommendation with evidence, uncertainty and
-  opportunity cost; explicit founder approval endpoint.
+### M3.1 Four-role AI review of one initiative 🔍 (built locally, awaiting review; ADR-023)
+
+- `StructuredModel` interface (`orchestration/llm.py`), with an OpenAI implementation
+  (`infrastructure/openai_model.py`). The model is set by `API_REVIEW_MODEL` (default
+  `gpt-6-luna`); without `OPENAI_API_KEY` the endpoint answers 503 `ai_not_configured`.
+- LangGraph workflow (`orchestration/review/graph.py`): Analyst, Strategist, Skeptic,
+  synthesis, Verifier, then deterministic validation with at most one revision.
+- `POST /strategic-contexts/{id}/initiative-reviews`: needs a confirmed context at its
+  current version. It reuses the capacity engine unchanged and returns a proposal only.
+  Nothing is stored.
+- Web: `/review/[contextId]`, linked from a confirmed context, labelled "Live AI".
+- Tests use a fake model only. The owner has run live reviews by hand (about 15 s each).
+- Plain-language pass (ADR-024): the review is a guided two-step flow (your week, then
+  the idea) with a live week bar from the capacity check, quick-pick chips and the model
+  named by `GET /ai/status`. The intake, confirmation and landing pages were rewritten
+  for first-time founders, and the fonts changed to Bricolage Grotesque, Onest and Spline
+  Sans Mono.
+
+- One bright site (ADR-025): the home page is the cube design with the agreed headline
+  and a labelled Monday example; setup pages use the same theme; the review's week view
+  is the cube.
+
+### M3.1 follow-up: AI run metrics 🔍 (built locally, awaiting review; ADR-026)
+
+- `API_LOG_LEVEL` configures logging; each AI call and each run logs provider model,
+  calls, failures, retries, revisions, tokens and seconds. No prompts, founder text or
+  keys; no costs (no pricing table configured).
+
+### Monday Sort 🔍 (built locally, awaiting review; ADR-026)
+
+- `/week/[contextId]`, the primary action after confirming a setup. The founder lists
+  tasks with hours, sees the live overload from the capacity engine, can ask the model
+  to guess missing hours (labelled, confirmed one by one) and to propose This week /
+  Later / Drop with reasons, moves anything, and approves with "This is my week".
+- API: `POST /strategic-contexts/{id}/week-plans/assessment` (no AI),
+  `/estimate-guesses` and `/sort` (one checked model call each, one retry).
+- Hands This week's tasks (and an optional idea) to `/review/[contextId]` through a one-time, 30-minute sessionStorage hand-off; no task data in the URL.
+- Not stored; AI steps tested only with a fake model.
+
+### Next in Milestone 3 (not started; needs approval)
+
+- M3.2: challenge and re-evaluate a review with new information.
+- M3.3: record the founder's explicit decision (approval endpoint) and persistence,
+  including saved weeks.
+- Context clarification workflow.
 
 ## Milestone 4: Weekly review, documents and persistence ⏳ (proposed)
 
@@ -156,7 +196,8 @@ prototype" link and the new logo in the landing header, and the new favicon.
 
 ## Open questions ❓
 
-- Which free-tier or open-weight model meets quality and rate-limit needs for the demo?
+- Does the default `gpt-6-luna` give good enough reviews, or is `gpt-5.4-mini` worth its cost?
+  (Needs a live smoke test with the owner's API key.)
 - How to measure "better decisions" and "time saved" credibly within a hackathon?
 - Single-founder accounts only, or co-founder workspaces?
 - Hosting choice for the FastAPI service and PostgreSQL within free tiers.

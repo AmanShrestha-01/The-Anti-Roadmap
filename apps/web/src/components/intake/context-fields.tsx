@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import {
   STAGES,
+  STAGE_HINTS,
   STAGE_LABELS,
   type FieldErrors,
   type FieldName,
@@ -71,14 +72,14 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
   return (
     <div className="space-y-10">
       <fieldset className="space-y-6">
-        <legend className="font-display text-2xl text-ink">The company</legend>
+        <legend className="font-display font-semibold text-2xl text-ink">Your startup</legend>
         <Field name="company_name" label="Company name" error={errors.company_name}>
           {(d) => <input type="text" required autoComplete="organization" {...common("company_name", d)} />}
         </Field>
         <Field
           name="product_description"
           label="What are you building?"
-          hint="One or two sentences: the product and who it is for."
+          hint="One or two sentences: what it is and who it is for. For example: “An app that helps dog walkers book clients.”"
           error={errors.product_description}
         >
           {(d) => <textarea rows={3} required {...common("product_description", d)} />}
@@ -88,7 +89,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
             aria-describedby={errors.stage ? "stage-error" : undefined}
             data-invalid={errors.stage ? "true" : undefined}
           >
-            <legend className="text-sm font-medium text-ink">Stage</legend>
+            <legend className="text-sm font-medium text-ink">How far along are you?</legend>
             {/* Radios, not a <select>: React resets the form after an action, and a reset
                 <select> loses the choice, while radios restore their defaultChecked. */}
             <div className="mt-2 grid grid-cols-2 gap-2">
@@ -106,7 +107,10 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
                     id={index === 0 ? "stage" : undefined}
                     className="accent-ink"
                   />
-                  {STAGE_LABELS[stage]}
+                  <span>
+                    {STAGE_LABELS[stage]}
+                    <span className="block text-xs text-muted">{STAGE_HINTS[stage]}</span>
+                  </span>
                 </label>
               ))}
             </div>
@@ -116,29 +120,29 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
               </p>
             ) : null}
           </fieldset>
-          <Field name="team_size" label="Team size" hint="People, including you." error={errors.team_size}>
+          <Field name="team_size" label="How many people work on it, including you?" error={errors.team_size}>
             {(d) => <input type="number" inputMode="numeric" step={1} required {...common("team_size", d)} />}
           </Field>
         </div>
       </fieldset>
 
       <fieldset className="space-y-6">
-        <legend className="font-display text-2xl text-ink">Goals</legend>
+        <legend className="font-display font-semibold text-2xl text-ink">Your goal</legend>
         <Field
           name="primary_goal"
-          label="Current goal"
-          hint="The one outcome everything else is measured against, e.g. “20 beta users”."
+          label="What is the one thing you most need to achieve next?"
+          hint="Something you can count. For example “20 beta users” or “first paying customer”. Every idea is judged against this."
           error={errors.primary_goal}
         >
           {(d) => <input type="text" required {...common("primary_goal", d)} />}
         </Field>
-        <Field name="goal_deadline" label="Target date" optional error={errors.goal_deadline}>
+        <Field name="goal_deadline" label="By when?" optional error={errors.goal_deadline}>
           {(d) => <input type="date" {...common("goal_deadline", d)} />}
         </Field>
         <Field
           name="secondary_goals"
-          label="Other goals"
-          hint="One per line. Up to three."
+          label="Anything else you are aiming for?"
+          hint="One per line, up to three. Smaller goals that matter less than the main one."
           optional
           error={errors.secondary_goals}
         >
@@ -147,11 +151,11 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       </fieldset>
 
       <fieldset className="space-y-6">
-        <legend className="font-display text-2xl text-ink">Capacity and constraints</legend>
+        <legend className="font-display font-semibold text-2xl text-ink">Your time and limits</legend>
         <Field
           name="weekly_capacity_hours"
-          label="Weekly capacity (hours)"
-          hint="Hours you can realistically put into the company in a typical week, in whole hours."
+          label="How many hours a week can you really give it?"
+          hint="Be honest: count only the time you actually have in a normal week, after a job, classes or family. Whole hours."
           error={errors.weekly_capacity_hours}
         >
           {(d) => (
@@ -166,8 +170,8 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
         </Field>
         <Field
           name="constraints"
-          label="Constraints"
-          hint="One per line. Up to five. For example “No paid acquisition before the beta”."
+          label="Any rules or limits you have set?"
+          hint="Things you won't or can't do, one per line, up to five. For example “No paid ads before launch”."
           optional
           error={errors.constraints}
         >

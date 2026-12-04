@@ -63,12 +63,12 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
   };
   await page.getByLabel("Company name", { exact: true }).fill(v.company);
   await page.getByLabel("What are you building?", { exact: true }).fill(v.building);
-  await page.getByRole("radio", { name: v.stage, exact: true }).check();
-  await page.getByLabel("Team size", { exact: true }).fill(v.team);
-  await page.getByLabel("Current goal", { exact: true }).fill(v.goal);
-  await page.getByLabel("Weekly capacity (hours)", { exact: true }).fill(v.capacity);
+  await page.getByRole("radio", { name: new RegExp(`^${v.stage}`) }).check();
+  await page.getByLabel("How many people work on it, including you?", { exact: true }).fill(v.team);
+  await page.getByLabel("What is the one thing you most need to achieve next?", { exact: true }).fill(v.goal);
+  await page.getByLabel("How many hours a week can you really give it?", { exact: true }).fill(v.capacity);
   // Optional fields' labels end with "Optional".
-  await page.getByLabel(/^Constraints/).fill(v.constraints);
+  await page.getByLabel(/^Any rules or limits you have set\?/).fill(v.constraints);
 }
 
 /**

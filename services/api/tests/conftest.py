@@ -39,6 +39,8 @@ def client(clock: FixedClock) -> Iterator[TestClient]:
         Settings(env="test"),
         strategic_contexts=InMemoryStrategicContextRepository(),
         clock=clock,
+        # Never a real model, even if OPENAI_API_KEY is set in the shell.
+        reasoning_model=None,
     )
     with TestClient(app) as test_client:
         yield test_client

@@ -104,6 +104,18 @@ describe("capacity check (read-only)", () => {
   });
 });
 
+describe("AI review (read-only)", () => {
+  test("never reports an unknown outcome, and says nothing was changed", () => {
+    for (const failure of ["unreachable", "timeout", "interrupted", "server_error", "unreadable", "rejected"] as const) {
+      assert.equal(isOutcomeUnknown("review", failure), false);
+      const message = failureMessage("review", failure);
+      assert.match(message, /AI review could not finish/);
+      assert.match(message, /nothing was changed/);
+      assert.doesNotMatch(message, /can't tell/);
+    }
+  });
+});
+
 describe("redactIds", () => {
   test("keeps only an 8-character prefix of a draft id", () => {
     const id = "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f";

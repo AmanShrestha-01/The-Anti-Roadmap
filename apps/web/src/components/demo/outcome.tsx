@@ -90,7 +90,7 @@ export function Outcome() {
                 ? "You accepted the sample recommendation."
                 : `You overrode the sample recommendation (${decision.recommended}).`}
             </p>
-            {decision.reason ? <p className="mt-2 max-w-2xl font-display text-2xl leading-snug">“{decision.reason}”</p> : null}
+            {decision.reason ? <p className="mt-2 max-w-2xl font-display font-semibold text-2xl leading-snug">“{decision.reason}”</p> : null}
           </div>
         </div>
       </motion.section>

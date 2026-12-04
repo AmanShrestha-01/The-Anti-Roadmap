@@ -9,8 +9,11 @@
  * Pure functions with no imports, so they run under `node --test` without a bundler.
  */
 
-/** "assess" is a read-only capacity calculation: it stores and changes nothing. */
-export type Operation = "create" | "load" | "save" | "confirm" | "assess";
+/**
+ * "assess" is a read-only capacity calculation and "review" a read-only AI review: they
+ * store and change nothing.
+ */
+export type Operation = "create" | "load" | "save" | "confirm" | "assess" | "review" | "plan";
 
 export type Failure =
   /** The connection was refused or the host did not resolve: the request was never sent. */
@@ -52,7 +55,7 @@ export function classifyFetchError(error: unknown): Failure {
 
 /** Failures after which a write may or may not have been applied. */
 export function isOutcomeUnknown(operation: Operation, failure: Failure): boolean {
-  if (operation === "load" || operation === "assess") return false;
+  if (operation === "load" || operation === "assess" || operation === "review" || operation === "plan") return false;
   return failure === "timeout" || failure === "interrupted" || failure === "server_error" || failure === "unreadable";
 }
 
@@ -77,6 +80,12 @@ export function failureMessage(operation: Operation, failure: Failure): string {
   }
   if (operation === "assess") {
     return `${sentence(cause)}, so the capacity check could not run. The check stores nothing, so nothing was changed. Try again in a moment.`;
+  }
+  if (operation === "plan") {
+    return `${sentence(cause)}, so the AI could not finish this step of your Monday Sort. It stores nothing, so nothing was changed. Try again in a moment.`;
+  }
+  if (operation === "review") {
+    return `${sentence(cause)}, so the AI review could not finish. The review stores nothing, so nothing was changed. Try again in a moment.`;
   }
 
   if (isOutcomeUnknown(operation, failure)) {

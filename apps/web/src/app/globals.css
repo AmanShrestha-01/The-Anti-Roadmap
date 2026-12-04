@@ -1,16 +1,17 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. A single light "paper" theme: warm neutrals for structure and
- * three semantic colours reserved for the DO / DEFER / DROP verdicts.
+ * Design tokens. One bright theme across the site (ADR-025): the "paper" names used by
+ * the setup and capacity pages now hold the bright palette's values, so every page reads
+ * as the same product. Three semantic colours are reserved for DO / DEFER / DROP.
  */
 @theme {
-  --color-paper: #f7f4ee;
-  --color-paper-2: #efe9dd;
-  --color-ink: #17150f;
-  --color-ink-soft: #3d3a33;
-  --color-muted: #66615a;
-  --color-line: #ddd5c4;
+  --color-paper: #fbfbfd;
+  --color-paper-2: #f4f3ef;
+  --color-ink: #171923;
+  --color-ink-soft: #464c61;
+  --color-muted: #5f6578;
+  --color-line: #e4e4ec;
 
   --color-do: #1d6b45;
   --color-do-soft: #e2efe6;
@@ -66,9 +67,9 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-instrument-serif);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-code);
+  --font-display: var(--font-heading);
 }
 
 :root {
@@ -121,4 +122,19 @@ html:has(.demo-root) {
 .demo-root ::selection {
   background: var(--color-sun);
   color: var(--color-charcoal);
+}
+
+/*
+ * Every heading uses the heading face, so pages read as one family. In the base layer,
+ * so a utility class on a heading still wins.
+ */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
 }

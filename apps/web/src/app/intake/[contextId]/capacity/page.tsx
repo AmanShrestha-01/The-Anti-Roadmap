@@ -63,7 +63,7 @@ function Heading({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="max-w-2xl">
       <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">Capacity check</p>
-      <h1 className="mt-3 font-display text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
+      <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-soft">{intro}</p>
     </div>
   );

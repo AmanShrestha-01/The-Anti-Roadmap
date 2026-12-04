@@ -23,8 +23,8 @@ services/api (FastAPI)
    schemas/         Pydantic request/response contracts    [Built]
    core/            configuration                          [Built]
    domain/          rules and maths                        [Built: strategic context]
-   orchestration/   LangGraph workflows                    [Planned]
-   infrastructure/  storage, model client, files           [Built: in-memory store]
+   orchestration/   LangGraph workflows                    [Built: M3.1 initiative review]
+   infrastructure/  storage, model client, files           [Built: in-memory store, OpenAI client]
 ```
 
 ## Current state [Built]
@@ -107,6 +107,27 @@ services/api (FastAPI)
     refuses duplicate ids and week mismatches, and adds the explanation, assumptions and
     what is not assessed. `schemas/capacity.py` converts quarter hours to minutes and back;
     `api/capacity.py` is one stateless route that reads the context and stores nothing.
+  - **AI initiative review (M3.1, ADR-023):** `api/review.py` (`POST
+    /strategic-contexts/{id}/initiative-reviews`) checks the context exists, is confirmed
+    and is at the requested version before any model call, then runs
+    `orchestration/review/graph.py`. That LangGraph `StateGraph` runs `prepare_context`
+    (the unchanged `assess_capacity`), then Analyst, Strategist and Skeptic, a synthesis
+    node, the Verifier, and `validate`, where the rules in `domain/review_rules.py` check
+    figures, ids and verdict feasibility. A failing draft is revised once, then rejected
+    (502). Role outputs are the Pydantic contracts in `orchestration/review/contracts.py`
+    and the instructions are in `prompts.py`. The graph depends only on the
+    `StructuredModel` protocol (`orchestration/llm.py`).
+    `infrastructure/openai_model.py` implements it and is built in `create_app` only when
+    `OPENAI_API_KEY` is set (otherwise 503 `ai_not_configured`). Nothing is stored.
+  - **Monday Sort (ADR-026):** `domain/week_plan.py` totals a week's tasks per pile with
+    the capacity engine's `calculate` (pure). `api/week_plan.py` exposes the free
+    assessment and two AI routes; `orchestration/week_plan/sort.py` makes one model call
+    per step (time guesses, sort), checks it with `domain/review_rules.py` and the
+    engine, and retries once with the problems as feedback. No LangGraph; nothing stored.
+  - **AI run metrics (ADR-026):** `core/ai_metrics.py` collects calls per run in a
+    `ContextVar`; the OpenAI adapter records provider model, tokens and timing, and each
+    AI endpoint logs one summary line. `core/logging_setup.py` applies `API_LOG_LEVEL`.
+    Prompts, founder text and keys are never logged.
   - `core/log_redaction.py`: a filter on Uvicorn's access logger that shortens every UUID
     in a logged path to its first 8 characters, since a draft id is its only access key.
 
@@ -176,6 +197,11 @@ Planned request path for a commitment review:
 - No Python lockfile: only direct dependencies are pinned, so transitive versions resolve
   at install time.
 - GitHub Actions are pinned to mutable `@v7` tags rather than commit SHAs.
-- No prompt-injection defences yet, because no LLM integration exists. Planned approach:
-  treat documents as data within delimited context, validate all model output against
-  schemas, never grant the model tools that act without approval.
+- Prompt injection (M3.1): founder text is sent only as a JSON data document, separate
+  from the instructions; each role is told to treat it as data. Output is schema-checked
+  and then checked by deterministic rules. The model has no tools and can change nothing.
+  This reduces the risk but cannot rule it out: a manipulated review is still only a
+  proposal that the founder must judge.
+- Each live review sends the founder's context and proposal to OpenAI (with
+  `store=False`). Only use synthetic or non-confidential data until the owner accepts
+  this.
