@@ -107,7 +107,7 @@ Nothing is stored: commitments are re-entered per check until persistence (Miles
 | Playwright 1.65.2 (Chromium) in `apps/web`, run against real Uvicorn and `next start` through Playwright's `webServer`, with dedicated ports, no server reuse and a clean shutdown (ADR-021) | ✅ |
 | 9 tests: intake, edit and confirm; invalid intake input; stale-version conflict; LaunchPad AI capacity (15 h, 12 h, 10 h, 7 h short); invalid capacity input; API unavailable (intake and pages); no overflow at 375 and 1440 px | ✅ |
 | One command: `make e2e` (`npm run test:e2e`); local results 9 of 9, 90 of 90 with `--repeat-each=10`, and 3 clean back-to-back runs | ✅ |
-| CI: a separate E2E job (API venv, `npx playwright install --with-deps chromium`, `npm run test:e2e`); the Web and API jobs are unchanged | ✅ written, not yet run on GitHub |
+| CI: a separate E2E job (API venv, `npx playwright install --with-deps chromium`, `npm run test:e2e`); the Web and API jobs are unchanged. Passed on GitHub Actions for PR #3 head `33f25c7` (run 47234293692: Web, API and E2E all succeeded; 9 E2E tests passed) | ✅ |
 
 ### Remaining in Milestone 2
 
