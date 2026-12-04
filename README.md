@@ -30,12 +30,15 @@ and the one goal that matters slips.
 
 It's a skeptical, constructive cofounder you can open on a Monday morning.
 
-1. **Set up your company in two minutes.** One question per card: what you make, your
-   stage, your one goal, and how many hours you really have each week.
+1. **Set up your company in a few minutes.** One question per card: what you make, your
+   stage, the one result you need next, where you are today, why it matters now, what's
+   in the way, and how many hours you really have each week.
 2. **Pour in everything (the Monday Sort).** List every task competing for your week.
    A 3D box fills up with your hours and turns red when you're over. The AI can guess
-   missing hours and suggest what goes in *This week*, *Later* or *Drop*. You move things
-   until the week fits.
+   missing hours. Then the four AI agents sort it into *This week*, *Later* or *Drop*:
+   Ravenclaw reads the load, Slytherin links each task to your goal, Gryffindor argues
+   for doing less, and Hufflepuff checks the answer. You see what each one wrote, then
+   move things until the week fits. Letting things go is the point.
 3. **Check a new idea before you say yes.** Four AI agents review it against your goal
    and your week and come back with **DO**, **DEFER** or **DROP**. You get the evidence,
    what it would cost you, the strongest case against it, and what would change the answer.
@@ -99,6 +102,9 @@ flowchart LR
     H --> I((Founder<br/>decides))
 ```
 
+- **The Monday Sort** runs the same team as its own graph: Ravenclaw (Analyst), Slytherin
+  (Strategist), Gryffindor (Skeptic), a team answer, Hufflepuff (Verifier), then code
+  checks that every task is placed once and This week fits your hours.
 - **Capacity check:** the capacity engine works out the hours before any model call.
 - **Code validation:** checks the verdict against the numbers and Hufflepuff's findings. If
   something is off, the answer goes back for one revision.
@@ -116,7 +122,7 @@ flowchart LR
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (374 tests, with a fake model), `node --test` (95 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (410 tests, with a fake model), `node --test` (95 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -132,7 +138,7 @@ services/api
   orchestration/            LangGraph workflows; calls the domain and never does maths
   domain/                   Business logic and calculations: pure, deterministic, tested
   infrastructure/           Storage (in memory today) and model clients, injected
-docs/                       Product, architecture, roadmap, 27 decision records, testing
+docs/                       Product, architecture, roadmap, 29 decision records, testing
 ```
 
 ## Status
@@ -151,7 +157,8 @@ Not built yet:
 - **Storage.** Everything is kept in the API's memory and is lost when it restarts.
 - **Accounts and login.** There are none yet.
 - **Document uploads.** Planned.
-- **Deployment.** Not deployed yet.
+- **Deployment.** Not deployed yet. The API has a production Dockerfile and
+  [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) lists the steps.
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full built-vs-planned list.
 
@@ -197,8 +204,8 @@ without a key. The AI features run on Groq by default:
 2. In the root `.env` (git-ignored), set `AI_PROVIDER=groq`,
    `AI_MODEL=openai/gpt-oss-120b` and `GROQ_API_KEY`. See `.env.example` for timeouts
    and token caps.
-3. Restart `make dev-api`. One review makes five to seven model calls and one challenge
-   makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
+3. Restart `make dev-api`. One review or Monday Sort makes five to seven model calls, and
+   one challenge makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
    says so and nothing is saved.
 
 To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
@@ -225,6 +232,7 @@ Automated tests never call a paid API: they use a fake model. See
 - [Roadmap](docs/ROADMAP.md): milestones, built vs planned, known risks
 - [Decisions](docs/DECISIONS.md): architecture decision records
 - [Testing](docs/TESTING.md): strategy and commands
+- [Deployment](docs/DEPLOYMENT.md): how to deploy the web app and the API, when ready
 - [Hackathon](docs/HACKATHON.md): challenge context and demo scenario
 - [Learning notes](docs/LEARNING_NOTES.md): concepts explained for reviewers and learners
 - [CLAUDE.md](CLAUDE.md): engineering standards for contributors and coding agents

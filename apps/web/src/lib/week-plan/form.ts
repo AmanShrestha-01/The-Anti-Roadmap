@@ -21,26 +21,35 @@ export type TaskRow = {
   /** Where the AI suggested it, and why, if the week has been sorted. */
   suggested: Pile | null;
   reason: string | null;
+  /** The question this row was started from, shown as its placeholder. */
+  prompt?: string;
 };
 
 export const PILE_LABEL: Record<Pile, string> = { this_week: "This week", later: "Later", drop: "Drop" };
 
 export const PILE_HELP: Record<Pile, string> = {
   this_week: "What you will do this week.",
-  later: "Worth doing, just not now.",
-  drop: "Let it go for now.",
+  later: "Worth doing, just not now. No guilt.",
+  drop: "Let it go. That's the point.",
 };
 
-/** Sample tasks for a quick start, in the founder's own words. No hours: they add them. */
-export const MONDAY_STARTERS = [
-  "Talk to 5 customers",
-  "Fix the signup bug",
-  "Finish onboarding",
-  "Rebuild the backend",
-  "Redesign the logo",
-  "Write a launch post",
-  "Prepare investor update",
-] as const;
+export type ListPrompt = { key: string; label: string; placeholder: string };
+
+const clip = (text: string, max = 70) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
+
+/**
+ * Questions that help the founder empty their head, built from their own setup answers.
+ * They suggest no tasks: each one opens a blank row with the question as its placeholder.
+ */
+export function listPrompts(goal: string, blocker: string): ListPrompt[] {
+  return [
+    { key: "goal", label: "Moves the goal", placeholder: `Something that gets you to ${clip(goal, 50)}` },
+    { key: "blocker", label: "Clears the blocker", placeholder: `Something that tackles: ${clip(blocker)}` },
+    { key: "promise", label: "A promise", placeholder: "Who is waiting on you, and for what?" },
+    { key: "should", label: "A “should”", placeholder: "Something you feel you should do" },
+    { key: "put-off", label: "Putting off", placeholder: "Something you keep pushing back" },
+  ];
+}
 
 export function newTask(n: number, title = ""): TaskRow {
   return { id: `task-${n}`, title, hours: "", pile: null, guess: null, suggested: null, reason: null };

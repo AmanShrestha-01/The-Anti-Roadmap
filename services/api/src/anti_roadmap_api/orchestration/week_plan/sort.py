@@ -1,23 +1,35 @@
-"""The Monday Sort's two AI steps, each a single model call checked by plain Python.
-
-Deliberately not a LangGraph workflow (ADR-026): one proposal per step, validated by the
-same deterministic rules as the initiative review, with one retry carrying the problems
-back. A second failure is an error, never a substitute answer. Nothing is stored.
+"""The Monday Sort's AI steps, checked by plain Python.
 
 - ``guess_estimates``: hours for tasks the founder has not estimated, as labelled ranges.
-  They are suggestions: the arithmetic only ever uses hours the founder sends back.
-- ``sort_week``: a This week / Later / Drop proposal with a reason per task. Python checks
-  that every task is placed once and that This week fits the founder's hours.
+  One model call (ADR-026). They are suggestions: the arithmetic only ever uses hours the
+  founder sends back.
+- ``sort_week``: a This week / Later / Drop proposal made by the four-role team as a
+  LangGraph ``StateGraph`` (ADR-029):
+
+      START → prepare → analyst → strategist → skeptic → sorter → verifier
+            → validate ─┬─ passed ─────────────→ END
+                        ├─ problems, 1st time ─→ revise → sorter (with the problems)
+                        └─ problems again ─────→ END (rejected: no proposal)
+
+  ``prepare`` and ``validate`` are code: the capacity engine totals the piles, and Python
+  checks that every task is placed once, that This week fits the founder's hours, and that
+  no hour figure, date or percentage was invented. The verifier's blocking findings count
+  as problems too. Nothing is stored.
 """
 
+import itertools
 import json
+import operator
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Annotated, Any, Literal, TypedDict
 
-from anti_roadmap_api.core.ai_metrics import note_role_retry
+from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
+
+from anti_roadmap_api.core.ai_metrics import note_revision, note_role_retry
 from anti_roadmap_api.domain import review_rules
 from anti_roadmap_api.domain.capacity import Figure, hours_from_minutes
 from anti_roadmap_api.domain.strategic_context import StrategicContext
@@ -34,11 +46,15 @@ from anti_roadmap_api.orchestration.llm import (
     OutputT,
     StructuredModel,
 )
+from anti_roadmap_api.orchestration.review.contracts import VerifierFindings
 from anti_roadmap_api.orchestration.week_plan import prompts
 from anti_roadmap_api.orchestration.week_plan.contracts import (
     EstimateGuess,
     EstimateGuesses,
+    WeekAnalystFindings,
+    WeekSkepticFindings,
     WeekSortDraft,
+    WeekStrategistFindings,
 )
 
 STEP = Decimal("0.25")
@@ -66,8 +82,17 @@ class SortResult:
     draft: WeekSortDraft
     # The founder's tasks with the proposed piles, totalled by the capacity engine.
     assessment: WeekPlanAssessment
-    retried: bool
+    analyst: WeekAnalystFindings
+    strategist: WeekStrategistFindings
+    skeptic: WeekSkepticFindings
+    verification: VerifierFindings
+    revisions: int
+    trace: tuple[str, ...]
     checks: tuple[str, ...]
+
+    @property
+    def retried(self) -> bool:
+        return self.revisions > 0
 
 
 # --- Data sent to the model ----------------------------------------------------------
@@ -85,6 +110,9 @@ def _context(context: StrategicContext) -> dict[str, Any]:
         "stage": d.stage.value,
         "team_size": d.team_size,
         "primary_goal": d.primary_goal,
+        "goal_baseline": d.goal_baseline,
+        "goal_why": d.goal_why,
+        "main_blocker": d.main_blocker,
         "goal_deadline": d.goal_deadline.isoformat() if d.goal_deadline else None,
         "secondary_goals": list(d.secondary_goals),
         "constraints": list(d.constraints),
@@ -105,6 +133,9 @@ def _founder_texts(context: StrategicContext, items: Sequence[PlanItem]) -> list
         d.company_name,
         d.product_description,
         d.primary_goal,
+        d.goal_baseline,
+        d.goal_why,
+        d.main_blocker,
         *d.secondary_goals,
         *d.constraints,
         *deadline,
@@ -151,13 +182,12 @@ def _checked_call(
     instructions: str,
     data: dict[str, Any],
     output_type: type[OutputT],
-    check: Callable[[OutputT], list[str]],
-    limits: StepLimits,
-    clock: Callable[[], float],
+    check: Callable[[OutputT], list[str]] | None,
+    budget: Callable[[], float],
 ) -> tuple[OutputT, bool]:
     """Call once; on rule problems, retry once with them as feedback, if time is left.
-    Returns the answer and whether it took a retry."""
-    budget = _budget(limits, clock)
+    Returns the answer and whether it took a retry. ``budget`` is shared by every call
+    in one step, so the step as a whole keeps to its deadline."""
 
     def ask(payload: dict[str, Any]) -> OutputT:
         return model.generate(
@@ -169,6 +199,8 @@ def _checked_call(
         )
 
     answer = ask(data)
+    if check is None:
+        return answer, False
     problems = check(answer)
     if not problems:
         return answer, False
@@ -180,7 +212,9 @@ def _checked_call(
     return answer, True
 
 
-def _ids_problems(given: Sequence[str], expected: Sequence[str], what: str) -> list[str]:
+def _ids_problems(
+    given: Sequence[str], expected: Sequence[str], what: str, *, all_required: bool = True
+) -> list[str]:
     wanted = {i.casefold() for i in expected}
     seen = [i.casefold() for i in given]
     problems = []
@@ -188,7 +222,7 @@ def _ids_problems(given: Sequence[str], expected: Sequence[str], what: str) -> l
     missing = sorted({i for i in expected if i.casefold() not in seen})
     if unknown:
         problems.append(f"{what} names task ids that were not asked for: {', '.join(unknown)}.")
-    if missing:
+    if missing and all_required:
         problems.append(f"{what} leaves out task ids: {', '.join(missing)}.")
     if len(set(seen)) != len(seen):
         problems.append(f"{what} lists a task more than once.")
@@ -265,19 +299,258 @@ def guess_estimates(
         data=data,
         output_type=EstimateGuesses,
         check=check,
-        limits=limits,
-        clock=clock,
+        budget=_budget(limits, clock),
     )
     order = {i.casefold(): n for n, i in enumerate(missing)}
     guesses = tuple(sorted(answer.guesses, key=lambda g: order[g.id.casefold()]))
     return GuessResult(model=model.name, guesses=guesses)
 
 
-# --- The sort ------------------------------------------------------------------------
+# --- The sort: a four-role team --------------------------------------------------
+
+# One second chance for a rejected sort; a second rejection ends the run.
+MAX_REVISIONS = 1
+SORT_NODE_ORDER = (
+    "prepare",
+    "analyst",
+    "strategist",
+    "skeptic",
+    "sorter",
+    "verifier",
+    "validate",
+)
+
+
+class SortState(TypedDict, total=False):
+    """Shared state. Each key is written by exactly one node (``trace`` accumulates)."""
+
+    before: WeekPlanAssessment
+    analyst: WeekAnalystFindings
+    strategist: WeekStrategistFindings
+    skeptic: WeekSkepticFindings
+    draft: WeekSortDraft
+    proposed: WeekPlanAssessment
+    verification: VerifierFindings
+    problems: list[str]
+    revisions: int
+    trace: Annotated[list[str], operator.add]
 
 
 def _texts(draft: WeekSortDraft) -> list[str]:
-    return [draft.summary, *(p.reason for p in draft.placements)]
+    return [draft.summary, draft.letting_go, *(p.reason for p in draft.placements)]
+
+
+def _strings(*values: Iterable[str]) -> list[str]:
+    return [text for group in values for text in group]
+
+
+def _allowed(
+    assessment: WeekPlanAssessment, items: Sequence[PlanItem], quoted: frozenset[Decimal]
+) -> frozenset[Decimal]:
+    """The only hour figures any role may write: the engine's totals, the founder's own
+    estimates, and figures the founder wrote themselves."""
+    f = assessment.figures
+    figures = (f.capacity, f.all_work, f.all_over, f.this_week, f.this_week_free, f.later)
+    return (
+        frozenset(
+            {
+                *(_figure_hours(x) for x in (*figures, f.drop)),
+                *(
+                    hours_from_minutes(i.estimated_minutes).normalize()
+                    for i in items
+                    if i.estimated_minutes is not None
+                ),
+            }
+        )
+        | quoted
+    )
+
+
+def _findings(model: BaseModel) -> dict[str, Any]:
+    result: dict[str, Any] = model.model_dump(mode="json")
+    return result
+
+
+def build_sort_graph(
+    context: StrategicContext,
+    *,
+    expected_context_version: int,
+    items: Sequence[PlanItem],
+    model: StructuredModel,
+    budget: Callable[[], float],
+) -> Any:  # The compiled graph's generic type is not useful outside this module.
+    ids = [i.id for i in items]
+    founder = _founder_texts(context, items)
+    quoted = review_rules.hour_figures_in(founder)
+
+    def call(
+        role: str,
+        instructions: str,
+        data: dict[str, Any],
+        output_type: type[OutputT],
+        check: Callable[[OutputT], list[str]] | None = None,
+    ) -> OutputT:
+        answer, _ = _checked_call(
+            model,
+            role=role,
+            what=f"{role} answer",
+            instructions=instructions,
+            data=data,
+            output_type=output_type,
+            check=check,
+            budget=budget,
+        )
+        return answer
+
+    def text_problems(texts: list[str], allowed: frozenset[Decimal]) -> list[str]:
+        return review_rules.check_text(texts, allowed) + review_rules.check_dates(texts, founder)
+
+    def base(state: SortState) -> dict[str, Any]:
+        f = state["before"].figures
+        return {
+            "context": _context(context),
+            "capacity_hours": context.details.weekly_capacity_hours,
+            "tasks": _tasks(items),
+            "totals_from_code": {
+                "all_tasks_hours": float(hours_from_minutes(f.all_work.minutes)),
+                "hours_over_capacity_if_all_kept": float(hours_from_minutes(f.all_over.minutes)),
+            },
+        }
+
+    def roles(state: SortState) -> dict[str, Any]:
+        return {
+            **base(state),
+            "analyst": _findings(state["analyst"]),
+            "strategist": _findings(state["strategist"]),
+            "skeptic": _findings(state["skeptic"]),
+        }
+
+    def prepare(state: SortState) -> SortState:
+        before = assess_week_plan(
+            context,
+            expected_context_version=expected_context_version,
+            items=items,
+            require_estimates=True,
+        )
+        return {"before": before, "revisions": 0, "trace": ["prepare"]}
+
+    def analyst(state: SortState) -> SortState:
+        allowed = _allowed(state["before"], items, quoted)
+
+        def check(out: WeekAnalystFindings) -> list[str]:
+            given = [t.id for t in out.tasks]
+            texts = _strings([out.headline, out.load_reading], (t.note for t in out.tasks))
+            return _ids_problems(given, ids, "tasks", all_required=False) + text_problems(
+                texts, allowed
+            )
+
+        found = call("analyst", prompts.ANALYST, base(state), WeekAnalystFindings, check)
+        return {"analyst": found, "trace": ["analyst"]}
+
+    def strategist(state: SortState) -> SortState:
+        allowed = _allowed(state["before"], items, quoted)
+
+        def check(out: WeekStrategistFindings) -> list[str]:
+            given = [link.id for link in out.links]
+            texts = _strings([out.headline, out.focus], (link.why for link in out.links))
+            return _ids_problems(given, ids, "links") + text_problems(texts, allowed)
+
+        data = {**base(state), "analyst": _findings(state["analyst"])}
+        found = call("strategist", prompts.STRATEGIST, data, WeekStrategistFindings, check)
+        return {"strategist": found, "trace": ["strategist"]}
+
+    def skeptic(state: SortState) -> SortState:
+        allowed = _allowed(state["before"], items, quoted)
+
+        def check(out: WeekSkepticFindings) -> list[str]:
+            given = [c.id for c in out.cuts]
+            texts = _strings([out.headline, out.hard_question], (c.case for c in out.cuts))
+            return _ids_problems(given, ids, "cuts", all_required=False) + text_problems(
+                texts, allowed
+            )
+
+        data = {
+            **base(state),
+            "analyst": _findings(state["analyst"]),
+            "strategist": _findings(state["strategist"]),
+        }
+        found = call("skeptic", prompts.SKEPTIC, data, WeekSkepticFindings, check)
+        return {"skeptic": found, "trace": ["skeptic"]}
+
+    def sorter(state: SortState) -> SortState:
+        data = roles(state)
+        if state.get("revisions", 0) > 0:
+            data["revision_feedback"] = state.get("problems", [])
+        draft = call("sorter", prompts.SORTER, data, WeekSortDraft)
+        order = {i.casefold(): n for n, i in enumerate(ids)}
+        draft = draft.model_copy(
+            update={
+                "placements": sorted(
+                    draft.placements, key=lambda p: order.get(p.id.casefold(), len(order))
+                )
+            }
+        )
+        return {"draft": draft, "trace": ["sorter"]}
+
+    def verifier(state: SortState) -> SortState:
+        data = {**roles(state), "draft_sort": _findings(state["draft"])}
+        verification = call("verifier", prompts.VERIFIER, data, VerifierFindings)
+        return {"verification": verification, "trace": ["verifier"]}
+
+    def validate(state: SortState) -> SortState:
+        draft = state["draft"]
+        verification = state["verification"]
+        problems = _ids_problems([p.id for p in draft.placements], ids, "placements")
+        update: SortState = {"trace": ["validate"]}
+        if not problems:
+            piles = {p.id.casefold(): Pile(p.pile) for p in draft.placements}
+            proposed = assess_week_plan(
+                context,
+                expected_context_version=expected_context_version,
+                items=with_piles(items, piles),
+            )
+            update["proposed"] = proposed
+            f = proposed.figures
+            if f.this_week_over.minutes > 0:
+                problems.append(
+                    f"This week plans {_figure_hours(f.this_week)} h, more than the "
+                    f"{_figure_hours(f.capacity)} h available. Move tasks to later or drop "
+                    "until it fits."
+                )
+            problems += text_problems(_texts(draft), _allowed(proposed, items, quoted))
+        problems += [f"Verifier: {f.detail}" for f in verification.blocking]
+        if not verification.verdict_supported and not verification.blocking:
+            problems.append(f"Verifier did not support the sort: {verification.summary}")
+        update["problems"] = problems
+        return update
+
+    def revise(state: SortState) -> SortState:
+        note_revision()
+        return {"revisions": state.get("revisions", 0) + 1, "trace": ["revise"]}
+
+    def after_validate(state: SortState) -> Literal["done", "revise"]:
+        if state.get("problems") and state.get("revisions", 0) < MAX_REVISIONS:
+            return "revise"
+        return "done"
+
+    graph = StateGraph(SortState)
+    for name, node in (
+        ("prepare", prepare),
+        ("analyst", analyst),
+        ("strategist", strategist),
+        ("skeptic", skeptic),
+        ("sorter", sorter),
+        ("verifier", verifier),
+        ("validate", validate),
+        ("revise", revise),
+    ):
+        graph.add_node(name, node)
+    graph.add_edge(START, "prepare")
+    for current, following in itertools.pairwise(SORT_NODE_ORDER):
+        graph.add_edge(current, following)
+    graph.add_conditional_edges("validate", after_validate, {"revise": "revise", "done": END})
+    graph.add_edge("revise", "sorter")
+    return graph.compile()
 
 
 def sort_week(
@@ -291,88 +564,33 @@ def sort_week(
 ) -> SortResult:
     """Propose This week / Later / Drop for every task. Every task needs a founder-confirmed
     estimate first; the founder's own piles, if any, are ignored by the proposal and kept
-    by the caller."""
-    before = assess_week_plan(
+    by the caller. Raises a ``ModelError`` subclass or a domain error; never returns a
+    sort that failed validation."""
+    graph = build_sort_graph(
         context,
         expected_context_version=expected_context_version,
         items=items,
-        require_estimates=True,
+        model=model,
+        budget=_budget(limits, clock),
     )
-    ids = [i.id for i in items]
-    founder = _founder_texts(context, items)
-    quoted = review_rules.hour_figures_in(founder)
-    proposed: dict[str, WeekPlanAssessment] = {}
-
-    def check(out: WeekSortDraft) -> list[str]:
-        problems = _ids_problems([p.id for p in out.placements], ids, "placements")
-        if problems:
-            return problems
-        piles = {p.id.casefold(): Pile(p.pile) for p in out.placements}
-        result = assess_week_plan(
-            context,
-            expected_context_version=expected_context_version,
-            items=with_piles(items, piles),
-        )
-        f = result.figures
-        if f.this_week_over.minutes > 0:
-            problems.append(
-                f"This week plans {_figure_hours(f.this_week)} h, more than the "
-                f"{_figure_hours(f.capacity)} h available. Move tasks to later or drop until "
-                "it fits."
-            )
-        allowed = (
-            frozenset(
-                {
-                    *(_figure_hours(x) for x in (f.capacity, f.all_work, f.all_over, f.this_week)),
-                    *(_figure_hours(x) for x in (f.this_week_free, f.later, f.drop)),
-                    *(
-                        hours_from_minutes(i.estimated_minutes).normalize()
-                        for i in items
-                        if i.estimated_minutes is not None
-                    ),
-                }
-            )
-            | quoted
-        )
-        problems += review_rules.check_text(_texts(out), allowed)
-        problems += review_rules.check_dates(_texts(out), founder)
-        proposed["latest"] = result
-        return problems
-
-    f = before.figures
-    data = {
-        "context": _context(context),
-        "capacity_hours": context.details.weekly_capacity_hours,
-        "tasks": _tasks(items),
-        "totals_from_code": {
-            "all_tasks_hours": float(hours_from_minutes(f.all_work.minutes)),
-            "hours_over_capacity_if_all_kept": float(hours_from_minutes(f.all_over.minutes)),
-        },
-    }
-    draft, retried = _checked_call(
-        model,
-        role="sorter",
-        what="week sort",
-        instructions=prompts.SORTER,
-        data=data,
-        output_type=WeekSortDraft,
-        check=check,
-        limits=limits,
-        clock=clock,
-    )
-    order = {i.casefold(): n for n, i in enumerate(ids)}
-    draft = draft.model_copy(
-        update={"placements": sorted(draft.placements, key=lambda p: order[p.id.casefold()])}
-    )
+    state: SortState = graph.invoke({"trace": []})
+    if state.get("problems"):
+        raise WeekPlanRejectedError("week sort", state["problems"])
     return SortResult(
         model=model.name,
-        draft=draft,
-        assessment=proposed["latest"],
-        retried=retried,
+        draft=state["draft"],
+        assessment=state["proposed"],
+        analyst=state["analyst"],
+        strategist=state["strategist"],
+        skeptic=state["skeptic"],
+        verification=state["verification"],
+        revisions=state.get("revisions", 0),
+        trace=tuple(state["trace"]),
         checks=(
             "Every task is placed exactly once.",
             "This week fits in your hours, checked by code, not by the AI.",
             "Every hour figure comes from your own estimates or the code's totals.",
             "No invented dates, percentages or links.",
+            "The verifier found nothing blocking.",
         ),
     )

@@ -14,6 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from anti_roadmap_api.domain import capacity as capacity_domain
 from anti_roadmap_api.domain import week_plan as domain
 from anti_roadmap_api.domain.week_plan import Pile
+from anti_roadmap_api.orchestration.review.contracts import VerifierFindings
+from anti_roadmap_api.orchestration.week_plan.contracts import (
+    WeekAnalystFindings,
+    WeekSkepticFindings,
+    WeekStrategistFindings,
+)
 from anti_roadmap_api.orchestration.week_plan.sort import GuessResult, SortResult
 from anti_roadmap_api.schemas.capacity import CommitmentId, ContextRef, EstimatedHours, FigureOut
 from anti_roadmap_api.schemas.strategic_context import Version
@@ -175,6 +181,17 @@ class PlacementOut(BaseModel):
     reason: str
 
 
+class WeekSortTeamOut(BaseModel):
+    """What each AI role found, in the order they ran (ADR-029)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    analyst: WeekAnalystFindings
+    strategist: WeekStrategistFindings
+    skeptic: WeekSkepticFindings
+    verifier: VerifierFindings
+
+
 class WeekSortOut(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -184,6 +201,11 @@ class WeekSortOut(BaseModel):
     model: str
     placements: list[PlacementOut]
     summary: str
+    letting_go: str
+    team: WeekSortTeamOut
+    # Node names in the order they ran, revisions included.
+    trace: list[str]
+    revisions: int
     # The founder's tasks with the proposed piles, totalled by the capacity engine.
     assessment: WeekPlanAssessmentOut
     checks: list[str]
@@ -199,6 +221,15 @@ class WeekSortOut(BaseModel):
                 for p in r.draft.placements
             ],
             summary=r.draft.summary,
+            letting_go=r.draft.letting_go,
+            team=WeekSortTeamOut(
+                analyst=r.analyst,
+                strategist=r.strategist,
+                skeptic=r.skeptic,
+                verifier=r.verification,
+            ),
+            trace=list(r.trace),
+            revisions=r.revisions,
             assessment=WeekPlanAssessmentOut.from_domain(r.assessment),
             checks=list(r.checks),
             retried=r.retried,

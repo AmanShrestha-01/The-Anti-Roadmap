@@ -21,6 +21,8 @@ from anti_roadmap_api.domain.errors import (
 MAX_COMPANY_NAME_LENGTH = 100
 MAX_PRODUCT_DESCRIPTION_LENGTH = 500
 MAX_GOAL_LENGTH = 200
+# Answers about the goal: where the founder stands, why it matters now, what blocks it.
+MAX_GOAL_NOTE_LENGTH = 300
 MAX_LIST_ITEM_LENGTH = 200
 MAX_SECONDARY_GOALS = 3
 MAX_CONSTRAINTS = 5
@@ -65,6 +67,12 @@ class StrategicContextDetails:
     secondary_goals: tuple[str, ...]
     weekly_capacity_hours: int
     constraints: tuple[str, ...]
+    # Where the founder stands on the goal today, in their words ("6 paying walkers").
+    goal_baseline: str
+    # Why the goal matters now: what happens if it slips.
+    goal_why: str
+    # The biggest thing in the way of the goal.
+    main_blocker: str
 
 
 @dataclass(frozen=True, slots=True)

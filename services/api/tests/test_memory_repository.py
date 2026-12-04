@@ -26,6 +26,9 @@ DETAILS = StrategicContextDetails(
     secondary_goals=(),
     weekly_capacity_hours=15,
     constraints=(),
+    goal_baseline="6 beta users",
+    goal_why="The pre-seed round needs proof that teams onboard without help.",
+    main_blocker="Trial users drop off before they finish setup.",
 )
 
 

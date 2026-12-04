@@ -75,7 +75,7 @@ test("stale version: a save based on an old version is refused and overwrites no
   });
   expect(other.status()).toBe(200);
 
-  await page.getByLabel("What is the one thing you need to get done next?", { exact: true }).fill("25 beta users");
+  await page.getByLabel("What is the one result you need next?", { exact: true }).fill("25 beta users");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(formAlert(page)).toContainText("This draft has changed since this page loaded");
 
@@ -84,5 +84,5 @@ test("stale version: a save based on an old version is refused and overwrites no
   expect(stored.details.team_size).toBe(3);
   expect(stored.details.primary_goal).toBe("20 beta users");
   // What the founder typed is still in the form.
-  await expect(page.getByLabel("What is the one thing you need to get done next?", { exact: true })).toHaveValue("25 beta users");
+  await expect(page.getByLabel("What is the one result you need next?", { exact: true })).toHaveValue("25 beta users");
 });

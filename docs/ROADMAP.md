@@ -264,6 +264,25 @@ Presentation only; no new features and no change to the API.
 - Every mention of an AI agent's house name now carries its role, such as
   "Ravenclaw (Analyst)".
 
+### Four-agent Monday Sort and sharper goal questions 🔍 (built locally, awaiting review; ADR-029)
+
+- The Monday Sort's AI sort is now the four-agent team as a LangGraph graph: Ravenclaw
+  (Analyst) reads the load, Slytherin (Strategist) links every task to the goal,
+  Gryffindor (Skeptic) argues for doing less, the team places every task, Hufflepuff
+  (Verifier) audits it, and code validates it (one revision at most). The page shows what
+  each agent wrote, in order, plus a guilt-free "let it go" note and a goal-impact tag on
+  every task.
+- Setup asks three more required questions: where you are today on the goal, why it
+  matters now, and the biggest thing in the way. Every AI role receives them. The other
+  questions are more precise.
+- The quick-add sample tasks are replaced by prompts built from the founder's own goal and
+  blocker. Each one opens a blank task and suggests nothing.
+- New logo: three bars in the pile colours (This week, Later, Drop). Glass-style next-step
+  cards on the confirmed page.
+- Tested with a fake model only. A real four-agent sort has not been run yet.
+- Deployment-ready, not deployed: a production `Dockerfile` for the API and
+  `docs/DEPLOYMENT.md` (one API instance, keys set only in the host).
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 3. Milestone 2 (M2.1–M2.3) is merged and a UI/UX prototype at `/demo` (scripted sample output, no AI) is checkpointed. M3.1 (four-role LangGraph AI review, `/review/[contextId]`) is built locally on `feature/m3-ai-brain` and awaiting review, together with AI run metrics, the Monday Sort (`/week/[contextId]`, ADR-026), and M3.2/M3.3 (founder challenge with AI reconsideration, and the founder's final decision, in memory only; ADR-027).**
+**Current milestone: 3. Milestone 2 is merged. M3.1 (four-role LangGraph AI review), AI run metrics, the Monday Sort, M3.2/M3.3 (challenge and founder decision) and the Groq provider are merged to `main` (PR #4). The four-agent Monday Sort and the sharper goal questions (ADR-029) are built on `ui/setup-and-monday-sort-polish` and awaiting review.**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.

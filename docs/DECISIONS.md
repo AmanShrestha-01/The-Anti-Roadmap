@@ -622,3 +622,37 @@ Status values: Accepted, Superseded, Proposed.
   makes five to seven calls in under a minute, so a limit can stop it; the founder then
   sees "rate limiting" and nothing is saved. `openai.lib._pydantic.to_strict_json_schema`
   is an SDK internal, safe only because the SDK version is pinned exactly.
+
+## ADR-029: The Monday Sort as a four-agent graph, and sharper goal questions
+
+- **Status:** requested by the owner (2026-12-04); built locally. Tested with a fake
+  model only; no real model call has been made. Supersedes the sort half of ADR-026
+  (the time guess stays one checked call).
+- **Context:** The owner wants to see how the four AI agents reason about the week, and
+  says the setup should ask about the goal more precisely, not only about hours. The
+  single "sorter" call could not honestly show four agents' thinking.
+- **Decision:**
+  - `sort_week` is now a LangGraph `StateGraph` with the review's shape:
+    `prepare → analyst → strategist → skeptic → sorter → verifier → validate`, with one
+    revision (`revise → sorter`) when validation finds problems. Ravenclaw (Analyst)
+    reads the load, Slytherin (Strategist) links every task to the goal (direct,
+    indirect or none), Gryffindor (Skeptic) argues for doing less and names the tasks
+    that can safely wait or go, the team answer places every task and writes a
+    "let it go" note, and Hufflepuff (Verifier) audits the answer.
+  - Each role has its own strict contract (`orchestration/week_plan/contracts.py`) and a
+    role-level check: ids must be real (and complete for the strategist), and no role may
+    write an hour figure, date or percentage that is not in the data. `validate` keeps
+    every rule from ADR-026 (every task placed once, This week fits, no invented figures)
+    and adds the verifier's blocking findings. A second failure returns no proposal.
+  - The sort response adds `team` (each role's findings), `letting_go`, `trace` and
+    `revisions`. The page shows what each agent wrote, in the order they ran, then what
+    code checked. While the sort runs it shows the agents taking part, without claiming
+    which one is running at that moment.
+  - The sort uses the review's time limits (40 s a call, 150 s in all); the web waits up
+    to 175 s, as for a review.
+  - The strategic context gains three required answers: `goal_baseline` (where the
+    founder stands today), `goal_why` (why it matters now) and `main_blocker` (the
+    biggest thing in the way). Every AI role receives them.
+- **Trade-offs:** A sort now makes five to seven model calls instead of one or two, so
+  it is slower and uses more of Groq's free-tier limits. Three more required setup
+  questions make onboarding longer, in exchange for answers the agents can actually use.

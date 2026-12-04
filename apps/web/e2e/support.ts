@@ -22,6 +22,9 @@ export const LAUNCHPAD = {
   stage: "pre_seed",
   team_size: 2,
   primary_goal: "20 beta users",
+  goal_baseline: "6 beta users",
+  goal_why: "The pre-seed round needs proof that teams onboard without help.",
+  main_blocker: "Trial users drop off before they finish setup.",
   goal_deadline: null,
   secondary_goals: ["Publish a public changelog"],
   weekly_capacity_hours: 15,
@@ -57,6 +60,9 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
     stage: "Pre-seed",
     team: "2",
     goal: "20 beta users",
+    baseline: "6 beta users",
+    why: "The pre-seed round needs proof that teams onboard without help.",
+    blocker: "Trial users drop off before they finish setup.",
     capacity: "15",
     constraints: "No paid acquisition before the beta",
     ...overrides,
@@ -70,9 +76,15 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
   await next();
   await page.getByLabel("How many people work on it, you included?", { exact: true }).fill(v.team);
   await next();
-  await page.getByLabel("What is the one thing you need to get done next?", { exact: true }).fill(v.goal);
+  await page.getByLabel("What is the one result you need next?", { exact: true }).fill(v.goal);
   await next();
-  await expect(page.getByLabel(/^By when\?/)).toBeVisible();
+  await page.getByLabel("Where are you today on that?", { exact: true }).fill(v.baseline);
+  await next();
+  await expect(page.getByLabel(/^By when do you need it\?/)).toBeVisible();
+  await next();
+  await page.getByLabel("Why does it matter now?", { exact: true }).fill(v.why);
+  await next();
+  await page.getByLabel("What is the biggest thing in the way?", { exact: true }).fill(v.blocker);
   await next();
   await page.getByLabel("How many hours a week do you really have for it?", { exact: true }).fill(v.capacity);
   await next();

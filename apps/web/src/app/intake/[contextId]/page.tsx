@@ -75,9 +75,14 @@ async function Confirmed({ context }: { context: StrategicContext }) {
             <ContextSummary details={context.details} />
           </div>
         </div>
-        <div className="space-y-3">
-          <NextStep href={`/week/${context.id}`} icon="calendar" title="Plan my week (Monday Sort)" body="Pour it all in. Keep what fits." primary />
-          <NextStep href={`/review/${context.id}`} icon="spark" title={`Check a new idea${model ? ` with ${model}` : ""}`} body="Your 4 AI agents say DO, DEFER or DROP." />
+        <div className="relative isolate space-y-3">
+          {/* A soft colour field for the glass to sit on; it stays inside its box on phones. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[28px] bg-[radial-gradient(circle_at_90%_0%,rgba(28,207,106,0.16),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(110,231,210,0.16),transparent_45%)]"
+          />
+          <NextStep href={`/week/${context.id}`} icon="calendar" title="Plan my week (Monday Sort)" body="Pour it all in. 4 AI agents help you cut it down." primary />
+          <NextStep href={`/review/${context.id}`} icon="spark" title={`Check a new idea${model ? ` with ${model}` : ""}`} body="Your 4 AI agents (Analyst, Strategist, Skeptic, Verifier) say DO, DEFER or DROP." />
           <NextStep href={`/intake/${context.id}/capacity`} icon="clock" title="Just check my hours (no AI)" body="Does one more thing fit?" />
           <NextStep href="/intake" icon="plus" title="Set up another company" body="Start again with new answers." />
           <p className="px-1 pt-2 text-sm text-quiet">The AI suggests. You decide. Kept until the server restarts.</p>
@@ -88,21 +93,28 @@ async function Confirmed({ context }: { context: StrategicContext }) {
 }
 
 function NextStep({ href, icon, title, body, primary = false }: { href: string; icon: IconName; title: string; body: string; primary?: boolean }) {
+  // Glass cards: the first step is marked by a green edge and glow, not a solid fill.
   return (
     <Link
       href={href}
-      className={`group flex items-center gap-4 rounded-[22px] p-4 pr-5 ring-1 transition-colors ${
-        primary ? "bg-electric text-charcoal ring-electric hover:bg-electric-deep" : "bg-white text-charcoal ring-charcoal/[0.08] hover:ring-charcoal/30"
+      className={`group flex items-center gap-4 rounded-[22px] p-4 pr-5 text-charcoal backdrop-blur-xl transition-[box-shadow,background-color] ${
+        primary
+          ? "bg-white/55 shadow-[0_0_0_1.5px_rgba(28,207,106,0.7),0_0_0_6px_rgba(28,207,106,0.10),0_22px_44px_-26px_rgba(28,207,106,0.75)] hover:bg-white/75"
+          : "bg-white/50 shadow-[0_0_0_1px_rgba(23,25,35,0.07),0_16px_32px_-28px_rgba(23,25,35,0.4)] hover:bg-white/75 hover:shadow-[0_0_0_1px_rgba(23,25,35,0.18),0_16px_32px_-28px_rgba(23,25,35,0.4)]"
       }`}
     >
-      <span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${primary ? "bg-charcoal text-electric" : "bg-shell text-charcoal"}`}>
-        <Icon name={icon} className="size-5" />
+      <span
+        className={`grid size-11 shrink-0 place-items-center rounded-2xl ring-1 ${
+          primary ? "bg-electric/15 text-electric-ink ring-electric/35" : "bg-white/70 text-slate ring-charcoal/[0.07]"
+        }`}
+      >
+        <Icon name={icon} className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-lg font-bold tracking-tight">{title}</span>
-        <span className={`block text-sm ${primary ? "text-charcoal/70" : "text-quiet"}`}>{body}</span>
+        <span className="block text-sm text-quiet">{body}</span>
       </span>
-      <Icon name="arrow" className="size-5 shrink-0 transition-transform group-hover:translate-x-1" />
+      <Icon name="arrow" className={`size-5 shrink-0 transition-transform group-hover:translate-x-1 ${primary ? "text-electric-ink" : "text-quiet"}`} />
     </Link>
   );
 }

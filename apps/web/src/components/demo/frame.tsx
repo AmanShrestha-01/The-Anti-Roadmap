@@ -19,8 +19,8 @@ export const SCREENS = [
 
 export function Wordmark() {
   return (
-    <span className="text-[15px] font-semibold tracking-tight text-charcoal">
-      Anti-<span className="line-through decoration-cut decoration-2">Roadmap</span>
+    <span className="text-[14px] font-extrabold uppercase tracking-[0.06em] text-charcoal">
+      Anti-<span className="line-through decoration-cut decoration-[2.5px]">Roadmap</span>
     </span>
   );
 }

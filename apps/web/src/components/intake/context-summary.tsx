@@ -33,6 +33,9 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
     { label: "Stage", value: STAGE_LABELS[details.stage] },
     { label: "Team size", value: details.team_size },
     { label: "Current goal", value: details.primary_goal },
+    { label: "Today", value: details.goal_baseline },
+    { label: "Why now", value: details.goal_why },
+    { label: "In the way", value: details.main_blocker },
     {
       label: "Target date",
       value: details.goal_deadline ? (

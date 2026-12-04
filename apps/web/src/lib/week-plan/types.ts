@@ -49,6 +49,20 @@ export type EstimateGuesses = {
 
 export type Placement = { id: string; pile: Pile; reason: string };
 
+export type GoalImpact = "direct" | "indirect" | "none";
+type TaskNote = { id: string; note: string };
+type GoalLink = { id: string; impact: GoalImpact; why: string };
+type CutCase = { id: string; case: string };
+type VerifierFinding = { concern: string; severity: "info" | "warning" | "blocking"; detail: string };
+
+/** What each AI agent found, in the order they ran (ADR-029). */
+export type WeekSortTeam = {
+  analyst: { headline: string; load_reading: string; tasks: TaskNote[] };
+  strategist: { headline: string; focus: string; links: GoalLink[] };
+  skeptic: { headline: string; hard_question: string; cuts: CutCase[] };
+  verifier: { verdict_supported: boolean; summary: string; findings: VerifierFinding[] };
+};
+
 export type WeekSort = {
   kind: "ai_week_sort";
   status: "proposal";
@@ -56,6 +70,10 @@ export type WeekSort = {
   model: string;
   placements: Placement[];
   summary: string;
+  letting_go: string;
+  team: WeekSortTeam;
+  trace: string[];
+  revisions: number;
   assessment: WeekPlanAssessment;
   checks: string[];
   retried: boolean;
@@ -123,6 +141,39 @@ export function isEstimateGuesses(v: unknown): v is EstimateGuesses {
   );
 }
 
+const IMPACTS: readonly string[] = ["direct", "indirect", "none"];
+const SEVERITIES: readonly string[] = ["info", "warning", "blocking"];
+
+function isListOf<T>(v: unknown, item: (x: unknown) => x is T): v is T[] {
+  return Array.isArray(v) && v.every(item);
+}
+
+function hasStrings(v: unknown, keys: readonly string[]): v is Record<string, unknown> {
+  return isRecord(v) && keys.every((k) => isString(v[k]));
+}
+
+const isTaskNote = (v: unknown): v is TaskNote => hasStrings(v, ["id", "note"]);
+const isGoalLink = (v: unknown): v is GoalLink => hasStrings(v, ["id", "why"]) && IMPACTS.includes(String(v.impact));
+const isCutCase = (v: unknown): v is CutCase => hasStrings(v, ["id", "case"]);
+const isFinding = (v: unknown): v is VerifierFinding =>
+  hasStrings(v, ["concern", "detail"]) && SEVERITIES.includes(String(v.severity));
+
+function isTeam(v: unknown): boolean {
+  if (!isRecord(v)) return false;
+  const { analyst: a, strategist: st, skeptic: sk, verifier: ve } = v;
+  return (
+    hasStrings(a, ["headline", "load_reading"]) &&
+    isListOf(a.tasks, isTaskNote) &&
+    hasStrings(st, ["headline", "focus"]) &&
+    isListOf(st.links, isGoalLink) &&
+    hasStrings(sk, ["headline", "hard_question"]) &&
+    isListOf(sk.cuts, isCutCase) &&
+    hasStrings(ve, ["summary"]) &&
+    typeof ve.verdict_supported === "boolean" &&
+    isListOf(ve.findings, isFinding)
+  );
+}
+
 function isPlacement(v: unknown): v is Placement {
   return isRecord(v) && isString(v.id) && isPile(v.pile) && isString(v.reason);
 }
@@ -138,6 +189,10 @@ export function isWeekSort(v: unknown): v is WeekSort {
     Array.isArray(v.placements) &&
     v.placements.every(isPlacement) &&
     isString(v.summary) &&
+    isString(v.letting_go) &&
+    isTeam(v.team) &&
+    isStringList(v.trace) &&
+    typeof v.revisions === "number" &&
     isWeekPlanAssessment(v.assessment) &&
     isStringList(v.checks) &&
     typeof v.retried === "boolean" &&

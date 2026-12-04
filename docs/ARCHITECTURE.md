@@ -130,11 +130,12 @@ services/api (FastAPI)
     week with `capacity.calculate`. Routes in `api/review.py`: `GET`
     `.../initiative-reviews/{review_id}`, `POST .../reconsiderations`, `POST .../decision`.
     In memory only; nothing the founder owns is changed.
-  - **Monday Sort (ADR-026):** `domain/week_plan.py` totals a week's tasks per pile with
-    the capacity engine's `calculate` (pure). `api/week_plan.py` exposes the free
-    assessment and two AI routes; `orchestration/week_plan/sort.py` makes one model call
-    per step (time guesses, sort), checks it with `domain/review_rules.py` and the
-    engine, and retries once with the problems as feedback. No LangGraph; nothing stored.
+  - **Monday Sort (ADR-026, ADR-029):** `domain/week_plan.py` totals a week's tasks per
+    pile with the capacity engine's `calculate` (pure). `api/week_plan.py` exposes the
+    free assessment and two AI routes. In `orchestration/week_plan/sort.py`, time guesses
+    are one checked model call; the sort is a LangGraph `StateGraph` (Analyst, Strategist,
+    Skeptic, team answer, Verifier, `validate`, one revision) checked with
+    `domain/review_rules.py` and the engine. Nothing stored.
   - **AI run metrics (ADR-026):** `core/ai_metrics.py` collects calls per run in a
     `ContextVar`; the OpenAI adapter records provider model, tokens and timing, and each
     AI endpoint logs one summary line. `core/logging_setup.py` applies `API_LOG_LEVEL`.

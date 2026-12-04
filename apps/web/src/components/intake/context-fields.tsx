@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { CARD_BY_NAME } from "@/lib/strategic-context/cards";
 import {
   STAGES,
   STAGE_HINTS,
@@ -21,14 +22,13 @@ const sectionClass = "rounded-[28px] bg-white p-6 ring-1 ring-charcoal/[0.06] sm
 
 type FieldProps = {
   name: FieldName;
-  label: string;
-  hint?: string;
-  optional?: boolean;
   error?: string;
   children: (describedBy: string | undefined) => ReactNode;
 };
 
-function Field({ name, label, hint, optional, error, children }: FieldProps) {
+/** One question, asked in the setup card's own words. */
+function Field({ name, error, children }: FieldProps) {
+  const { label, hint, optional } = CARD_BY_NAME[name];
   const hintId = hint ? `${name}-hint` : undefined;
   const errorId = error ? `${name}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
@@ -77,15 +77,10 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       <div className={sectionClass}>
       <fieldset className="space-y-6">
         <legend className={legendClass}>Your company</legend>
-        <Field name="company_name" label="What is your company called?" error={errors.company_name}>
+        <Field name="company_name" error={errors.company_name}>
           {(d) => <input type="text" required autoComplete="organization" {...common("company_name", d)} />}
         </Field>
-        <Field
-          name="product_description"
-          label="What do you make, and who is it for?"
-          hint="One sentence is enough."
-          error={errors.product_description}
-        >
+        <Field name="product_description" error={errors.product_description}>
           {(d) => <textarea rows={3} required {...common("product_description", d)} />}
         </Field>
         <div className="grid gap-6 sm:grid-cols-2">
@@ -94,7 +89,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
             aria-describedby={errors.stage ? "stage-error" : undefined}
             data-invalid={errors.stage ? "true" : undefined}
           >
-            <legend className="text-[15px] font-bold text-charcoal">How far along are you?</legend>
+            <legend className="text-[15px] font-bold text-charcoal">{CARD_BY_NAME.stage.label}</legend>
             {/* Radios, not a <select>: React resets the form after an action, and a reset
                 <select> loses the choice, while radios restore their defaultChecked. */}
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -125,7 +120,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
               </p>
             ) : null}
           </fieldset>
-          <Field name="team_size" label="How many people work on it, you included?" error={errors.team_size}>
+          <Field name="team_size" error={errors.team_size}>
             {(d) => <input type="number" inputMode="numeric" step={1} required {...common("team_size", d)} />}
           </Field>
         </div>
@@ -135,24 +130,24 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       <div className={sectionClass}>
       <fieldset className="space-y-6">
         <legend className={legendClass}>Your goal</legend>
-        <Field
-          name="primary_goal"
-          label="What is the one thing you need to get done next?"
-          hint="Something you can count, like “20 paying users”."
-          error={errors.primary_goal}
-        >
+        <Field name="primary_goal" error={errors.primary_goal}>
           {(d) => <input type="text" required {...common("primary_goal", d)} />}
         </Field>
-        <Field name="goal_deadline" label="By when?" optional error={errors.goal_deadline}>
-          {(d) => <input type="date" {...common("goal_deadline", d)} />}
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Field name="goal_baseline" error={errors.goal_baseline}>
+            {(d) => <input type="text" required {...common("goal_baseline", d)} />}
+          </Field>
+          <Field name="goal_deadline" error={errors.goal_deadline}>
+            {(d) => <input type="date" {...common("goal_deadline", d)} />}
+          </Field>
+        </div>
+        <Field name="goal_why" error={errors.goal_why}>
+          {(d) => <textarea rows={2} required {...common("goal_why", d)} />}
         </Field>
-        <Field
-          name="secondary_goals"
-          label="Anything else you want to get done?"
-          hint="One per line, up to three."
-          optional
-          error={errors.secondary_goals}
-        >
+        <Field name="main_blocker" error={errors.main_blocker}>
+          {(d) => <textarea rows={2} required {...common("main_blocker", d)} />}
+        </Field>
+        <Field name="secondary_goals" error={errors.secondary_goals}>
           {(d) => <textarea rows={3} {...common("secondary_goals", d)} />}
         </Field>
       </fieldset>
@@ -161,12 +156,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       <div className={sectionClass}>
       <fieldset className="space-y-6">
         <legend className={legendClass}>Your time and your rules</legend>
-        <Field
-          name="weekly_capacity_hours"
-          label="How many hours a week do you really have for it?"
-          hint="Be honest. Whole hours."
-          error={errors.weekly_capacity_hours}
-        >
+        <Field name="weekly_capacity_hours" error={errors.weekly_capacity_hours}>
           {(d) => (
             <input
               type="number"
@@ -177,13 +167,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
             />
           )}
         </Field>
-        <Field
-          name="constraints"
-          label="Is there anything you have decided not to do?"
-          hint="One per line, up to five. Like “No paid ads”."
-          optional
-          error={errors.constraints}
-        >
+        <Field name="constraints" error={errors.constraints}>
           {(d) => <textarea rows={4} {...common("constraints", d)} />}
         </Field>
       </fieldset>

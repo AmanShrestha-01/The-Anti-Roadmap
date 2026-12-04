@@ -69,6 +69,8 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
         modelName={ai.ok && ai.data.model ? modelDisplayName(ai.data.model) : null}
         aiProvider={ai.ok ? ai.data.provider : null}
         aiConfigured={ai.ok ? ai.data.configured : null}
+        goal={d.primary_goal}
+        blocker={d.main_blocker}
       />
     </>
   );

@@ -40,6 +40,9 @@ def details(**overrides: object) -> StrategicContextDetails:
         secondary_goals=("Publish a public changelog",),
         weekly_capacity_hours=15,
         constraints=("No paid acquisition before the beta",),
+        goal_baseline="6 beta users",
+        goal_why="The pre-seed round needs proof that teams onboard without help.",
+        main_blocker="Trial users drop off before they finish setup.",
     )
     return replace(base, **overrides)  # type: ignore[arg-type]
 

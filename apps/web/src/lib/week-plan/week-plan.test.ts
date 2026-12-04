@@ -51,6 +51,22 @@ const sort: WeekSort = {
     { id: "task-2", pile: "drop", reason: "Not now." },
   ],
   summary: "A week that fits.",
+  letting_go: "Letting task 2 go keeps the week on the goal.",
+  team: {
+    analyst: { headline: "Heavy week.", load_reading: "More work than hours.", tasks: [{ id: "task-1", note: "The big one." }] },
+    strategist: {
+      headline: "Users first.",
+      focus: "Get users in.",
+      links: [
+        { id: "task-1", impact: "direct", why: "Moves the goal." },
+        { id: "task-2", impact: "none", why: "Not now." },
+      ],
+    },
+    skeptic: { headline: "Do less.", hard_question: "Would you still do it?", cuts: [{ id: "task-2", case: "Nothing breaks." }] },
+    verifier: { verdict_supported: true, summary: "Matches the findings.", findings: [] },
+  },
+  trace: ["prepare", "analyst", "strategist", "skeptic", "sorter", "verifier", "validate"],
+  revisions: 0,
   assessment: assessment as WeekSort["assessment"],
   checks: ["Every task is placed exactly once."],
   retried: false,
@@ -124,6 +140,11 @@ test("answers are accepted only when labelled as suggestions or proposals", () =
   assert.equal(isWeekSort(sort), true);
   assert.equal(isWeekSort({ ...sort, status: "approved" }), false);
   assert.equal(isWeekSort({ ...sort, placements: [{ id: "x", pile: "someday", reason: "" }] }), false);
+  assert.equal(isWeekSort({ ...sort, team: undefined }), false);
+  assert.equal(
+    isWeekSort({ ...sort, team: { ...sort.team, strategist: { ...sort.team.strategist, links: [{ id: "x", impact: "huge", why: "" }] } } }),
+    false,
+  );
   const guesses = { kind: "ai_estimate_guess", status: "suggestion", confirmation_required: true, model: "m", guesses: [], disclaimer: "d" };
   assert.equal(isEstimateGuesses(guesses), true);
   assert.equal(isEstimateGuesses({ ...guesses, confirmation_required: false }), false);

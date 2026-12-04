@@ -3,7 +3,8 @@
 - ``assessment``: totals for the founder's own piles. Deterministic, no AI, no cost: the
   page calls it on every change, so the figures shown always come from the engine.
 - ``estimate-guesses``: AI time guesses for tasks with no estimate, as labelled ranges.
-- ``sort``: an AI proposal of piles with a reason per task, checked by Python.
+- ``sort``: an AI proposal of piles with a reason per task, made by the four-role team
+  (ADR-029) and checked by Python.
 
 Nothing is stored. A sort or a guess is a proposal; only the founder's own edits, sent
 back to ``assessment``, ever count.
@@ -61,6 +62,16 @@ def _step_limits(services: Services) -> StepLimits:
     return StepLimits(
         call_timeout_seconds=limits.call_timeout_seconds,
         deadline_seconds=limits.plan_deadline_seconds,
+        model_attempts=limits.model_attempts,
+    )
+
+
+def _sort_limits(services: Services) -> StepLimits:
+    # Four roles and a possible revision: the sort gets the review's deadline.
+    limits = services.review_limits
+    return StepLimits(
+        call_timeout_seconds=limits.call_timeout_seconds,
+        deadline_seconds=limits.deadline_seconds,
         model_attempts=limits.model_attempts,
     )
 
@@ -133,7 +144,7 @@ def sort_week_plan(context_id: UUID, body: WeekPlanRequest, services: ServicesDe
             expected_context_version=body.context_version,
             items=items,
             model=model,
-            limits=_step_limits(services),
+            limits=_sort_limits(services),
         )
         f = result.assessment.figures
         run.details["tasks"] = str(len(items))
