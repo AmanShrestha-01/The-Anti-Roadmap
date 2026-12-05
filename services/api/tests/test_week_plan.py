@@ -17,14 +17,17 @@ from anti_roadmap_api.domain.errors import (
 from anti_roadmap_api.domain.strategic_context import ContextStatus
 from anti_roadmap_api.domain.week_plan import Pile, PlanItem, assess_week_plan
 from anti_roadmap_api.orchestration.llm import ModelTimeoutError
+from anti_roadmap_api.orchestration.review.contracts import VerifierFinding, VerifierFindings
 from anti_roadmap_api.orchestration.week_plan.contracts import (
     EstimateGuess,
     EstimateGuesses,
+    GoalLink,
     Placement,
     WeekSortDraft,
+    WeekStrategistFindings,
 )
 from anti_roadmap_api.orchestration.week_plan.sort import StepLimits, guess_estimates, sort_week
-from tests.review_fakes import FakeModel, Reply
+from tests.review_fakes import FakeModel, Reply, week_verifier
 from tests.test_capacity_api import BASE, confirmed_context
 from tests.test_capacity_domain import confirmed_context as domain_context
 from tests.test_review_api import app_client
@@ -67,6 +70,7 @@ def good_sort() -> WeekSortDraft:
             Placement(id="logo", pile="drop", reason="It will not bring beta users now."),
         ],
         summary="Three tasks fit this week; the rest can wait or go.",
+        letting_go="Letting the logo go keeps the week on getting users in.",
     )
 
 
@@ -337,12 +341,33 @@ class TestSort:
         assert f["drop"]["hours"] == 4
         assert f["all_over"]["hours"] == 9
         assert f["fits"] is True
-        assert model.roles == ["sorter"]
+        # The four roles run in order, each building on the last; code validates.
+        assert model.roles == ["analyst", "strategist", "skeptic", "sorter", "verifier"]
+        assert body["trace"] == [
+            "prepare",
+            "analyst",
+            "strategist",
+            "skeptic",
+            "sorter",
+            "verifier",
+            "validate",
+        ]
+        assert body["revisions"] == 0
+        assert body["retried"] is False
+        assert body["letting_go"].startswith("Letting the logo go")
+        team = body["team"]
+        assert team["analyst"]["headline"]
+        assert [link["id"] for link in team["strategist"]["links"]] == [i["id"] for i in MONDAY]
+        assert team["skeptic"]["cuts"][0]["id"] == "logo"
+        assert team["verifier"]["verdict_supported"] is True
         data = model.data_for("sorter")
         assert data["totals_from_code"] == {
             "all_tasks_hours": 24.0,
             "hours_over_capacity_if_all_kept": 9.0,
         }
+        assert set(data) >= {"analyst", "strategist", "skeptic"}
+        assert "skeptic" not in model.data_for("strategist")
+        assert model.data_for("verifier")["draft_sort"]["summary"].startswith("Three tasks")
         assert "Signup bug" not in caplog.text  # founder text stays out of the logs
         assert "kind=week_sort" in caplog.text
 
@@ -386,6 +411,8 @@ class TestSort:
         feedback = [c for c in model.calls if c.role == "sorter"][1].data["revision_feedback"]
         assert any("more than the 15 h available" in p for p in feedback)
         assert res.json()["retried"] is True
+        assert res.json()["revisions"] == 1
+        assert res.json()["trace"][-4:] == ["revise", "sorter", "verifier", "validate"]
 
     @pytest.mark.parametrize(
         "reason",
@@ -409,7 +436,7 @@ class TestSort:
 
         assert res.status_code == 502
         assert res.json()["error"]["code"] == "ai_output_invalid"
-        assert len(model.calls) == 2
+        assert model.roles.count("sorter") == 2
 
     def test_quoting_a_founder_estimate_is_allowed(
         self, week_ai: tuple[TestClient, FakeModel]
@@ -429,7 +456,68 @@ class TestSort:
         use(model, WeekSortDraft, [short, good_sort()])
         res = post(client, confirmed_context(client), "sort", MONDAY)
         assert res.status_code == 200
-        assert "leaves out task ids: logo" in model.calls[1].data["revision_feedback"][0]
+        second = [c for c in model.calls if c.role == "sorter"][1]
+        assert "leaves out task ids: logo" in second.data["revision_feedback"][0]
+
+    def test_the_verifiers_blocking_finding_sends_the_sort_back_once(
+        self, week_ai: tuple[TestClient, FakeModel]
+    ) -> None:
+        client, model = week_ai
+        blocking = week_verifier(
+            verdict_supported=False,
+            findings=[
+                VerifierFinding(
+                    concern="fabrication", severity="blocking", detail="A reason invents a user."
+                )
+            ],
+        )
+        use(model, VerifierFindings, [blocking, week_verifier()])
+
+        res = post(client, confirmed_context(client), "sort", MONDAY)
+
+        assert res.status_code == 200
+        second = [c for c in model.calls if c.role == "sorter"][1]
+        assert second.data["revision_feedback"] == ["Verifier: A reason invents a user."]
+
+    def test_a_sort_the_verifier_never_supports_is_not_shown(
+        self, week_ai: tuple[TestClient, FakeModel]
+    ) -> None:
+        client, model = week_ai
+        use(model, VerifierFindings, [week_verifier(verdict_supported=False)])
+
+        res = post(client, confirmed_context(client), "sort", MONDAY)
+
+        assert res.status_code == 502
+        assert model.roles.count("verifier") == 2
+
+    def test_a_strategist_that_skips_a_task_is_asked_again(
+        self, week_ai: tuple[TestClient, FakeModel]
+    ) -> None:
+        client, model = week_ai
+        partial = WeekStrategistFindings(
+            headline="Users first.",
+            focus="Get users in.",
+            links=[GoalLink(id="calls", impact="direct", why="Talking to users moves it.")],
+        )
+        use(model, WeekStrategistFindings, [partial, model.replies[WeekStrategistFindings][0]])
+
+        res = post(client, confirmed_context(client), "sort", MONDAY)
+
+        assert res.status_code == 200
+        feedback = [c for c in model.calls if c.role == "strategist"][1].data["revision_feedback"]
+        assert any("leaves out task ids" in p for p in feedback)
+
+    def test_every_role_gets_the_founders_goal_answers(
+        self, week_ai: tuple[TestClient, FakeModel]
+    ) -> None:
+        client, model = week_ai
+        post(client, confirmed_context(client), "sort", MONDAY)
+        for role in ("analyst", "strategist", "skeptic", "sorter", "verifier"):
+            context = model.data_for(role)["context"]
+            assert context["goal_baseline"] == "6 beta users"
+            assert context["main_blocker"].startswith("Trial users drop off")
+            assert context["evidence"].startswith("Three pilot teams")
+            assert context["runway"]
 
 
 class TestTimeLimits:
@@ -465,6 +553,7 @@ class TestTimeLimits:
             return WeekSortDraft(
                 placements=[Placement(id="a", pile="this_week", reason="Do it.")],
                 summary="Missing a task.",
+                letting_go="Nothing to let go.",
             )
 
         fixed = WeekSortDraft(
@@ -473,6 +562,7 @@ class TestTimeLimits:
                 Placement(id="logo", pile="drop", reason="Not now."),
             ],
             summary="One task this week.",
+            letting_go="The logo can go.",
         )
         model = FakeModel({WeekSortDraft: [slow_bad_sort, fixed]})
         result = sort_week(
@@ -484,8 +574,18 @@ class TestTimeLimits:
             clock=clock,
         )
         assert result.retried is True
-        # 30 s left, split between the client's 2 attempts: at most 80 s in all.
-        assert [c.timeout_seconds for c in model.calls] == [40, 15]
+        # The three roles and the first sort each get the call timeout. After the slow
+        # sort, 30 s are left: every later call gets half, for the client's 2 attempts.
+        assert [c.role for c in model.calls] == [
+            "analyst",
+            "strategist",
+            "skeptic",
+            "sorter",
+            "verifier",
+            "sorter",
+            "verifier",
+        ]
+        assert [c.timeout_seconds for c in model.calls] == [40, 40, 40, 40, 15, 15, 15]
 
     def test_no_retry_starts_once_the_deadline_is_spent(self) -> None:
         clock = self.Clock()

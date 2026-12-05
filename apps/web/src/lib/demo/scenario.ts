@@ -171,9 +171,9 @@ export const INITIAL_RECOMMENDATION: Recommendation = {
     },
     {
       role: "Skeptic",
-      stance: "“Why now” is unproven",
+      stance: "The urgency is unproven",
       detail:
-        "“Hard to maintain” and “will need to scale” describe the future. Has anything broken for a beta user yet? If not, this prepares for a problem you do not have.",
+        "Hard to maintain and will need to scale both describe the future. Has anything broken for a beta user yet? If not, this prepares for a problem you do not have.",
     },
     {
       role: "Verifier",

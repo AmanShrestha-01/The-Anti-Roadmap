@@ -249,6 +249,53 @@ prototype" link and the new logo in the landing header, and the new favicon.
 - `/ai/status` names the provider; the review page says where text is sent.
 - Tested with mocked clients only. A real Groq review has not been run yet.
 
+### UI polish: setup, draft and Monday Sort 🔍 (built locally, awaiting review)
+
+Presentation only; no new features and no change to the API.
+
+- Setup cards: Enter moves to the next card on every card (Shift+Enter adds a line in long
+  answers). Bigger, bolder inputs, and a clearer check-your-answers summary.
+- Draft and confirmed pages: bolder headings, grouped form sections, a dark confirm panel,
+  and next steps as large cards with icons.
+- Monday Sort: a dark hero, and the piles use the same colours everywhere (This week
+  green, Later yellow, Drop red). Quick-add tasks have icons, the copy is shorter, and the
+  page uses the full width. The live-AI pill and the sort button name the provider (Groq).
+- How it works: one icon per step.
+- Every mention of an AI agent's house name now carries its role, such as
+  "Ravenclaw (Analyst)".
+
+### Four-agent Monday Sort and sharper goal questions 🔍 (built locally, awaiting review; ADR-029)
+
+- The Monday Sort's AI sort is now the four-agent team as a LangGraph graph: Ravenclaw
+  (Analyst) reads the load, Slytherin (Strategist) links every task to the goal,
+  Gryffindor (Skeptic) argues for doing less, the team places every task, Hufflepuff
+  (Verifier) audits it, and code validates it (one revision at most). The page shows what
+  each agent wrote, in order, plus a guilt-free "let it go" note and a goal-impact tag on
+  every task.
+- Setup asks three more required questions: where you are today on the goal, why it
+  matters now, and the biggest thing in the way. Every AI role receives them. The other
+  questions are more precise.
+- The quick-add sample tasks are replaced by prompts built from the founder's own goal and
+  blocker. Each one opens a blank task and suggests nothing.
+- New logo: three bars in the pile colours (This week, Later, Drop). Glass-style next-step
+  cards on the confirmed page.
+- Tested with a fake model only. A real four-agent sort has not been run yet.
+- Deployment-ready, not deployed: a production `Dockerfile` for the API and
+  `docs/DEPLOYMENT.md` (one API instance, keys set only in the host).
+
+### Six setup steps and a site-wide polish 🔍 (built locally, awaiting review; ADR-030)
+
+- Setup is six research-backed steps: company, customer, proof, number, fuel (runway and
+  hours) and risk. New required answers: who has the problem, what people have actually
+  done, and how long the founder can keep going. Every AI role receives them.
+- Bricolage Grotesque for bold headings and figures, Inter for reading text. Capitals
+  for emphasis only: section labels, buttons and DO / DEFER / DROP.
+- The Monday Sort's agent panel shows one line per agent, reasoning folded away, no
+  quote marks. The idea review folds its detail into one drawer.
+- Every page restyled: setup, draft, confirmed, capacity check, Monday Sort, home and
+  the scripted demo (landing, dashboard, evaluate, review, outcome). Demo reviewers show
+  their house name and role with the same icons as the live agents.
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

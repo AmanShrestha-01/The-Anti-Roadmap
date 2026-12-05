@@ -22,6 +22,11 @@ export const LAUNCHPAD = {
   stage: "pre_seed",
   team_size: 2,
   primary_goal: "20 beta users",
+  goal_baseline: "6 beta users",
+  customer_problem: "Small B2B teams; today they onboard trial users by hand.",
+  evidence: "Three pilot teams asked to keep using it after the trial.",
+  runway: "About nine months of savings.",
+  main_blocker: "Trial users drop off before they finish setup.",
   goal_deadline: null,
   secondary_goals: ["Publish a public changelog"],
   weekly_capacity_hours: 15,
@@ -49,36 +54,47 @@ export async function getContext(request: APIRequestContext, id: string): Promis
   return (await response.json()) as StrategicContext;
 }
 
-/** Answer the setup cards one at a time, ending on the summary card. */
+/** Answer the six setup steps, ending on the summary. */
 export async function fillIntake(page: Page, overrides: Partial<Record<string, string>> = {}) {
   const v = {
     company: "LaunchPad AI",
     building: "An onboarding assistant for B2B SaaS trials.",
     stage: "Pre-seed",
     team: "2",
+    customer: "Small B2B teams; today they onboard trial users by hand.",
+    evidence: "Three pilot teams asked to keep using it after the trial.",
     goal: "20 beta users",
+    baseline: "6 beta users",
+    runway: "About nine months of savings.",
     capacity: "15",
+    blocker: "Trial users drop off before they finish setup.",
     constraints: "No paid acquisition before the beta",
     ...overrides,
   };
-  const next = () => page.getByRole("button", { name: "Next", exact: true }).click();
-  await page.getByLabel("What is your company called?", { exact: true }).fill(v.company);
-  await next();
-  await page.getByLabel("What do you make, and who is it for?", { exact: true }).fill(v.building);
-  await next();
+  const label = (text: string) => page.getByLabel(text, { exact: true });
+  const next = () => page.getByRole("button", { name: /^(Next|Review)$/ }).click();
+  // 1. Your company
+  await label("What is your company called?").fill(v.company);
+  await label("What do you make, and who is it for?").fill(v.building);
   await page.getByRole("radio", { name: new RegExp(`^${v.stage}`) }).check();
+  await label("How many people work on it, you included?").fill(v.team);
   await next();
-  await page.getByLabel("How many people work on it, you included?", { exact: true }).fill(v.team);
+  // 2. Your customer, 3. Your proof
+  await label("Who has the problem, and how do they handle it today?").fill(v.customer);
   await next();
-  await page.getByLabel("What is the one thing you need to get done next?", { exact: true }).fill(v.goal);
+  await label("What have people actually done to show they want it?").fill(v.evidence);
   await next();
-  await expect(page.getByLabel(/^By when\?/)).toBeVisible();
+  // 4. Your number
+  await label("What is the one result you need next?").fill(v.goal);
+  await label("Where are you today on that?").fill(v.baseline);
   await next();
-  await page.getByLabel("How many hours a week do you really have for it?", { exact: true }).fill(v.capacity);
+  // 5. Your fuel
+  await label("How long can you keep going as you are?").fill(v.runway);
+  await label("How many hours a week do you really have for it?").fill(v.capacity);
   await next();
-  await expect(page.getByLabel(/^Anything else you want to get done\?/)).toBeVisible();
-  await next();
-  await page.getByLabel(/^Is there anything you have decided not to do\?/).fill(v.constraints);
+  // 6. Your risk
+  await label("What is most likely to stop you?").fill(v.blocker);
+  await page.getByLabel(/^What have you decided not to do yet\?/).fill(v.constraints);
   await next();
   await expect(page.getByRole("heading", { name: "Check your answers." })).toBeVisible();
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ContextSummary, formatUtc } from "@/components/intake/context-summary";
+import { Icon, type IconName } from "@/components/demo/ui";
 import { DraftWorkspace } from "@/components/intake/draft-workspace";
 import { modelDisplayName } from "@/lib/review/present";
 import { getAiStatus, getStrategicContext } from "@/lib/strategic-context/api-client";
@@ -32,9 +33,9 @@ export default async function ContextPage({ params }: PageProps<"/intake/[contex
       <Heading
         step="Step 2 of 2 · Review and confirm"
         title="Is this right?"
-        intro="Check the draft, fix anything that is off, then confirm. Only confirmed context will be used by later reviews."
+        intro="Check it, fix it, confirm it. Your AI agents only use what you confirm."
       />
-      <div className="mt-12">
+      <div className="mt-10">
         {/* Keyed by version: a saved edit re-mounts the workspace with fresh state. */}
         <DraftWorkspace key={context.version} context={context} />
       </div>
@@ -44,66 +45,77 @@ export default async function ContextPage({ params }: PageProps<"/intake/[contex
 
 function Heading({ step, title, intro }: { step: string; title: string; intro: string }) {
   return (
-    <div className="max-w-2xl">
-      <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">{step}</p>
-      <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-ink-soft">{intro}</p>
+    <div className="max-w-3xl">
+      <p className="kicker text-electric-ink">{step}</p>
+      <h1 className="mt-3 text-[clamp(2.6rem,5.4vw,4.4rem)] font-bold leading-[0.98] tracking-[-0.012em] text-charcoal">{title}</h1>
+      <p className="mt-4 text-xl leading-relaxed text-slate">{intro}</p>
     </div>
   );
 }
 
 async function Confirmed({ context }: { context: StrategicContext }) {
   const ai = await getAiStatus();
-  const model = ai.ok && ai.data.model ? modelDisplayName(ai.data.model) : null;
+  const model = ai.ok && ai.data.model
+    ? `${modelDisplayName(ai.data.model)}${ai.data.provider ? ` on ${ai.data.provider}` : ""}`
+    : null;
   return (
     <>
       <Heading
         step="All set"
         title="You're set up. What's competing for your time?"
-        intro="Everything you plan is now measured against the goal and hours below. Start with your week: list what's on your plate and sort it into a week that fits."
+        intro="Your goal and hours are locked in. Start with your week."
       />
-      <div className="mt-10 max-w-2xl rounded-2xl border border-line bg-white/70 p-6">
-        <p className="font-mono text-xs uppercase tracking-wider text-muted">
-          Confirmed {context.confirmed_at ? formatUtc(context.confirmed_at) : ""} · version{" "}
-          {context.version}
-        </p>
-        <div className="mt-4">
-          <ContextSummary details={context.details} />
+      <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
+        <div className="order-2 rounded-[28px] bg-white/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8 lg:order-1">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-go-soft px-3 py-1 text-sm font-semibold text-go">
+            <Icon name="check" className="size-3.5" />
+            Confirmed {context.confirmed_at ? formatUtc(context.confirmed_at) : ""} · version {context.version}
+          </p>
+          <div className="mt-4">
+            <ContextSummary details={context.details} />
+          </div>
+        </div>
+        <div className="relative isolate order-1 space-y-3 lg:order-2">
+          {/* A soft colour field for the glass to sit on; it stays inside its box on phones. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[28px] bg-[radial-gradient(circle_at_90%_0%,rgba(28,207,106,0.16),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(110,231,210,0.16),transparent_45%)]"
+          />
+          <NextStep href={`/week/${context.id}`} icon="calendar" title="Plan my week (Monday Sort)" body="Pour it all in. 4 AI agents help you cut it down." primary />
+          <NextStep href={`/review/${context.id}`} icon="spark" title={`Check a new idea${model ? ` with ${model}` : ""}`} body="Your 4 AI agents (Analyst, Strategist, Skeptic, Verifier) say DO, DEFER or DROP." />
+          <NextStep href={`/intake/${context.id}/capacity`} icon="clock" title="Just check my hours (no AI)" body="Does one more thing fit?" />
+          <NextStep href="/intake" icon="plus" title="Set up another company" body="Start again with new answers." />
+          <p className="px-1 pt-2 text-sm text-quiet">The AI suggests. You decide. Kept until the server restarts.</p>
         </div>
       </div>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link
-          href={`/week/${context.id}`}
-          className="inline-flex items-center justify-center rounded-full bg-electric px-6 py-3 text-sm font-semibold text-charcoal transition-colors hover:bg-electric-deep"
-        >
-          Plan my week (Monday Sort)
-        </Link>
-        <Link
-          href={`/review/${context.id}`}
-          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
-        >
-          Check a new idea{model ? ` with ${model}` : ""}
-        </Link>
-        <Link
-          href={`/intake/${context.id}/capacity`}
-          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
-        >
-          Just check my hours (no AI)
-        </Link>
-        <Link
-          href="/intake"
-          className="inline-flex items-center justify-center rounded-full border border-ink/20 px-6 py-3 text-sm font-medium text-ink transition-colors hover:border-ink/50"
-        >
-          Set up another company
-        </Link>
-      </div>
-      <p className="mt-6 max-w-2xl text-sm text-muted">
-        The AI only ever suggests (a sort for your week, or do it now, wait or drop it for an
-        idea); you decide. Saving decisions is
-        planned for a later version. These answers are kept only until the server restarts and
-        can no longer be edited.
-      </p>
     </>
+  );
+}
+
+function NextStep({ href, icon, title, body, primary = false }: { href: string; icon: IconName; title: string; body: string; primary?: boolean }) {
+  // Glass cards: the first step is marked by a green edge and glow, not a solid fill.
+  return (
+    <Link
+      href={href}
+      className={`group flex items-center gap-4 rounded-[22px] p-4 pr-5 text-charcoal backdrop-blur-xl transition-[box-shadow,background-color] ${
+        primary
+          ? "bg-white/55 shadow-[0_0_0_1.5px_rgba(28,207,106,0.7),0_0_0_6px_rgba(28,207,106,0.10),0_22px_44px_-26px_rgba(28,207,106,0.75)] hover:bg-white/75"
+          : "bg-white/50 shadow-[0_0_0_1px_rgba(23,25,35,0.07),0_16px_32px_-28px_rgba(23,25,35,0.4)] hover:bg-white/75 hover:shadow-[0_0_0_1px_rgba(23,25,35,0.18),0_16px_32px_-28px_rgba(23,25,35,0.4)]"
+      }`}
+    >
+      <span
+        className={`grid size-11 shrink-0 place-items-center rounded-2xl ring-1 ${
+          primary ? "bg-electric/15 text-electric-ink ring-electric/35" : "bg-white/70 text-slate ring-charcoal/[0.07]"
+        }`}
+      >
+        <Icon name={icon} className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-semibold tracking-[-0.02em]">{title}</span>
+        <span className="block text-sm text-quiet">{body}</span>
+      </span>
+      <Icon name="arrow" className={`size-5 shrink-0 transition-transform group-hover:translate-x-1 ${primary ? "text-electric-ink" : "text-quiet"}`} />
+    </Link>
   );
 }
 

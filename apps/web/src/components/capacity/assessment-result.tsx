@@ -7,8 +7,8 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <section>
-      <h3 className="font-mono text-xs uppercase tracking-wider text-muted">{title}</h3>
-      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-soft">
+      <h3 className="kicker font-sans text-charcoal">{title}</h3>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
         {items.map((item, i) => (
           <li key={i}>{item}</li>
         ))}
@@ -27,7 +27,7 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
     <section
       aria-labelledby="result-heading"
       aria-describedby={stale ? "result-stale" : undefined}
-      className={`mt-14 max-w-2xl rounded-2xl border bg-white/70 p-6 ${stale ? "border-dashed border-ink/30" : "border-line"}`}
+      className={`rounded-[28px] bg-white/80 p-6 ring-1 backdrop-blur-xl sm:p-8 ${stale ? "ring-charcoal/30" : "ring-charcoal/[0.06]"}`}
     >
       {stale ? (
         <p
@@ -39,17 +39,17 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
         </p>
       ) : null}
       <div className={stale ? "opacity-60" : undefined}>
-      <p className="font-mono text-xs uppercase tracking-wider text-muted">
+      <p className="text-sm font-medium text-quiet">
         Week {assessment.week} · context version {assessment.context.version} · {f.completeness} information
       </p>
-      <h2 id="result-heading" className="mt-3 font-display font-semibold text-3xl text-ink">
+      <h2 id="result-heading" className="mt-2 text-3xl font-bold tracking-[-0.02em] text-charcoal">
         {stale ? "Capacity facts (out of date)" : "Capacity facts"}
       </h2>
-      <dl className="mt-6 divide-y divide-line text-sm">
+      <dl className="mt-6 divide-y divide-charcoal/[0.06] text-[15px]">
         {rows.map(({ label, value }) => (
           <div key={label} className="flex justify-between gap-6 py-2.5">
-            <dt className="text-ink-soft">{label}</dt>
-            <dd className="text-right font-mono text-ink">{value}</dd>
+            <dt className="text-slate">{label}</dt>
+            <dd className="text-right font-mono font-semibold text-charcoal">{value}</dd>
           </div>
         ))}
       </dl>
@@ -67,7 +67,7 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
         <List title="Not assessed here" items={assessment.not_assessed} />
       </div>
 
-      <p className="mt-8 rounded-xl border border-line bg-paper-2 px-4 py-3 text-sm text-ink-soft">
+      <p className="mt-8 rounded-2xl bg-shell/70 px-4 py-3 text-sm text-slate">
         These are facts from your own numbers, not a recommendation. No DO / DEFER / DROP verdict is
         made, nothing was saved, and your commitments were not changed. What to do is your decision.
       </p>

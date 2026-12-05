@@ -127,6 +127,11 @@ function isStrategicContext(value: unknown): value is StrategicContext {
     (STAGES as readonly unknown[]).includes(d.stage) &&
     isWholeNumber(d.team_size) &&
     isString(d.primary_goal) &&
+    isString(d.goal_baseline) &&
+    isString(d.customer_problem) &&
+    isString(d.evidence) &&
+    isString(d.runway) &&
+    isString(d.main_blocker) &&
     (d.goal_deadline === null || isString(d.goal_deadline)) &&
     isStringList(d.secondary_goals) &&
     isWholeNumber(d.weekly_capacity_hours) &&
@@ -327,7 +332,8 @@ export function sortWeekPlan(id: string, body: WeekPlanRequest): Promise<ApiResu
   return request(
     "plan",
     `${contextPath(id)}/week-plans/sort`,
-    { method: "POST", body, timeoutMs: PLAN_TIMEOUT_MS },
+    // Four agents and a possible revision: the sort waits as long as a review (ADR-029).
+    { method: "POST", body, timeoutMs: REVIEW_TIMEOUT_MS },
     isWeekSort,
   );
 }

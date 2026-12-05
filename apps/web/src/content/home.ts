@@ -78,8 +78,8 @@ export const PILE_LABEL: Record<MondayPile, string> = {
 
 export const howItWorks = [
   { step: "01", title: "Set up", body: "Your goal and your hours.", status: "built" },
-  { step: "02", title: "Fill your week", body: "See what fits.", status: "built" },
-  { step: "03", title: "Check an idea", body: "Your AI team says DO, DEFER or DROP.", status: "built" },
+  { step: "02", title: "Fill your week", body: "4 AI agents help you cut it down to what fits.", status: "built" },
+  { step: "03", title: "Check an idea", body: "Your 4 AI agents say DO, DEFER or DROP.", status: "built" },
   { step: "04", title: "Push back", body: "Add a fact. They think again.", status: "built" },
   { step: "05", title: "Decide", body: "The final call is yours.", status: "built" },
 ] as const;

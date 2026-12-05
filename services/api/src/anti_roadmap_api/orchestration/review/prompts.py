@@ -17,6 +17,12 @@ Rules that always apply:
   data is known. Say "not provided" when something is missing.
 - No percentages and no numeric confidence scores.
 - Refer to existing commitments by their `id` where an id is asked for.
+- In the context, `goal_baseline` is where the founder stands on the goal today,
+  `customer_problem` is who has the problem and how they cope today, `evidence` is what
+  people have actually done to show they want it, `runway` is how long the founder can
+  keep going, and `main_blocker` is what stands in the way. Use them: work that attacks
+  the blocker or closes the gap from baseline to goal matters most, and thin evidence or
+  a short runway argues for less, not more.
 - Be specific to this founder and initiative. Plain, direct English. Keep each text
   field to two or three sentences.
 """.strip()

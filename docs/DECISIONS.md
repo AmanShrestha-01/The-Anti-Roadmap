@@ -622,3 +622,82 @@ Status values: Accepted, Superseded, Proposed.
   makes five to seven calls in under a minute, so a limit can stop it; the founder then
   sees "rate limiting" and nothing is saved. `openai.lib._pydantic.to_strict_json_schema`
   is an SDK internal, safe only because the SDK version is pinned exactly.
+
+## ADR-029: The Monday Sort as a four-agent graph, and sharper goal questions
+
+- **Status:** requested by the owner (2026-12-04); built locally. Tested with a fake
+  model only; no real model call has been made. Supersedes the sort half of ADR-026
+  (the time guess stays one checked call).
+- **Context:** The owner wants to see how the four AI agents reason about the week, and
+  says the setup should ask about the goal more precisely, not only about hours. The
+  single "sorter" call could not honestly show four agents' thinking.
+- **Decision:**
+  - `sort_week` is now a LangGraph `StateGraph` with the review's shape:
+    `prepare → analyst → strategist → skeptic → sorter → verifier → validate`, with one
+    revision (`revise → sorter`) when validation finds problems. Ravenclaw (Analyst)
+    reads the load, Slytherin (Strategist) links every task to the goal (direct,
+    indirect or none), Gryffindor (Skeptic) argues for doing less and names the tasks
+    that can safely wait or go, the team answer places every task and writes a
+    "let it go" note, and Hufflepuff (Verifier) audits the answer.
+  - Each role has its own strict contract (`orchestration/week_plan/contracts.py`) and a
+    role-level check: ids must be real (and complete for the strategist), and no role may
+    write an hour figure, date or percentage that is not in the data. `validate` keeps
+    every rule from ADR-026 (every task placed once, This week fits, no invented figures)
+    and adds the verifier's blocking findings. A second failure returns no proposal.
+  - The sort response adds `team` (each role's findings), `letting_go`, `trace` and
+    `revisions`. The page shows what each agent wrote, in the order they ran, then what
+    code checked. While the sort runs it shows the agents taking part, without claiming
+    which one is running at that moment.
+  - The sort uses the review's time limits (40 s a call, 150 s in all); the web waits up
+    to 175 s, as for a review.
+  - The strategic context gains three required answers: `goal_baseline` (where the
+    founder stands today), `goal_why` (why it matters now) and `main_blocker` (the
+    biggest thing in the way). Every AI role receives them. (`goal_why` was replaced in
+    ADR-030.)
+- **Trade-offs:** A sort now makes five to seven model calls instead of one or two, so
+  it is slower and uses more of Groq's free-tier limits. Three more required setup
+  questions make onboarding longer, in exchange for answers the agents can actually use.
+
+## ADR-030: Six research-backed setup steps, one typeface, a quieter agent panel
+
+- **Status:** requested by the owner (2026-12-05); built locally, awaiting review. Tested
+  with a fake model only.
+- **Context:** The owner asked for fewer, sharper setup questions grounded in what
+  actually decides whether early startups live or die, and said the agent panel looked
+  low-end: too much text, quote marks everywhere and a weak font. They also asked for
+  every page to feel high-end.
+- **Decision:**
+  - Setup is six steps, each about one thing research ties to startup survival:
+    1. company (unchanged);
+    2. customer: `customer_problem`, who has the problem and how they cope today (no
+       market need is one of the two most common failure reasons in CB Insights'
+       post-mortems);
+    3. proof: `evidence`, what people have done, not said (Fitzpatrick, *The Mom Test*);
+    4. number: goal, today's figure and date (Paul Graham on one number);
+    5. fuel: `runway` plus weekly hours (running out of cash is CB Insights' top reason);
+    6. risk: the biggest thing likely to stop them, and what they have chosen not to do
+       (premature scaling, Startup Genome).
+  - `customer_problem`, `evidence` and `runway` are required, at most 300 characters,
+    and reach every AI role. `goal_why` is removed. Other goals move to the draft editor
+    only. Each step shows one short line on why it matters, with its source.
+  - Two typefaces replace Geist, Geist Mono and Instrument Serif: Bricolage Grotesque
+    (optical size and width axes) for headings and big numbers, set bold, and Inter
+    (optical size) for reading text. Capitals mark emphasis only, through two utilities:
+    `kicker` for section labels and `caps` for buttons and pill links, plus DO / DEFER /
+    DROP and the pile badges. Everything else stays in sentence case. The capitals are
+    CSS, so accessible names and tests read the words as written.
+  - The Monday Sort's agent panel shows each agent's one-line finding, with the reasoning
+    folded away. The skeptic's hard question is set off with an icon, not quote marks.
+    The idea review folds evidence, assumptions and checks into one "full reasoning"
+    drawer.
+- **Trade-offs:** Three new required answers replace one, so setup asks for a little
+  more, grouped into fewer screens. Answers saved before this change no longer load, but
+  storage is in memory only, so nothing persists across restarts anyway. Folding
+  reasoning away means founders must open it to read it; the one-line findings stay
+  visible.
+- **Sources:**
+  - [CB Insights, top reasons startups fail](https://www.cbinsights.com/research/startup-failure-reasons-top/)
+  - [Startup Genome, premature scaling](https://startupgenome.com/insights/premature-scaling-a-deep-dive)
+  - [Paul Graham, Startup = Growth](https://paulgraham.com/growth.html)
+  - [Paul Graham, Default Alive or Default Dead?](https://paulgraham.com/aord.html)
+  - [The Mom Test, summary](https://mtlynch.io/book-reports/the-mom-test/)

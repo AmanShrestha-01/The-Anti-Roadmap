@@ -24,7 +24,7 @@ export function Dashboard() {
         <Eyebrow>
           {COMPANY.name} · Week {COMPANY.week} · sample company
         </Eyebrow>
-        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.012em]">
           {HOURS.remaining} hours left. <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">Spend them well.</span>
         </h1>
       </motion.div>
@@ -40,7 +40,7 @@ export function Dashboard() {
             className={`${card} border border-rule ${m.tone} p-4 sm:p-6`}
           >
             <p className="text-xs font-medium text-slate sm:text-sm">{m.label}</p>
-            <p className="mt-3 text-3xl font-semibold tracking-[-0.05em] sm:mt-5 sm:text-5xl">
+            <p className="font-display mt-3 text-3xl font-bold tracking-[-0.022em] sm:mt-5 sm:text-5xl">
               <CountUp value={m.value} suffix={m.suffix} />
             </p>
             <p className="mt-2 hidden text-sm text-quiet sm:block">{m.note}</p>
@@ -54,7 +54,7 @@ export function Dashboard() {
           className={`${card} col-span-3 bg-electric p-6 text-charcoal lg:col-span-1`}
         >
           <p className="text-sm font-medium text-white/75">Current goal</p>
-          <p className="mt-5 text-2xl font-semibold leading-tight tracking-[-0.02em]">{COMPANY.goal}</p>
+          <p className="mt-5 font-display text-2xl font-bold leading-tight tracking-[-0.015em]">{COMPANY.goal}</p>
           <p className="mt-2 text-sm text-white/75">Constraint: {COMPANY.constraint.toLowerCase()}</p>
         </motion.div>
       </div>
@@ -62,7 +62,7 @@ export function Dashboard() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Reveal className={`${surface} p-6 sm:p-8 lg:col-span-2`}>
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h2 className="text-xl font-semibold tracking-tight">This week’s capacity</h2>
+            <h2 className="text-xl font-bold tracking-tight">This week’s capacity</h2>
             <p className="font-mono text-xs text-quiet">
               {HOURS.committed} of {HOURS.capacity} h committed
             </p>
@@ -98,12 +98,12 @@ export function Dashboard() {
 
         <Reveal className={`${card} flex flex-col overflow-hidden bg-charcoal p-6 text-white sm:p-8`} delay={0.1}>
           <div aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full bg-lavender/40 blur-3xl" />
-          <h2 className="relative text-xl font-semibold tracking-tight">Something new competing for your week?</h2>
+          <h2 className="relative text-xl font-bold tracking-tight">Something new competing for your week?</h2>
           <p className="relative mt-3 text-white/70">
             Describe it and get a sample DO, DEFER or DROP call with the trade-off spelled out.
           </p>
           <div className="relative mt-auto pt-8">
-            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-charcoal transition-[background-color,transform] duration-300 hover:bg-sun">
+            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-[12px] caps text-charcoal transition-[background-color,transform] duration-300 hover:bg-sun">
               {initiative ? "Evaluate another initiative" : "Evaluate an initiative"}
               <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
@@ -112,7 +112,7 @@ export function Dashboard() {
       </div>
 
       <Reveal className={`${surface} mt-6 p-6 sm:p-8`}>
-        <h2 className="text-xl font-semibold tracking-tight">Recent decisions</h2>
+        <h2 className="text-xl font-bold tracking-tight">Recent decisions</h2>
         <ul className="mt-4 divide-y divide-rule">
           {decision && initiative ? (
             <motion.li

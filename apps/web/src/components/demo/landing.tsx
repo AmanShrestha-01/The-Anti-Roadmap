@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentIcon } from "@/components/agents/agents";
+import { REVIEWERS, type ReviewerRole } from "@/lib/review/present";
 import { motion, useInView, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -7,7 +9,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Mark } from "@/components/brand/mark";
 import { AGENT_FOCUS, AGENT_ROLES, HOURS, INITIAL_RECOMMENDATION, VERDICT_MEANING, type Verdict } from "@/lib/demo/scenario";
 
-import { btnPrimary, btnSecondary, DemoLabel, EASE, Eyebrow, Icon, Reveal, ROLE_ICON, VerdictBadge, VerdictGlyph } from "./ui";
+import { btnPrimary, btnSecondary, DemoLabel, EASE, Eyebrow, Icon, Reveal, VerdictBadge, VerdictGlyph } from "./ui";
 import { PHASE_TEXT, WeekBox, type BoxPhase } from "./week-box";
 
 const VERDICTS: readonly Verdict[] = ["DO", "DEFER", "DROP"];
@@ -57,13 +59,13 @@ function Hero() {
             <DemoLabel>Prototype · scripted demo, no AI model called</DemoLabel>
           </motion.div>
 
-          <h1 className="mt-6 text-[clamp(3.25rem,9vw,8.75rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
+          <h1 className="mt-6 text-[clamp(3.25rem,9vw,8.75rem)] font-bold leading-[0.88] tracking-[-0.012em]">
             <motion.span className="block" style={{ x: lineA }}>
               <MaskLine delay={0.15}>Decide what</MaskLine>
             </motion.span>{" "}
             <motion.span className="block" style={{ x: lineB }}>
               <MaskLine delay={0.3}>
-                <span className="pr-[0.12em] font-display font-bold tracking-[-0.03em] text-electric-ink">not</span> to build.
+                <span className="pr-[0.12em] font-display font-bold tracking-[-0.02em] text-electric-ink">not</span> to build.
               </MaskLine>
             </motion.span>
           </h1>
@@ -98,7 +100,7 @@ function Hero() {
               type="button"
               aria-pressed={added}
               onClick={() => setAdded((v) => !v)}
-              className="group inline-flex items-center gap-2 rounded-full border border-charcoal/15 bg-white/80 px-4 py-2 text-sm font-semibold backdrop-blur transition-[border-color,transform] hover:border-charcoal/40"
+              className="group inline-flex items-center gap-2 rounded-full border border-charcoal/15 bg-white/80 px-4 py-2 text-[12px] caps backdrop-blur transition-[border-color,transform] hover:border-charcoal/40"
             >
               <Icon name={added ? "minus" : "plus"} className="size-4" />
               {added ? "Take the migration back out" : `Try adding a ${HOURS.proposal} h backend migration`}
@@ -183,7 +185,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
       <div className="mx-auto max-w-[1320px] pt-24 sm:pt-32">
         <Reveal className="max-w-3xl">
           <Eyebrow>How it decides</Eyebrow>
-          <h2 className="mt-4 text-[clamp(2.5rem,6.5vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+          <h2 className="mt-4 text-[clamp(2.5rem,6.5vw,5.5rem)] font-bold leading-[0.95] tracking-[-0.012em]">
             One week. <span className="font-display font-bold tracking-[-0.02em] text-quiet">Three questions.</span>
           </h2>
         </Reveal>
@@ -196,7 +198,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
           <div className="lg:order-1">
             <Chapter id="problem" index={0} onActive={setChapter}>
               <Eyebrow>01 · The problem</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-bold leading-[1.02] tracking-[-0.022em] sm:text-5xl">
                 Every week has a ceiling. <span className="text-quiet">Ideas don’t.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -212,7 +214,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
 
             <Chapter id="reasoning" index={1} onActive={setChapter}>
               <Eyebrow>02 · The reasoning</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-bold leading-[1.02] tracking-[-0.022em] sm:text-5xl">
                 Four reviewers argue it out. <span className="text-quiet">Out loud.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -233,12 +235,13 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
                       transition={{ duration: 0.7, ease: EASE, delay: i * 0.1 }}
                       className="flex items-center gap-4 rounded-2xl border border-charcoal/[0.06] bg-white px-4 py-3"
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric-ink">
-                        <Icon name={ROLE_ICON[role]} className="size-5" />
-                      </span>
+                      <AgentIcon role={role.toLowerCase() as ReviewerRole} className="size-10" />
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold">
-                          {role} <span className="font-normal text-quiet">· {AGENT_FOCUS[role]}</span>
+                        <span className="block text-sm">
+                          <span className="kicker">
+                            {REVIEWERS[role.toLowerCase() as ReviewerRole].name} · {role}
+                          </span>{" "}
+                          <span className="text-quiet">{AGENT_FOCUS[role]}</span>
                         </span>
                         <span className="block truncate text-sm text-slate">{agent?.stance}</span>
                       </span>
@@ -251,7 +254,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
 
             <Chapter id="your-call" index={2} onActive={setChapter}>
               <Eyebrow>03 · Your call</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-bold leading-[1.02] tracking-[-0.022em] sm:text-5xl">
                 You decide. <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">Always.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -349,7 +352,7 @@ function Closing() {
       <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-electric px-6 py-20 text-center text-charcoal sm:px-12 sm:py-28">
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-lavender/60 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-sun/40 blur-3xl" />
-        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
+        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.012em]">
           Most roadmaps only grow. <span className="font-display font-bold tracking-[-0.02em]">Yours gets shorter.</span>
         </h2>
         <p className="relative mx-auto mt-6 max-w-lg text-lg text-white/80">
@@ -358,7 +361,7 @@ function Closing() {
         <div className="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/demo/dashboard"
-            className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-sm font-semibold text-charcoal shadow-[0_18px_40px_-16px_rgba(23,25,35,0.6)] transition-transform duration-300"
+            className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[12px] caps text-charcoal shadow-[0_18px_40px_-16px_rgba(23,25,35,0.6)] transition-transform duration-300"
           >
             Open the prototype
             <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />

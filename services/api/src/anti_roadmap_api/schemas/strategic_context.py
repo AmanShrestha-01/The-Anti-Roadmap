@@ -18,6 +18,7 @@ def _text(max_length: int) -> StringConstraints:
 CompanyName = Annotated[str, _text(domain.MAX_COMPANY_NAME_LENGTH)]
 ProductDescription = Annotated[str, _text(domain.MAX_PRODUCT_DESCRIPTION_LENGTH)]
 Goal = Annotated[str, _text(domain.MAX_GOAL_LENGTH)]
+GoalNote = Annotated[str, _text(domain.MAX_GOAL_NOTE_LENGTH)]
 ListItem = Annotated[str, _text(domain.MAX_LIST_ITEM_LENGTH)]
 # strict: a JSON string or float must not be silently coerced into a whole number.
 TeamSize = Annotated[int, Field(strict=True, ge=domain.MIN_TEAM_SIZE, le=domain.MAX_TEAM_SIZE)]
@@ -56,6 +57,11 @@ class StrategicContextDetailsIn(BaseModel):
     stage: Stage
     team_size: TeamSize
     primary_goal: Goal
+    goal_baseline: GoalNote
+    customer_problem: GoalNote
+    evidence: GoalNote
+    runway: GoalNote
+    main_blocker: GoalNote
     goal_deadline: date | None = None
     secondary_goals: Annotated[list[ListItem], Field(max_length=domain.MAX_SECONDARY_GOALS)] = []
     weekly_capacity_hours: WeeklyHours
@@ -72,6 +78,11 @@ class StrategicContextDetailsIn(BaseModel):
             secondary_goals=tuple(self.secondary_goals),
             weekly_capacity_hours=self.weekly_capacity_hours,
             constraints=tuple(self.constraints),
+            goal_baseline=self.goal_baseline,
+            customer_problem=self.customer_problem,
+            evidence=self.evidence,
+            runway=self.runway,
+            main_blocker=self.main_blocker,
         )
 
 
@@ -101,6 +112,11 @@ class StrategicContextDetailsOut(BaseModel):
     stage: Stage
     team_size: int
     primary_goal: str
+    goal_baseline: str
+    customer_problem: str
+    evidence: str
+    runway: str
+    main_blocker: str
     goal_deadline: date | None
     secondary_goals: list[str]
     weekly_capacity_hours: int
@@ -131,6 +147,11 @@ class StrategicContextOut(BaseModel):
                 stage=d.stage,
                 team_size=d.team_size,
                 primary_goal=d.primary_goal,
+                goal_baseline=d.goal_baseline,
+                customer_problem=d.customer_problem,
+                evidence=d.evidence,
+                runway=d.runway,
+                main_blocker=d.main_blocker,
                 goal_deadline=d.goal_deadline,
                 secondary_goals=list(d.secondary_goals),
                 weekly_capacity_hours=d.weekly_capacity_hours,

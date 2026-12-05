@@ -19,8 +19,9 @@ import { AssessmentResult } from "./assessment-result";
 const initialState: CapacityState = { values: null, fieldErrors: {}, message: null, assessment: null, run: 0 };
 
 const inputClass =
-  "block w-full rounded-lg border bg-white px-3 py-2 text-base text-ink placeholder:text-muted/70 focus:border-ink focus:outline-none";
-const border = (error: string | undefined) => (error ? "border-error" : "border-line");
+  "block w-full rounded-xl border bg-white/80 px-4 py-3 text-base font-medium text-charcoal transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:shadow-[0_0_0_4px_rgba(28,207,106,0.14)] focus:outline-none focus-visible:outline-none";
+const border = (error: string | undefined) => (error ? "border-error" : "border-charcoal/10");
+const card = "rounded-[28px] bg-white/75 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
 
 function ErrorText({ id, error }: { id: string; error: string | undefined }) {
   if (!error) return null;
@@ -42,17 +43,20 @@ function CommitmentRow({
   row,
   values,
   errors,
+  showLabels = true,
 }: {
   descriptionName: string;
   hoursName: string;
   row: number | "proposal";
+  /** Visible labels on the first row only; later rows keep them for screen readers. */
+  showLabels?: boolean;
   values: { description: string; hours: string };
   errors: CapacityFieldErrors;
 }) {
   const dError = errors[descriptionName];
   const hError = errors[hoursName];
   const labels = commitmentLabels(row);
-  const labelClass = "mb-1 block text-xs font-medium text-ink-soft";
+  const labelClass = showLabels ? "mb-1.5 block text-sm font-medium text-slate" : "sr-only";
   return (
     <fieldset className="grid grid-cols-[1fr_7rem] gap-x-3">
       <legend className="sr-only">{labels.group}</legend>
@@ -124,19 +128,19 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
       : `${resultAnnouncement(state.assessment)}${state.run % 2 ? "\u00a0" : ""}`;
 
   return (
-    <>
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:items-start">
       <form
         ref={formRef}
         action={formAction}
         onInput={markStale}
-        className="max-w-2xl space-y-10"
+        className="space-y-6"
         aria-describedby="capacity-status"
       >
-        <div>
-          <label htmlFor="week" className="text-sm font-medium text-ink">
+        <div className={card}>
+          <label htmlFor="week" className="text-lg font-semibold tracking-[-0.02em] text-charcoal">
             Week to check
           </label>
-          <p id="week-hint" className="mt-1 text-sm text-muted">
+          <p id="week-hint" className="mt-1 text-sm text-quiet">
             An ISO week, for example 2026-W49. Every commitment below is planned for this week.
           </p>
           <input
@@ -152,9 +156,12 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
           <ErrorText id="week" error={errors.week} />
         </div>
 
-        <fieldset className="space-y-3">
-          <legend className="font-display font-semibold text-2xl text-ink">Already committed this week</legend>
-          <p className="text-sm text-muted">
+        <fieldset className={`${card} space-y-3`}>
+          <legend className="sr-only">Already committed this week</legend>
+          <p aria-hidden className="text-lg font-semibold tracking-[-0.02em] text-charcoal">
+            Already committed this week
+          </p>
+          <p className="text-sm text-quiet">
             Up to {values.existing.length} items. Leave hours blank if you have no estimate; leave a row
             empty to skip it. Hours are in quarter steps, for example 1.5 or 2.25.
           </p>
@@ -166,12 +173,16 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
               hoursName={existingField("hours", i)}
               values={row}
               errors={errors}
+              showLabels={i === 0}
             />
           ))}
         </fieldset>
 
-        <fieldset className="space-y-3">
-          <legend className="font-display font-semibold text-2xl text-ink">The new commitment you are considering</legend>
+        <fieldset className={`${card} space-y-3 shadow-[0_0_0_1.5px_rgba(28,207,106,0.55),0_24px_48px_-32px_rgba(28,207,106,0.6)] ring-0`}>
+          <legend className="sr-only">The new commitment you are considering</legend>
+          <p aria-hidden className="text-lg font-semibold tracking-[-0.02em] text-charcoal">
+            The new commitment you are considering
+          </p>
           <CommitmentRow
             row="proposal"
             descriptionName="proposal_description"
@@ -186,11 +197,11 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex w-full items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-medium text-paper transition-colors hover:bg-ink-soft disabled:opacity-60 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60 sm:w-auto"
           >
             {pending ? "Checking…" : "Check capacity"}
           </button>
-          <p className="text-sm text-muted">
+          <p className="text-sm text-quiet">
             This only calculates. Nothing is saved and none of your commitments are changed.
           </p>
         </div>
@@ -198,7 +209,16 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {state.assessment ? <AssessmentResult assessment={state.assessment} stale={stale} /> : null}
-    </>
+      <div className="lg:sticky lg:top-24">
+        {state.assessment ? (
+          <AssessmentResult assessment={state.assessment} stale={stale} />
+        ) : (
+          <div className="rounded-[28px] border border-dashed border-charcoal/15 p-8 text-center">
+            <p className="text-lg font-semibold tracking-[-0.02em] text-charcoal">Your answer shows here.</p>
+            <p className="mt-1 text-sm text-quiet">Plain arithmetic on your own numbers. No AI.</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

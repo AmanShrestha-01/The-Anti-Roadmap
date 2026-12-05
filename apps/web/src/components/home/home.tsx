@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { FLAT_TONE, WeekCube, type CubeBlock, type CubePlace } from "@/components/cube/week-cube";
 import { AgentCard, AGENT_ORDER } from "@/components/agents/agents";
 import { MaskLine } from "@/components/demo/landing";
-import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, VerdictGlyph } from "@/components/demo/ui";
+import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, type IconName, VerdictGlyph } from "@/components/demo/ui";
 import { comingNext, homeBox, howItWorks, mondayExample, PILE_LABEL, workingToday, type MondayPile } from "@/content/home";
 import { DotField } from "@/components/visual/dot-field";
 
@@ -139,31 +139,25 @@ function Hero({ model }: { model: string | null }) {
         <div aria-hidden className="absolute -right-40 top-10 size-[560px] rounded-full bg-electric/10 blur-[120px]" />
         <DotField shape="blob" center={[0.74, 0.5]} mobileCenter={[0.5, 0.27]} size={0.62} cell={5} className="absolute inset-0" />
 
-        <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-white/45 sm:inset-x-8">
+        <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between text-sm font-semibold text-white/45 sm:inset-x-8">
           <span>The Anti-Roadmap</span>
           <span className="hidden sm:inline">4 AI agents · DO / DEFER / DROP</span>
         </div>
 
         <div className="relative z-10 flex min-h-[min(880px,94svh)] flex-col justify-end px-6 pb-10 pt-[58svh] sm:px-10 sm:pb-14 md:pt-28 lg:w-[58%] lg:justify-center lg:px-14">
-          <figure className="relative">
-            <span aria-hidden className="absolute -left-1 -top-12 select-none font-serif text-[6rem] leading-none text-electric sm:-top-16 sm:text-[8rem]">
-              &ldquo;
-            </span>
-            <h1 className="relative font-serif text-[clamp(2.3rem,4.4vw,4.1rem)] font-normal italic leading-[1.02] tracking-[-0.01em]">
-              <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
-              <MaskLine delay={0.27}>
-                said{" "}
-                <span className="rounded-xl border border-cut bg-cut/20 px-2.5 text-white shadow-[0_0_30px_rgba(224,68,47,0.4)]">no</span> to
-              </MaskLine>{" "}
-              <MaskLine delay={0.39}>almost everything.</MaskLine>
-            </h1>
-          </figure>
+          <h1 className="text-[clamp(2.6rem,5.6vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.012em]">
+            <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
+            <MaskLine delay={0.27}>
+              said <span className="text-[#ff6a55] [text-shadow:0_0_40px_rgba(224,68,47,0.5)]">no</span> to
+            </MaskLine>{" "}
+            <MaskLine delay={0.39}>
+              <span className="text-white/45">almost everything.</span>
+            </MaskLine>
+          </h1>
 
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.6 }}>
-            <p className="mt-10 border-l-4 border-electric pl-4 text-[clamp(1rem,1.6vw,1.3rem)] font-bold uppercase leading-snug tracking-[0.1em]">
-              Build yours.
-              <br />
-              One focused week at a time.
+            <p className="mt-7 max-w-md text-xl leading-snug text-white/75 sm:text-2xl">
+              Build yours, one focused week at a time. Your 4 AI agents help you cut the rest.
             </p>
             <p className="mt-8 flex flex-wrap items-center gap-2 text-white/70">
               <span className="sr-only">Every new idea gets one answer: </span>
@@ -183,7 +177,7 @@ function Hero({ model }: { model: string | null }) {
                 Meet your AI agents
               </SectionLink>
             </div>
-            <p className="mt-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/45">
+            <p className="mt-8 flex items-center gap-2 text-sm font-semibold text-white/45">
               <span className={`size-2 rounded-full ${model ? "animate-pulse bg-electric" : "bg-white/30"}`} aria-hidden />
               {model ? <span>Live AI · {model}</span> : <span className="normal-case tracking-normal">The AI review is switched off on this server right now.</span>}
             </p>
@@ -200,7 +194,7 @@ function TryIt() {
       <div className="mx-auto grid max-w-[1320px] items-center gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-5">
           <Eyebrow>Try it</Eyebrow>
-          <h2 className="mt-4 text-[clamp(2.4rem,5vw,4.4rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+          <h2 className="mt-4 text-[clamp(2.4rem,5vw,4.4rem)] font-bold leading-[0.95] tracking-[-0.012em]">
             Too much for <span className="text-quiet">one week?</span>
           </h2>
           <p className="mt-4 text-lg text-slate">Tap tasks in. Sort. Drag the box.</p>
@@ -219,7 +213,7 @@ function Team() {
       <div className="mx-auto max-w-[1320px]">
         <Reveal className="text-center">
           <Eyebrow>The Anti-Roadmap</Eyebrow>
-          <h2 className="mt-4 text-[clamp(2.2rem,4.8vw,4.2rem)] font-semibold leading-[0.95] tracking-[-0.05em]">Your 4 AI agents.</h2>
+          <h2 className="mt-4 text-[clamp(2.2rem,4.8vw,4.2rem)] font-bold leading-[0.95] tracking-[-0.012em]">Your 4 AI agents.</h2>
           <p className="mt-4 text-lg text-slate">Four views. One answer. Your call.</p>
         </Reveal>
         <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -251,7 +245,7 @@ function Answers() {
             <motion.li whileHover={{ scale: 1.02 }} className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 sm:p-10 ${a.tone}`}>
               <VerdictGlyph verdict={a.v} className="size-10" />
               <div>
-                <p className="text-5xl font-semibold tracking-[-0.04em] sm:text-6xl">{a.v}</p>
+                <p className="font-display text-5xl font-bold tracking-[-0.022em] sm:text-6xl">{a.v}</p>
                 <p className="mt-2 text-lg opacity-85">{a.line}</p>
               </div>
             </motion.li>
@@ -262,13 +256,22 @@ function Answers() {
   );
 }
 
+// One small icon per step; colours echo the pages they lead to (green week, yellow defer).
+const STEP_LOOK: Record<(typeof howItWorks)[number]["step"], { icon: IconName; tone: string }> = {
+  "01": { icon: "pen", tone: "bg-electric-soft text-electric-ink" },
+  "02": { icon: "calendar", tone: "bg-go-soft text-go" },
+  "03": { icon: "users", tone: "bg-lavender-soft text-charcoal" },
+  "04": { icon: "question", tone: "bg-sun-soft text-charcoal" },
+  "05": { icon: "check", tone: "bg-charcoal text-electric" },
+};
+
 function HowItWorks() {
   return (
     <section id="how" className="scroll-mt-24 px-5 py-20 sm:py-28">
       <div className="mx-auto max-w-[1320px]">
         <Reveal className="max-w-3xl">
           <Eyebrow>How it works</Eyebrow>
-          <h1 className="mt-4 text-[clamp(2.6rem,6vw,5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+          <h1 className="mt-4 text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[0.95] tracking-[-0.012em]">
             Five steps. <span className="text-quiet">You decide.</span>
           </h1>
         </Reveal>
@@ -276,8 +279,13 @@ function HowItWorks() {
           {howItWorks.map((item, i) => (
             <Reveal key={item.step} delay={i * 0.08}>
               <motion.li whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
-                <span className="font-mono text-sm text-electric-ink">{item.step}</span>
-                <h2 className="mt-10 text-2xl font-semibold tracking-tight">{item.title}</h2>
+                <div className="flex items-center justify-between">
+                  <span className={`grid size-12 place-items-center rounded-2xl ${STEP_LOOK[item.step].tone}`}>
+                    <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
+                  </span>
+                  <span className="font-mono text-sm text-quiet">{item.step}</span>
+                </div>
+                <h2 className="mt-8 text-2xl font-bold tracking-tight">{item.title}</h2>
                 <p className="mt-2 text-slate">{item.body}</p>
               </motion.li>
             </Reveal>
@@ -324,13 +332,13 @@ function Closing({ secondary }: { secondary: ReactNode }) {
       <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-charcoal px-6 py-24 text-center text-white sm:px-12 sm:py-32">
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
         <DotField shape="torus" cell={6} size={0.95} className="absolute inset-0 opacity-40" speed={0.6} />
-        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-bold leading-[0.95] tracking-[-0.012em]">
           Say no. <span className="text-electric">Build what matters.</span>
         </h2>
         <div className="relative mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/intake"
-            className="group inline-flex items-center gap-3 rounded-full bg-electric px-9 py-5 text-base font-extrabold uppercase tracking-[0.12em] text-charcoal ring-4 ring-electric/20 transition-transform duration-300 hover:scale-[1.03]"
+            className="group inline-flex items-center gap-3 rounded-full bg-electric px-9 py-5 text-[15px] caps text-charcoal ring-4 ring-electric/20 transition-transform duration-300 hover:scale-[1.03]"
           >
             Get started
             <Icon name="arrow" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
@@ -342,7 +350,7 @@ function Closing({ secondary }: { secondary: ReactNode }) {
   );
 }
 
-const ghost = "rounded-full px-6 py-4 text-sm font-bold uppercase tracking-[0.08em] text-white ring-2 ring-white/30 transition-colors hover:bg-white/10";
+const ghost = "rounded-full px-6 py-4 text-[13px] caps text-white ring-2 ring-white/30 transition-colors hover:bg-white/10";
 
 export function Home({ model }: { model: string | null }) {
   return (

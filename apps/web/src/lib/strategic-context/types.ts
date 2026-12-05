@@ -28,6 +28,11 @@ export type StrategicContextDetails = {
   stage: Stage;
   team_size: number;
   primary_goal: string;
+  goal_baseline: string;
+  customer_problem: string;
+  evidence: string;
+  runway: string;
+  main_blocker: string;
   goal_deadline: string | null;
   secondary_goals: string[];
   weekly_capacity_hours: number;
@@ -54,6 +59,11 @@ export type DetailsInput = {
   stage: string;
   team_size: number | string;
   primary_goal: string;
+  goal_baseline: string;
+  customer_problem: string;
+  evidence: string;
+  runway: string;
+  main_blocker: string;
   goal_deadline: string | null;
   secondary_goals: string[];
   weekly_capacity_hours: number | string;
@@ -65,11 +75,16 @@ export const FIELD_NAMES = [
   "product_description",
   "stage",
   "team_size",
+  "customer_problem",
+  "evidence",
   "primary_goal",
+  "goal_baseline",
   "goal_deadline",
-  "secondary_goals",
+  "runway",
   "weekly_capacity_hours",
+  "main_blocker",
   "constraints",
+  "secondary_goals",
 ] as const;
 export type FieldName = (typeof FIELD_NAMES)[number];
 
@@ -83,7 +98,12 @@ export const EMPTY_FORM_VALUES: FormValues = {
   stage: "",
   team_size: "",
   primary_goal: "",
+  goal_baseline: "",
   goal_deadline: "",
+  customer_problem: "",
+  evidence: "",
+  runway: "",
+  main_blocker: "",
   secondary_goals: "",
   weekly_capacity_hours: "",
   constraints: "",
@@ -96,7 +116,12 @@ export function formValuesFromDetails(details: StrategicContextDetails): FormVal
     stage: details.stage,
     team_size: String(details.team_size),
     primary_goal: details.primary_goal,
+    goal_baseline: details.goal_baseline,
     goal_deadline: details.goal_deadline ?? "",
+    customer_problem: details.customer_problem,
+    evidence: details.evidence,
+    runway: details.runway,
+    main_blocker: details.main_blocker,
     secondary_goals: details.secondary_goals.join("\n"),
     weekly_capacity_hours: String(details.weekly_capacity_hours),
     constraints: details.constraints.join("\n"),

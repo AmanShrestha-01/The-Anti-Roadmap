@@ -1,56 +1,83 @@
 "use client";
 
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
-import { useActionState, useEffect, useRef, useState, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { createDraftAction, type FormState } from "@/app/intake/actions";
 import { AgentIcon } from "@/components/agents/agents";
 import { EASE, Icon } from "@/components/demo/ui";
 import { REVIEWERS } from "@/lib/review/present";
-import { cardProblem, firstCardWithError, SETUP_CARDS, SUMMARY_STEP, type SetupCard } from "@/lib/strategic-context/cards";
-import { EMPTY_FORM_VALUES, FIELD_NAMES, STAGES, STAGE_HINTS, STAGE_LABELS, type FormValues } from "@/lib/strategic-context/types";
+import {
+  firstStepWithError,
+  SETUP_STEPS,
+  stepProblem,
+  SUMMARY_STEP,
+  type SetupCard,
+  type SetupStep,
+} from "@/lib/strategic-context/cards";
+import {
+  EMPTY_FORM_VALUES,
+  FIELD_NAMES,
+  STAGES,
+  STAGE_HINTS,
+  STAGE_LABELS,
+  type FieldName,
+  type FormValues,
+} from "@/lib/strategic-context/types";
 
 import { FormAlert } from "./form-alert";
 import { SetupVisual } from "./setup-visual";
 
 /**
- * Company setup as flash cards: one question at a time, then a summary to check before
- * the draft is created. The answers travel in hidden fields of one form, so the server
- * action and the API's validation are the same as before; nothing here decides what is
- * valid beyond "a required answer is not blank".
+ * Company setup in six short steps, then a summary to check before the draft is created
+ * (ADR-030). The answers travel in hidden fields of one form, so the server action and
+ * the API's validation are unchanged; nothing here decides what is valid beyond "a
+ * required answer is not blank".
  */
 
 const initialState: FormState = { message: null, fieldErrors: {}, values: null, outcomeUnknown: false };
 
-const inputBase =
-  "block w-full border-0 border-b-2 border-charcoal/15 bg-transparent px-0 pb-3 pt-2 text-2xl font-medium text-charcoal placeholder:text-quiet/50 focus:border-electric focus:outline-none focus:ring-0 sm:text-3xl";
+const fieldBase =
+  "block w-full rounded-2xl border border-charcoal/[0.09] bg-white/70 px-5 font-medium tracking-[-0.015em] text-charcoal shadow-[inset_0_1px_2px_rgba(23,25,35,0.04)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/50 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_5px_rgba(28,207,106,0.14)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-cut";
+const fieldBig = `${fieldBase} py-4 text-2xl sm:text-[1.7rem]`;
+const fieldSmall = `${fieldBase} py-3.5 text-lg`;
+
+/** The control that should take focus for a field: the checked stage, or the field itself. */
+function fieldNode(root: ParentNode, name: FieldName): HTMLElement | null {
+  return (
+    root.querySelector<HTMLElement>(`[data-field="${name}"]:checked`) ?? root.querySelector<HTMLElement>(`[data-field="${name}"]`)
+  );
+}
 
 export function IntakeCards() {
   const [state, formAction, pending] = useActionState(createDraftAction, initialState);
   const [values, setValues] = useState<FormValues>(EMPTY_FORM_VALUES);
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
-  const [local, setLocal] = useState<string | null>(null);
+  const [local, setLocal] = useState<{ name: FieldName; message: string } | null>(null);
   const [seen, setSeen] = useState(state);
-  // The step last focused; a new step (by the founder or after an error) takes focus.
   const focusedStep = useRef(0);
+  // The field to focus when the step mounts after a server error; otherwise its first.
+  const [focusName, setFocusName] = useState<FieldName | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // A new result from the server: keep what was typed and go to the first problem.
   if (state !== seen) {
     setSeen(state);
     if (state.values) setValues(state.values);
-    const first = firstCardWithError(state.fieldErrors);
+    const first = firstStepWithError(state.fieldErrors);
     if (first !== null) {
+      setFocusName(first.name);
       setDir(-1);
-      setStep(first);
+      setStep(first.step);
     }
   }
 
-  const card: SetupCard | undefined = SETUP_CARDS[step];
+  const current: SetupStep | undefined = SETUP_STEPS[step];
   const errors = state.fieldErrors;
 
-  // AnimatePresence mounts the new card only after the old one has left, so the effect
-  // only marks focus as due; the card takes it when it mounts (see `takeFocus`).
+  // AnimatePresence mounts the new step only after the old one has left, so the effect
+  // only marks focus as due; the step takes it when it mounts (see `takeFocus`).
   const focusDue = useRef(false);
   useEffect(() => {
     if (focusedStep.current === step) return;
@@ -61,123 +88,104 @@ export function IntakeCards() {
   const takeFocus = (node: HTMLElement | null) => {
     if (!node || !focusDue.current) return;
     focusDue.current = false;
-    // The checked stage, else the first one, else the card's own field. The summary has none.
-    const target =
-      node.querySelector<HTMLElement>('input[name="stage-choice"]:checked') ??
-      node.querySelector<HTMLElement>('input[name="stage-choice"], input, textarea');
-    target?.focus({ preventScroll: true });
+    const name = focusName ?? SETUP_STEPS[step]?.cards[0]?.name;
+    if (name) fieldNode(node, name)?.focus({ preventScroll: true });
   };
 
   const go = (next: number) => {
     setLocal(null);
+    setFocusName(null);
     setDir(next > step ? 1 : -1);
     setStep(Math.max(0, Math.min(SUMMARY_STEP, next)));
   };
 
-  const set = (value: string) => {
-    if (!card) return;
-    setLocal(null);
-    setValues((v) => ({ ...v, [card.name]: value }));
+  const set = (name: FieldName, value: string) => {
+    if (local?.name === name) setLocal(null);
+    setValues((v) => ({ ...v, [name]: value }));
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     if (step === SUMMARY_STEP) return; // the real submission
     event.preventDefault();
-    if (!card) return;
-    const problem = cardProblem(card, values[card.name]);
+    if (!current) return;
+    const problem = stepProblem(current, values);
     if (problem) {
       setLocal(problem);
+      if (formRef.current) fieldNode(formRef.current, problem.name)?.focus();
       return;
     }
     go(step + 1);
   };
 
-  const fieldError = card ? (local ?? errors[card.name] ?? null) : null;
-  const describedBy = card ? [card.hint ? `${card.name}-hint` : null, fieldError ? `${card.name}-error` : null].filter(Boolean).join(" ") || undefined : undefined;
+  // Enter moves to the next question in the step, and from the last one to the next step.
+  // Shift+Enter still adds a line in a long answer. Buttons keep their own Enter behaviour.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return;
+    event.preventDefault();
+    const names = current?.cards.map((c) => c.name) ?? [];
+    const at = names.indexOf(target.dataset.field as FieldName);
+    const next = at >= 0 ? names[at + 1] : undefined;
+    const node = next ? fieldNode(event.currentTarget, next) : null;
+    if (node) node.focus();
+    else event.currentTarget.requestSubmit();
+  };
+
+  const errorFor = (name: FieldName) => (local?.name === name ? local.message : (errors[name] ?? null));
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <form action={formAction} onSubmit={onSubmit} noValidate className="min-w-0" aria-describedby="intake-status">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
+        <form
+          ref={formRef}
+          action={formAction}
+          onSubmit={onSubmit}
+          onKeyDown={onKeyDown}
+          noValidate
+          className="min-w-0"
+          aria-describedby="intake-status"
+        >
           {FIELD_NAMES.map((name) => (
             <textarea key={name} name={name} value={values[name]} readOnly hidden aria-hidden tabIndex={-1} />
           ))}
 
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-quiet">Set up your company</p>
+          <h1 className="text-4xl font-bold leading-[1.05] tracking-[-0.022em] text-charcoal sm:text-5xl">
+            Six questions.
+            <span className="block text-quiet/60">Then your agents get to work.</span>
+          </h1>
           <Progress step={step} onJump={go} errors={errors} />
 
           <div id="intake-status" className="mt-6 empty:hidden">
             <FormAlert message={state.message} />
           </div>
 
-          <div className="relative mt-6 min-h-[360px]">
+          <div className="relative mt-6 min-h-[420px]">
             <AnimatePresence mode="wait" initial={false} custom={dir}>
               <motion.section
                 key={step}
                 ref={takeFocus}
                 custom={dir}
-                initial={{ opacity: 0, x: dir * 40, filter: "blur(6px)" }}
-                animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, x: dir * -40, filter: "blur(6px)" }}
-                transition={{ duration: 0.35, ease: EASE }}
-                className="rounded-[32px] bg-white p-7 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] sm:p-10"
+                initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -12, scale: 0.985 }}
+                transition={{ duration: 0.4, ease: EASE }}
+                className="rounded-[32px] bg-white/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_40px_80px_-48px_rgba(23,25,35,0.45)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-10"
               >
-                {card ? (
-                  <>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-electric-ink">
-                        {String(step + 1).padStart(2, "0")} / {String(SETUP_CARDS.length).padStart(2, "0")}
-                      </span>
-                      {card.agent ? (
-                        <span className="inline-flex items-center gap-2 rounded-full bg-shell px-2.5 py-1 text-xs font-medium text-slate">
-                          <AgentIcon role={card.agent} className="size-5 rounded-md" />
-                          {REVIEWERS[card.agent].name} uses this
-                        </span>
-                      ) : null}
-                    </div>
-                    <CardInput card={card} value={values[card.name]} onChange={set} error={fieldError} describedBy={describedBy} />
-                    {card.hint ? (
-                      <p id={`${card.name}-hint`} className="mt-3 text-sm text-quiet">
-                        {card.hint}
-                      </p>
-                    ) : null}
-                    {fieldError ? (
-                      <p id={`${card.name}-error`} className="mt-3 text-sm font-medium text-error">
-                        {fieldError}
-                      </p>
-                    ) : null}
-                    <div className="mt-10 flex items-center justify-between gap-3">
-                      {step > 0 ? (
-                        <button type="button" onClick={() => go(step - 1)} className={navBtn}>
-                          <Icon name="back" className="size-4" /> Back
-                        </button>
-                      ) : (
-                        <span />
-                      )}
-                      <div className="flex items-center gap-2">
-                        {card.optional && values[card.name].trim() === "" ? (
-                          <button type="button" onClick={() => go(step + 1)} className={navBtn}>
-                            Skip
-                          </button>
-                        ) : null}
-                        <button type="submit" className={nextBtn}>
-                          Next <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-0.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </>
+                {current ? (
+                  <StepBody step={current} index={step} values={values} onChange={set} errorFor={errorFor} onBack={() => go(step - 1)} />
                 ) : (
                   <Summary values={values} errors={errors} onEdit={go} pending={pending} onBack={() => go(step - 1)} />
                 )}
               </motion.section>
             </AnimatePresence>
           </div>
-          <p className="mt-4 text-center text-xs text-quiet">Saved until the server restarts. Nothing confidential, please.</p>
+          <p className="mt-4 text-center text-xs text-quiet">Kept until the server restarts. Nothing confidential, please.</p>
         </form>
 
-        <div className="order-first lg:order-none">
+        <div className="order-first hidden lg:order-none lg:block">
           <div className="lg:sticky lg:top-24">
-            <SetupVisual active={card?.agent ?? null} />
+            <SetupVisual active={current?.agent ?? null} />
           </div>
         </div>
       </div>
@@ -186,31 +194,135 @@ export function IntakeCards() {
 }
 
 const navBtn =
-  "inline-flex items-center gap-2 rounded-full px-5 py-3 text-[13px] font-bold uppercase tracking-[0.08em] text-slate transition-colors hover:bg-shell hover:text-charcoal";
+  "inline-flex items-center gap-2 rounded-full px-5 py-3 text-[13px] caps text-slate transition-colors hover:bg-shell hover:text-charcoal";
 const nextBtn =
-  "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-white transition-colors duration-300 hover:bg-electric hover:text-charcoal disabled:opacity-60";
+  "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-[background-color,color,transform] duration-300 hover:bg-electric hover:text-charcoal active:scale-[0.98] disabled:opacity-60";
+
+function StepBody({
+  step,
+  index,
+  values,
+  onChange,
+  errorFor,
+  onBack,
+}: {
+  step: SetupStep;
+  index: number;
+  values: FormValues;
+  onChange: (name: FieldName, value: string) => void;
+  errorFor: (name: FieldName) => string | null;
+  onBack: () => void;
+}) {
+  const single = step.cards.length === 1;
+  const hasLong = step.cards.some((c) => c.kind === "long");
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="kicker text-electric-ink">
+          {index + 1} of {SETUP_STEPS.length}
+          {single ? (
+            <>
+              {" "}
+              <span className="text-charcoal/25">·</span> {step.title}
+            </>
+          ) : null}
+        </p>
+        <span className="inline-flex items-center gap-2 rounded-full bg-shell/80 py-1 pl-1 pr-3 text-xs font-medium text-slate">
+          <AgentIcon role={step.agent} className="size-6 rounded-full" />
+          Read by {REVIEWERS[step.agent].name} ({REVIEWERS[step.agent].role})
+        </span>
+      </div>
+      {single ? null : (
+        <h2 className="mt-5 text-4xl font-bold tracking-[-0.022em] text-charcoal sm:text-5xl">{step.title}</h2>
+      )}
+      <div className={single ? "" : "mt-8 space-y-8"}>
+        {step.cards.map((card) => (
+          <CardInput
+            key={card.name}
+            card={card}
+            big={single}
+            value={values[card.name]}
+            onChange={(v) => onChange(card.name, v)}
+            error={errorFor(card.name)}
+          />
+        ))}
+      </div>
+
+      <p className="mt-8 flex items-start gap-2.5 border-t border-charcoal/[0.06] pt-5 text-sm text-slate">
+        <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
+        <span>
+          {step.why}
+          {step.source ? <span className="text-quiet"> {step.source}</span> : null}
+        </span>
+      </p>
+
+      <div className="mt-6 flex items-center justify-between gap-3">
+        {index > 0 ? (
+          <button type="button" onClick={onBack} className={navBtn}>
+            <Icon name="back" className="size-4" /> Back
+          </button>
+        ) : (
+          <KeyHint long={hasLong} />
+        )}
+        <button type="submit" className={`${nextBtn} ml-auto`}>
+          {index === SETUP_STEPS.length - 1 ? "Review" : "Next"}
+          <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-0.5" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** How to move on by keyboard; Shift+Enter matters only where a new line is allowed. */
+function KeyHint({ long }: { long: boolean }) {
+  return (
+    <p className="hidden items-center gap-2 text-xs text-quiet sm:flex" aria-hidden>
+      <kbd className={kbd}>
+        Enter <Icon name="enter" className="size-3" />
+      </kbd>
+      next
+      {long ? (
+        <>
+          <span className="mx-1 text-charcoal/20">·</span>
+          <kbd className={kbd}>Shift</kbd>+<kbd className={kbd}>Enter</kbd>
+          new line
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+const kbd =
+  "inline-flex items-center gap-1 rounded-md border border-charcoal/15 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-charcoal shadow-[0_1px_0_rgba(23,25,35,0.12)]";
 
 function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) => void; errors: FormState["fieldErrors"] }) {
   return (
-    <nav aria-label="Questions" className="mt-4">
-      <ol className="flex gap-1.5">
-        {[...SETUP_CARDS, null].map((card, i) => {
-          const label = card ? card.label : "Check your answers";
-          const bad = card ? Boolean(errors[card.name]) : false;
+    <nav aria-label="Steps" className="mt-8">
+      <ol className="grid grid-cols-7 gap-1.5">
+        {[...SETUP_STEPS, null].map((s, i) => {
+          const label = s ? s.title : "Review";
+          const bad = s ? s.cards.some((c) => Boolean(errors[c.name])) : false;
           return (
-            <li key={i} className="flex-1">
+            <li key={label}>
               <button
                 type="button"
                 onClick={() => onJump(i)}
                 aria-label={`Go to: ${label}`}
                 aria-current={i === step ? "step" : undefined}
-                className="block w-full py-2"
+                className="group block w-full pb-1 pt-2 text-left"
               >
                 <span
-                  className={`block h-1.5 rounded-full transition-colors duration-300 ${
-                    bad ? "bg-cut" : i < step ? "bg-electric" : i === step ? "bg-charcoal" : "bg-charcoal/10"
+                  className={`block h-1 rounded-full transition-colors duration-500 ${
+                    bad ? "bg-cut" : i < step ? "bg-electric" : i === step ? "bg-charcoal" : "bg-charcoal/10 group-hover:bg-charcoal/25"
                   }`}
                 />
+                <span
+                  className={`mt-2 hidden truncate text-xs transition-colors sm:block ${
+                    i === step ? "font-semibold text-charcoal" : "text-quiet group-hover:text-charcoal"
+                  }`}
+                >
+                  {s ? s.title.replace(/^Your (.)/, (_, c: string) => c.toUpperCase()) : "Review"}
+                </span>
               </button>
             </li>
           );
@@ -222,45 +334,71 @@ function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) 
 
 function CardInput({
   card,
+  big,
   value,
   onChange,
   error,
-  describedBy,
 }: {
   card: SetupCard;
+  big: boolean;
   value: string;
   onChange: (value: string) => void;
   error: string | null;
-  describedBy: string | undefined;
 }) {
-  const question = "mt-6 block text-3xl font-semibold leading-tight tracking-[-0.03em] text-charcoal sm:text-4xl";
-  const common = { id: card.name, value, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy } as const;
+  const question = big
+    ? "mt-6 block font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.02em] text-charcoal sm:text-[2.6rem]"
+    : "block text-lg font-semibold tracking-[-0.02em] text-charcoal";
+  const hintId = card.hint ? `${card.name}-hint` : undefined;
+  const errorId = error ? `${card.name}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
+  const common = {
+    id: card.name,
+    "data-field": card.name,
+    value,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": describedBy,
+  } as const;
+  const optional = card.optional ? (
+    <span className="ml-2 align-middle text-xs font-medium tracking-normal text-quiet">Optional</span>
+  ) : null;
+  const hint = card.hint ? (
+    <p id={hintId} className={big ? "mt-3 text-base text-quiet" : "mt-1 text-sm text-quiet"}>
+      {card.hint}
+    </p>
+  ) : null;
+  const err = error ? (
+    <p id={errorId} className="mt-2 text-sm font-medium text-error">
+      {error}
+    </p>
+  ) : null;
+  const gap = big ? "mt-7" : "mt-3";
 
   if (card.kind === "stage") {
     return (
       <fieldset aria-describedby={describedBy} data-invalid={error ? "true" : undefined}>
         <legend className={question}>{card.label}</legend>
-        <div className="mt-8 grid gap-3 sm:grid-cols-2">
+        <div className={`${gap} grid grid-cols-2 gap-2.5 sm:grid-cols-4`}>
           {STAGES.map((stage) => (
             <label
               key={stage}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-charcoal/10 bg-white p-4 transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft"
+              className="relative flex cursor-pointer flex-col gap-0.5 rounded-2xl border border-charcoal/[0.09] bg-white/70 p-4 transition-[border-color,box-shadow,background-color] hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft/70 has-[:checked]:shadow-[0_0_0_4px_rgba(28,207,106,0.12)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal"
             >
               <input
                 type="radio"
                 name="stage-choice"
+                data-field="stage"
                 value={stage}
                 checked={value === stage}
                 onChange={() => onChange(stage)}
-                className="size-4 accent-electric"
+                // Invisible but covering the tile, so the tile itself is the radio to click.
+                className="absolute inset-0 cursor-pointer appearance-none rounded-2xl opacity-0"
               />
-              <span>
-                <span className="block font-semibold text-charcoal">{STAGE_LABELS[stage]}</span>
-                <span className="block text-sm text-quiet">{STAGE_HINTS[stage]}</span>
-              </span>
+              <span className="font-semibold text-charcoal">{STAGE_LABELS[stage]}</span>
+              <span className="text-xs leading-snug text-quiet">{STAGE_HINTS[stage]}</span>
             </label>
           ))}
         </div>
+        {err}
       </fieldset>
     );
   }
@@ -269,16 +407,17 @@ function CardInput({
     <div>
       <label htmlFor={card.name} className={question}>
         {card.label}
-        {card.optional ? <span className="ml-2 align-middle text-sm font-normal tracking-normal text-quiet">Optional</span> : null}
+        {optional}
       </label>
-      <div className="mt-8">
+      {hint}
+      <div className={gap}>
         {card.kind === "long" ? (
           <textarea
             {...common}
             rows={2}
             placeholder={card.placeholder}
             onChange={(e) => onChange(e.target.value)}
-            className={`${inputBase} min-h-24 resize-none text-xl [field-sizing:content] sm:text-2xl`}
+            className={`${big ? fieldBig : fieldSmall} min-h-24 resize-none leading-snug [field-sizing:content] ${big ? "!text-xl sm:!text-2xl" : ""}`}
           />
         ) : (
           <input
@@ -288,12 +427,12 @@ function CardInput({
             placeholder={card.placeholder ?? (card.kind === "number" ? "0" : undefined)}
             autoComplete={card.name === "company_name" ? "organization" : "off"}
             onChange={(e) => onChange(e.target.value)}
-            className={inputBase}
+            className={big ? fieldBig : fieldSmall}
           />
         )}
       </div>
       {card.picks ? (
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           {card.picks.map((pick) => (
             <motion.button
               key={pick}
@@ -301,8 +440,8 @@ function CardInput({
               whileTap={{ scale: 0.92 }}
               onClick={() => onChange(pick)}
               aria-pressed={value === pick}
-              className={`min-w-12 rounded-full border-2 px-4 py-2 font-mono text-sm font-semibold transition-colors ${
-                value === pick ? "border-charcoal bg-charcoal text-white" : "border-charcoal/10 text-charcoal hover:border-charcoal/40"
+              className={`min-w-12 rounded-full px-4 py-2 text-sm font-semibold tabular-nums ring-1 transition-colors ${
+                value === pick ? "bg-charcoal text-white ring-charcoal" : "bg-white/70 text-charcoal ring-charcoal/10 hover:ring-charcoal/40"
               }`}
             >
               {pick}
@@ -310,6 +449,7 @@ function CardInput({
           ))}
         </div>
       ) : null}
+      {err}
     </div>
   );
 }
@@ -329,28 +469,49 @@ function Summary({
 }) {
   const shown = (card: SetupCard) => {
     const v = values[card.name].trim();
-    if (!v) return "Skipped";
+    if (!v) return "Not set";
     if (card.kind === "stage") return STAGE_LABELS[v as keyof typeof STAGE_LABELS] ?? v;
+    if (card.name === "team_size") return `${v} ${v === "1" ? "person" : "people"}`;
+    if (card.name === "weekly_capacity_hours") return `${v} h`;
     return v.split(/\r?\n/).filter(Boolean).join(" · ");
   };
   return (
     <div>
-      <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-electric-ink">All set</span>
-      <h2 className="mt-6 text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Check your answers.</h2>
-      <dl className="mt-6 divide-y divide-charcoal/[0.06]">
-        {SETUP_CARDS.map((card, i) => (
-          <div key={card.name} className="flex items-start gap-4 py-3">
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs text-quiet">{card.label}</dt>
-              <dd className={`mt-0.5 font-medium ${values[card.name].trim() ? "text-charcoal" : "text-quiet"}`}>{shown(card)}</dd>
-              {errors[card.name] ? <dd className="mt-0.5 text-sm font-medium text-error">{errors[card.name]}</dd> : null}
-            </div>
-            <button type="button" onClick={() => onEdit(i)} className="shrink-0 text-sm font-semibold text-electric-ink underline-offset-4 hover:underline">
-              Edit<span className="sr-only">: {card.label}</span>
-            </button>
-          </div>
-        ))}
-      </dl>
+      <p className="kicker inline-flex items-center gap-2 text-electric-ink">
+        <Icon name="check" className="size-4" /> All six done
+      </p>
+      <h2 className="mt-4 text-4xl font-bold tracking-[-0.02em] sm:text-5xl">Check your answers.</h2>
+      <p className="mt-2 text-lg text-slate">Your AI agents read these first. Nothing is final until you confirm.</p>
+      <div className="mt-8 divide-y divide-charcoal/[0.06] overflow-hidden rounded-3xl bg-shell/50 ring-1 ring-charcoal/[0.05]">
+        {SETUP_STEPS.map((s, i) => {
+          const bad = s.cards.some((c) => Boolean(errors[c.name]));
+          return (
+            <section key={s.title} aria-label={s.title} className={`relative p-5 sm:p-6 ${bad ? "bg-cut-soft/40" : ""}`}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-base font-bold tracking-[-0.02em] text-charcoal">{s.title}</h3>
+                <button
+                  type="button"
+                  onClick={() => onEdit(i)}
+                  className="rounded-full px-3 py-1 text-sm font-semibold text-electric-ink transition-colors hover:bg-white"
+                >
+                  Edit<span className="sr-only">: {s.title}</span>
+                </button>
+              </div>
+              <dl className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                {s.cards.map((card) => (
+                  <div key={card.name} className="contents">
+                    <dt className="text-sm text-quiet">{card.short}</dt>
+                    <dd className={`break-words font-medium leading-snug ${values[card.name].trim() ? "text-charcoal" : "text-quiet"}`}>
+                      {shown(card)}
+                      {errors[card.name] ? <span className="mt-1 block text-sm text-error">{errors[card.name]}</span> : null}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          );
+        })}
+      </div>
       <div className="mt-8 flex items-center justify-between gap-3">
         <button type="button" onClick={onBack} className={navBtn}>
           <Icon name="back" className="size-4" /> Back
@@ -360,7 +521,6 @@ function Summary({
           <Icon name="arrow" className="size-4" />
         </button>
       </div>
-      <p className="mt-4 text-right text-xs text-quiet">Nothing is final. You confirm on the next screen.</p>
     </div>
   );
 }

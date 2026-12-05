@@ -28,6 +28,14 @@ from anti_roadmap_api.orchestration.review.contracts import (
     VerifierFinding,
     VerifierFindings,
 )
+from anti_roadmap_api.orchestration.week_plan.contracts import (
+    CutCase,
+    GoalLink,
+    TaskLoad,
+    WeekAnalystFindings,
+    WeekSkepticFindings,
+    WeekStrategistFindings,
+)
 
 Reply = BaseModel | Exception | Callable[[dict[str, Any]], BaseModel]
 
@@ -59,6 +67,9 @@ class FakeModel:
             VerifierFindings: [verifier()],
             ChallengeAssessment: [challenge_assessment()],
             ReconsiderationDraft: [reconsideration()],
+            WeekAnalystFindings: [week_analyst],
+            WeekStrategistFindings: [week_strategist],
+            WeekSkepticFindings: [week_skeptic],
         }
         self.replies.update(replies or {})
         self.calls: list[Call] = []
@@ -257,3 +268,54 @@ def changed_to_drop() -> ReconsiderationDraft:
         reasoning_changed=["The migration no longer serves the beta goal."],
         why="If the beta runs elsewhere, the migration adds nothing to the goal.",
     )
+
+
+# --- The Monday Sort team: answers built from the tasks they are sent, with no figures
+
+
+def _task_ids(data: dict[str, Any]) -> list[str]:
+    return [t["id"] for t in data["tasks"]]
+
+
+def week_analyst(data: dict[str, Any]) -> WeekAnalystFindings:
+    ids = _task_ids(data)
+    return WeekAnalystFindings(
+        headline="There is more work than hours this week.",
+        load_reading="The list is bigger than the week. The heaviest task shapes it most.",
+        tasks=[TaskLoad(id=ids[0], note="The biggest single block of the week.")],
+    )
+
+
+def week_strategist(data: dict[str, Any]) -> WeekStrategistFindings:
+    ids = _task_ids(data)
+    return WeekStrategistFindings(
+        headline="This week is for getting users in.",
+        focus="Get the first users through signup.",
+        links=[
+            GoalLink(
+                id=i,
+                impact="direct" if n < 2 else "none",
+                why="Moves the goal." if n < 2 else "Does not move the goal now.",
+            )
+            for n, i in enumerate(ids)
+        ],
+    )
+
+
+def week_skeptic(data: dict[str, Any]) -> WeekSkepticFindings:
+    ids = _task_ids(data)
+    return WeekSkepticFindings(
+        headline="Half of this list can wait.",
+        hard_question="Which of these would you still do if nobody were watching?",
+        cuts=[CutCase(id=ids[-1], case="Nothing breaks if it waits.")],
+    )
+
+
+def week_verifier(**overrides: Any) -> VerifierFindings:
+    values: dict[str, Any] = {
+        "verdict_supported": True,
+        "summary": "Each reason matches what the team found.",
+        "findings": [],
+    }
+    values.update(overrides)
+    return VerifierFindings(**values)

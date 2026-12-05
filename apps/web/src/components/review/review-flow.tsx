@@ -396,7 +396,7 @@ export function ReviewFlow({
 
               {values.existing.length < MAX_EXISTING ? (
                 <div className="mt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-quiet">Tap to add a common task</p>
+                  <p className="text-sm font-semibold text-quiet">Tap to add a common task</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {suggestions.map((s) => (
                       <Chip key={s} onClick={() => addTask(s)}>
@@ -497,7 +497,7 @@ export function ReviewFlow({
                 <p className="mt-6 flex items-start gap-2 text-sm text-quiet">
                   <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
                   <span>
-                    Your AI agents Ravenclaw, Slytherin, Gryffindor and Hufflepuff run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to {aiProvider ?? "the AI provider"} for
+                    Your AI agents Ravenclaw (Analyst), Slytherin (Strategist), Gryffindor (Skeptic) and Hufflepuff (Verifier) run on <strong className="font-semibold text-charcoal">{modelName}</strong>. Sent to {aiProvider ?? "the AI provider"} for
                     this review only.
                   </span>
                 </p>
@@ -706,7 +706,7 @@ function FocusHeading({ children, movedRef, className }: { children: ReactNode; 
 function StepHeading({ children, kicker, movedRef }: { children: ReactNode; kicker: string; movedRef: Moved }) {
   return (
     <>
-      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-quiet">{kicker}</p>
+      <p className="text-sm font-semibold text-quiet">{kicker}</p>
       <FocusHeading movedRef={movedRef} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
         {children}
       </FocusHeading>
@@ -833,7 +833,7 @@ function Thinking({ modelName, elapsed }: { modelName: string; elapsed: number }
               <AgentIcon role={role} className="size-10" />
             </motion.span>
             <span className="text-sm">
-              <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-quiet">{REVIEWERS[role].job}</span>
+              <span className="font-semibold">{REVIEWERS[role].name}</span> <span className="text-slate">({REVIEWERS[role].role})</span> <span className="text-quiet">{REVIEWERS[role].job}</span>
             </span>
           </li>
         ))}
@@ -868,7 +868,7 @@ function HandoffNote({
       {handoff.state === "found" ? (
         <>
           From your Monday Sort: this week&apos;s tasks are filled in
-          {handoff.prefill.idea ? <> and &ldquo;{handoff.prefill.idea.title}&rdquo; is the idea to check</> : null}. Check them, then carry on.{" "}
+          {handoff.prefill.idea ? <> and <strong className="font-semibold text-charcoal">{handoff.prefill.idea.title}</strong> is the idea to check</> : null}. Check them, then carry on.{" "}
           {back("Back to my week")}
         </>
       ) : (

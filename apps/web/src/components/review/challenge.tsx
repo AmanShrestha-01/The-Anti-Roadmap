@@ -77,7 +77,7 @@ export function ChallengePanel({
   return (
     <section id="challenge" aria-labelledby={`${id}-title`} className={`${surface} scroll-mt-24 p-6 sm:p-8`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+        <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-bold tracking-tight">
           <Icon name="question" /> Disagree? Push back.
         </h2>
         <span className="rounded-full bg-shell px-3 py-1 font-mono text-[11px] text-slate">
@@ -124,7 +124,7 @@ export function ChallengePanel({
           <div className="rounded-2xl bg-electric-soft p-4 text-sm">
             <p className="font-semibold">Your review team is thinking again ({modelName}).</p>
             <p className="mt-1 text-slate">
-              Ravenclaw weighs your points, Slytherin reconsiders, Hufflepuff checks. Then our code checks the numbers again. Usually under a minute; it
+              Ravenclaw (Analyst) weighs your points, Slytherin (Strategist) reconsiders, Hufflepuff (Verifier) checks. Then our code checks the numbers again. Usually under a minute; it
               stops itself after about two and a half.{" "}
               <span aria-hidden className="font-mono tabular-nums">
                 {elapsed} s
@@ -166,7 +166,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       </div>
 
       <figure className="mt-6 rounded-2xl bg-shell p-4">
-        <figcaption className="font-mono text-[10px] uppercase tracking-[0.14em] text-quiet">Your challenge</figcaption>
+        <figcaption className="text-sm font-semibold text-quiet">Your challenge</figcaption>
         <blockquote className="mt-1 whitespace-pre-line text-[15px] text-charcoal">{round.counterevidence}</blockquote>
       </figure>
 
@@ -175,7 +175,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
         <VerdictBadge verdict={round.previous_verdict} />
         <Icon name="arrow" className="size-4 text-quiet" />
         <VerdictBadge verdict={r.verdict} size="lg" />
-        <span className="text-2xl font-bold tracking-tight">{VERDICT_PLAIN[r.verdict]}</span>
+        <span className="font-display text-2xl font-bold tracking-[-0.015em]">{VERDICT_PLAIN[r.verdict]}</span>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-charcoal" : "bg-charcoal/10 text-charcoal"}`}
         >
@@ -236,7 +236,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       <details className="mt-6 rounded-2xl bg-shell/70 p-4 text-sm text-slate">
         <summary className="cursor-pointer font-semibold text-charcoal">How it was checked</summary>
         <p className="mt-3">
-          <span className="font-semibold text-charcoal">Hufflepuff, verifier agent: </span>
+          <span className="font-semibold text-charcoal">Hufflepuff (Verifier): </span>
           {round.verifier.summary}
         </p>
         <div className="mt-3">

@@ -26,6 +26,11 @@ DETAILS = StrategicContextDetails(
     secondary_goals=(),
     weekly_capacity_hours=15,
     constraints=(),
+    goal_baseline="6 beta users",
+    customer_problem="Small B2B teams; today they onboard trial users by hand.",
+    evidence="Three pilot teams asked to keep using it after the trial.",
+    runway="About nine months of savings.",
+    main_blocker="Trial users drop off before they finish setup.",
 )
 
 

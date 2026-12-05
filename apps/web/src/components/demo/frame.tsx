@@ -19,8 +19,8 @@ export const SCREENS = [
 
 export function Wordmark() {
   return (
-    <span className="text-[15px] font-semibold tracking-tight text-charcoal">
-      Anti-<span className="line-through decoration-cut decoration-2">Roadmap</span>
+    <span className="text-[14px] font-extrabold uppercase tracking-[0.06em] text-charcoal">
+      Anti-<span className="line-through decoration-cut decoration-[2.5px]">Roadmap</span>
     </span>
   );
 }
@@ -109,7 +109,7 @@ export function DemoFrame({ children }: { children: ReactNode }) {
               {landing ? (
                 <Link
                   href="/demo/dashboard"
-                  className="rounded-full bg-charcoal px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-electric hover:text-charcoal"
+                  className="rounded-full bg-charcoal px-4 py-2 text-[12px] caps text-white transition-colors hover:bg-electric hover:text-charcoal"
                 >
                   Open prototype
                 </Link>
