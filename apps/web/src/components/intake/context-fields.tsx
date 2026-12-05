@@ -17,7 +17,7 @@ function borderFor(error: string | undefined) {
   return error ? "border-error" : "border-charcoal/10";
 }
 
-const legendClass = "text-2xl font-semibold tracking-[-0.03em] text-charcoal";
+const legendClass = "font-display text-2xl font-bold tracking-[-0.015em] text-charcoal";
 const sectionClass = "rounded-[28px] bg-white/80 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
 
 type FieldProps = {

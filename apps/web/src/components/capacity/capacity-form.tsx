@@ -197,7 +197,7 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex w-full items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60 sm:w-auto"
           >
             {pending ? "Checking…" : "Check capacity"}
           </button>

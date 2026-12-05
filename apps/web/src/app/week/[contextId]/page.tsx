@@ -100,8 +100,8 @@ function Heading({ title, intro, children }: { title: string; intro?: string; ch
         <div aria-hidden className="absolute -bottom-36 right-1/3 size-80 rounded-full bg-sun/15 blur-[110px]" />
         <div aria-hidden className="absolute -bottom-24 -right-10 size-72 rounded-full bg-cut/15 blur-[100px]" />
         <div className="relative">
-          <p className="text-sm font-semibold text-white/50">Monday Sort</p>
-          <h1 className="mt-3 max-w-4xl text-[clamp(2.4rem,5.2vw,4.6rem)] font-semibold leading-[0.98] tracking-[-0.03em]">{title}</h1>
+          <p className="kicker text-electric">Monday Sort</p>
+          <h1 className="mt-3 max-w-4xl text-[clamp(2.4rem,5.2vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.012em]">{title}</h1>
           {intro ? <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">{intro}</p> : null}
           {children}
         </div>

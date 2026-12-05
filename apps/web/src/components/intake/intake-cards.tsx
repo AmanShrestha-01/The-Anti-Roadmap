@@ -150,7 +150,7 @@ export function IntakeCards() {
             <textarea key={name} name={name} value={values[name]} readOnly hidden aria-hidden tabIndex={-1} />
           ))}
 
-          <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.032em] text-charcoal sm:text-5xl">
+          <h1 className="text-4xl font-bold leading-[1.05] tracking-[-0.022em] text-charcoal sm:text-5xl">
             Six questions.
             <span className="block text-quiet/60">Then your agents get to work.</span>
           </h1>
@@ -194,9 +194,9 @@ export function IntakeCards() {
 }
 
 const navBtn =
-  "inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold text-slate transition-colors hover:bg-shell hover:text-charcoal";
+  "inline-flex items-center gap-2 rounded-full px-5 py-3 text-[13px] caps text-slate transition-colors hover:bg-shell hover:text-charcoal";
 const nextBtn =
-  "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-[background-color,color,transform] duration-300 hover:bg-electric hover:text-charcoal active:scale-[0.98] disabled:opacity-60";
+  "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-[background-color,color,transform] duration-300 hover:bg-electric hover:text-charcoal active:scale-[0.98] disabled:opacity-60";
 
 function StepBody({
   step,
@@ -218,7 +218,7 @@ function StepBody({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-semibold text-electric-ink">
+        <p className="kicker text-electric-ink">
           {index + 1} of {SETUP_STEPS.length}
           {single ? (
             <>
@@ -233,7 +233,7 @@ function StepBody({
         </span>
       </div>
       {single ? null : (
-        <h2 className="mt-5 text-4xl font-semibold tracking-[-0.032em] text-charcoal sm:text-5xl">{step.title}</h2>
+        <h2 className="mt-5 text-4xl font-bold tracking-[-0.022em] text-charcoal sm:text-5xl">{step.title}</h2>
       )}
       <div className={single ? "" : "mt-8 space-y-8"}>
         {step.cards.map((card) => (
@@ -346,7 +346,7 @@ function CardInput({
   error: string | null;
 }) {
   const question = big
-    ? "mt-6 block text-[2rem] font-semibold leading-[1.1] tracking-[-0.032em] text-charcoal sm:text-[2.6rem]"
+    ? "mt-6 block font-display text-[2rem] font-bold leading-[1.08] tracking-[-0.02em] text-charcoal sm:text-[2.6rem]"
     : "block text-lg font-semibold tracking-[-0.02em] text-charcoal";
   const hintId = card.hint ? `${card.name}-hint` : undefined;
   const errorId = error ? `${card.name}-error` : undefined;
@@ -477,10 +477,10 @@ function Summary({
   };
   return (
     <div>
-      <p className="inline-flex items-center gap-2 text-sm font-semibold text-electric-ink">
+      <p className="kicker inline-flex items-center gap-2 text-electric-ink">
         <Icon name="check" className="size-4" /> All six done
       </p>
-      <h2 className="mt-4 text-4xl font-semibold tracking-[-0.03em] sm:text-5xl">Check your answers.</h2>
+      <h2 className="mt-4 text-4xl font-bold tracking-[-0.02em] sm:text-5xl">Check your answers.</h2>
       <p className="mt-2 text-lg text-slate">Your AI agents read these first. Nothing is final until you confirm.</p>
       <div className="mt-8 divide-y divide-charcoal/[0.06] overflow-hidden rounded-3xl bg-shell/50 ring-1 ring-charcoal/[0.05]">
         {SETUP_STEPS.map((s, i) => {
@@ -488,7 +488,7 @@ function Summary({
           return (
             <section key={s.title} aria-label={s.title} className={`relative p-5 sm:p-6 ${bad ? "bg-cut-soft/40" : ""}`}>
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-base font-semibold tracking-[-0.02em] text-charcoal">{s.title}</h3>
+                <h3 className="text-base font-bold tracking-[-0.02em] text-charcoal">{s.title}</h3>
                 <button
                   type="button"
                   onClick={() => onEdit(i)}

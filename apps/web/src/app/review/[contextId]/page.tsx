@@ -93,7 +93,7 @@ function Heading({ title, intro, children }: { title: string; intro: string; chi
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pt-32 sm:px-8 sm:pt-36">
       <Eyebrow>AI second opinion</Eyebrow>
-      <h1 className="mt-3 text-4xl font-semibold leading-[1.02] tracking-tight text-charcoal sm:text-6xl">{title}</h1>
+      <h1 className="mt-3 text-4xl font-bold leading-[1.02] tracking-tight text-charcoal sm:text-6xl">{title}</h1>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate">{intro}</p>
       {children}
     </div>

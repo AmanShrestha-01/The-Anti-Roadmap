@@ -46,8 +46,8 @@ export default async function ContextPage({ params }: PageProps<"/intake/[contex
 function Heading({ step, title, intro }: { step: string; title: string; intro: string }) {
   return (
     <div className="max-w-3xl">
-      <p className="text-sm font-semibold text-electric-ink">{step}</p>
-      <h1 className="mt-3 text-[clamp(2.6rem,5.4vw,4.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-charcoal">{title}</h1>
+      <p className="kicker text-electric-ink">{step}</p>
+      <h1 className="mt-3 text-[clamp(2.6rem,5.4vw,4.4rem)] font-bold leading-[0.98] tracking-[-0.012em] text-charcoal">{title}</h1>
       <p className="mt-4 text-xl leading-relaxed text-slate">{intro}</p>
     </div>
   );

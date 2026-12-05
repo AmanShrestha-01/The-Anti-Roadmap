@@ -78,7 +78,7 @@
 @theme inline {
   --font-sans: var(--font-body);
   --font-mono: var(--font-body);
-  --font-display: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
 :root {
@@ -157,7 +157,25 @@ html:has(.demo-root) {
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 650;
-    letter-spacing: -0.035em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
+}
+
+/*
+ * Emphasis in capitals: page kickers and step labels (`kicker`), and buttons and badges
+ * (`caps`). Everything else stays in sentence case, so capitals keep their weight.
+ */
+@utility kicker {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+@utility caps {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }

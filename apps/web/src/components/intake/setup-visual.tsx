@@ -18,7 +18,7 @@ export function SetupVisual({ active = null }: { active?: ReviewerRole | null })
         {active ? `${REVIEWERS[active].name} (${REVIEWERS[active].role}) reads this step` : "Your AI agents"}
       </p>
       <DotField shape="blob" cell={5} size={0.78} className="relative -mx-6 my-2 h-64 sm:-mx-8 sm:h-72" speed={0.8} />
-      <p className="relative text-2xl font-semibold tracking-tight">Your AI agents read this first.</p>
+      <p className="relative font-display text-2xl font-bold tracking-[-0.015em]">Your AI agents read this first.</p>
       <ul className="relative mt-5 space-y-2.5">
         {AGENT_ORDER.map((role) => (
           <li

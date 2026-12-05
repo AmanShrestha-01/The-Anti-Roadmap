@@ -288,10 +288,13 @@ Presentation only; no new features and no change to the API.
 - Setup is six research-backed steps: company, customer, proof, number, fuel (runway and
   hours) and risk. New required answers: who has the problem, what people have actually
   done, and how long the founder can keep going. Every AI role receives them.
-- One typeface (Inter, optical sizes) across the site; sentence-case labels and buttons.
+- Bricolage Grotesque for bold headings and figures, Inter for reading text. Capitals
+  for emphasis only: section labels, buttons and DO / DEFER / DROP.
 - The Monday Sort's agent panel shows one line per agent, reasoning folded away, no
   quote marks. The idea review folds its detail into one drawer.
-- Every page restyled: setup, draft, confirmed, capacity check, Monday Sort and home.
+- Every page restyled: setup, draft, confirmed, capacity check, Monday Sort, home and
+  the scripted demo (landing, dashboard, evaluate, review, outcome). Demo reviewers show
+  their house name and role with the same icons as the live agents.
 
 ### Next in Milestone 3 (not started; needs approval)
 

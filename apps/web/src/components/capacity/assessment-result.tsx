@@ -7,7 +7,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <section>
-      <h3 className="text-sm font-semibold text-charcoal">{title}</h3>
+      <h3 className="kicker font-sans text-charcoal">{title}</h3>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate">
         {items.map((item, i) => (
           <li key={i}>{item}</li>
@@ -42,7 +42,7 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
       <p className="text-sm font-medium text-quiet">
         Week {assessment.week} · context version {assessment.context.version} · {f.completeness} information
       </p>
-      <h2 id="result-heading" className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-charcoal">
+      <h2 id="result-heading" className="mt-2 text-3xl font-bold tracking-[-0.02em] text-charcoal">
         {stale ? "Capacity facts (out of date)" : "Capacity facts"}
       </h2>
       <dl className="mt-6 divide-y divide-charcoal/[0.06] text-[15px]">

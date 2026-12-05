@@ -680,9 +680,12 @@ Status values: Accepted, Superseded, Proposed.
   - `customer_problem`, `evidence` and `runway` are required, at most 300 characters,
     and reach every AI role. `goal_why` is removed. Other goals move to the draft editor
     only. Each step shows one short line on why it matters, with its source.
-  - One typeface: Inter with its optical-size axis replaces Geist, Geist Mono and
-    Instrument Serif. Labels and buttons are in sentence case. Capitals stay for DO /
-    DEFER / DROP and the pile badges.
+  - Two typefaces replace Geist, Geist Mono and Instrument Serif: Bricolage Grotesque
+    (optical size and width axes) for headings and big numbers, set bold, and Inter
+    (optical size) for reading text. Capitals mark emphasis only, through two utilities:
+    `kicker` for section labels and `caps` for buttons and pill links, plus DO / DEFER /
+    DROP and the pile badges. Everything else stays in sentence case. The capitals are
+    CSS, so accessible names and tests read the words as written.
   - The Monday Sort's agent panel shows each agent's one-line finding, with the reasoning
     folded away. The skeptic's hard question is set off with an icon, not quote marks.
     The idea review folds evidence, assumptions and checks into one "full reasoning"

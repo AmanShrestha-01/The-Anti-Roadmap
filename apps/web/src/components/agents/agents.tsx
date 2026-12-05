@@ -59,7 +59,7 @@ export function AgentCard({ role }: { role: ReviewerRole }) {
       </div>
       <DotField shape={AGENT_SHAPE[role]} cell={5} size={0.78} className="relative -mx-6 my-2 h-52" speed={0.8} />
       <p className="relative text-sm font-semibold text-electric">AI agent · {r.role}</p>
-      <h3 className="relative mt-1 text-3xl font-semibold tracking-tight">{r.name}</h3>
+      <h3 className="relative mt-1 text-3xl font-bold tracking-tight">{r.name}</h3>
       <p className="relative mt-1 text-white/65">{r.job[0].toUpperCase() + r.job.slice(1)}.</p>
     </article>
   );

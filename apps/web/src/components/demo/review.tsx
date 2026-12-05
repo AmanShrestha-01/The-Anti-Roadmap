@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentIcon } from "@/components/agents/agents";
+import { REVIEWERS, type ReviewerRole } from "@/lib/review/present";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,7 +31,6 @@ import {
   field,
   FIELD_LABELS,
   Icon,
-  ROLE_ICON,
   surface,
   VerdictBadge,
   VerdictGlyph,
@@ -47,7 +48,7 @@ function Panel({ title, icon, items, delay }: { title: string; icon: ReactNode; 
       transition={{ duration: 0.8, ease: EASE, delay }}
       className={`${surface} p-6`}
     >
-      <h3 className="flex items-center gap-2 text-sm font-semibold">
+      <h3 className="flex items-center gap-2 kicker font-sans">
         {icon}
         {title}
       </h3>
@@ -68,7 +69,7 @@ function Reviewers({ recommendation }: { recommendation: Recommendation }) {
   return (
     <section className="mt-12" aria-labelledby="reviewers-title">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="reviewers-title" className="text-2xl font-semibold tracking-tight">
+        <h2 id="reviewers-title" className="text-2xl font-bold tracking-tight">
           How the reviewers saw it
         </h2>
         <DemoLabel>Sample reviewer output</DemoLabel>
@@ -90,11 +91,11 @@ function Reviewers({ recommendation }: { recommendation: Recommendation }) {
                 onClick={() => setOpen(expanded ? null : agent.role)}
                 className="flex w-full items-center gap-4 p-5 text-left transition-colors hover:bg-shell/60"
               >
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-electric-soft text-electric-ink">
-                  <Icon name={ROLE_ICON[agent.role]} className="size-5" />
-                </span>
+                <AgentIcon role={agent.role.toLowerCase() as ReviewerRole} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-quiet">{agent.role}</span>
+                  <span className="kicker block text-quiet">
+                    {REVIEWERS[agent.role.toLowerCase() as ReviewerRole].name} · {agent.role}
+                  </span>
                   <span className="block font-semibold">{agent.stance}</span>
                 </span>
                 <motion.span animate={{ rotate: expanded ? 45 : 0 }} className="text-quiet">
@@ -160,7 +161,7 @@ function Challenge() {
 
   return (
     <section aria-labelledby="challenge-title" className={`${card} overflow-hidden bg-lavender-soft p-6 sm:p-8`}>
-      <h2 id="challenge-title" className="text-2xl font-semibold tracking-tight">
+      <h2 id="challenge-title" className="text-2xl font-bold tracking-tight">
         Disagree? Challenge it.
       </h2>
       <p className="mt-2 max-w-xl text-slate">
@@ -250,7 +251,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
 
   return (
     <section aria-labelledby="decide-title" className={`${card} bg-charcoal p-6 text-white sm:p-8`}>
-      <h2 id="decide-title" className="text-2xl font-semibold tracking-tight">
+      <h2 id="decide-title" className="text-2xl font-bold tracking-tight">
         Your call
       </h2>
       <p className="mt-2 text-white/70">The recommendation is a proposal. Nothing is final until you choose.</p>
@@ -395,10 +396,10 @@ function VerdictHero({ recommendation, challengeResult }: { recommendation: Reco
         </motion.div>
         <div className="min-w-0">
           <h1 ref={heading} id="verdict-title" tabIndex={-1} className="outline-none">
-            <span className="block text-sm font-semibold text-quiet">Sample recommendation:</span>{" "}
-            <span className="mt-1 block text-[clamp(3rem,9vw,6.5rem)] font-semibold leading-[0.9] tracking-[-0.032em]">{recommendation.verdict}</span>
+            <span className="kicker block font-sans text-quiet">Sample recommendation:</span>{" "}
+            <span className="font-display mt-1 block text-[clamp(3rem,9vw,6.5rem)] font-bold leading-[0.9] tracking-[-0.012em]">{recommendation.verdict}</span>
           </h1>
-          <p className="mt-5 max-w-3xl font-display text-[clamp(1.6rem,3.2vw,2.6rem)] leading-[1.1] tracking-[-0.01em]">{recommendation.headline}</p>
+          <p className="mt-5 max-w-3xl font-display text-[clamp(1.6rem,3.2vw,2.6rem)] font-bold leading-[1.1] tracking-[-0.01em]">{recommendation.headline}</p>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate">{recommendation.summary}</p>
         </div>
       </div>
@@ -419,7 +420,7 @@ export function Review() {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-24 pt-32 text-center">
         <Eyebrow>Step 3 · Decision review</Eyebrow>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.032em] sm:text-5xl">Nothing to review yet.</h1>
+        <h1 className="mt-4 text-4xl font-bold tracking-[-0.022em] sm:text-5xl">Nothing to review yet.</h1>
         <p className="mt-4 text-lg text-slate">Describe an initiative first, or load the sample one straight into the review.</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link href="/demo/evaluate" className={btnPrimary}>
@@ -467,10 +468,10 @@ export function Review() {
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <h2 id="tradeoff-title" className="text-sm font-semibold text-quiet">
+            <h2 id="tradeoff-title" className="kicker font-sans text-quiet">
               The trade-off
             </h2>
-            <p className="mt-3 text-2xl font-semibold leading-snug tracking-tight">{recommendation.tradeoff}</p>
+            <p className="mt-3 font-display text-2xl font-bold leading-snug tracking-[-0.015em]">{recommendation.tradeoff}</p>
             <dl className="mt-6 grid grid-cols-3 gap-2">
               {[
                 ["Needs", `${HOURS.proposal} h`],
@@ -478,8 +479,8 @@ export function Review() {
                 [revised ? "Paused" : "Would stop", `${HOURS.displacement} h`],
               ].map(([k, v]) => (
                 <div key={k} className="rounded-2xl bg-shell px-3 py-3">
-                  <dt className="text-xs text-quiet">{k}</dt>
-                  <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">{v}</dd>
+                  <dt className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-quiet">{k}</dt>
+                  <dd className="mt-1 font-display text-[1.75rem] font-bold leading-none tabular-nums">{v}</dd>
                 </div>
               ))}
             </dl>
@@ -524,7 +525,7 @@ export function Review() {
       <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {revised ? (
           <section className={`${card} bg-lavender-soft p-6 sm:p-8`}>
-            <h2 className="text-2xl font-semibold tracking-tight">Challenge applied</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Challenge applied</h2>
             <p className="mt-2 text-slate">
               The sample recommendation now reflects your information. It rests on that report, which has not been verified.
             </p>

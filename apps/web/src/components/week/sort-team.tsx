@@ -47,7 +47,7 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
     >
       <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-electric/20 blur-[80px]" />
       <div className="relative flex items-baseline justify-between gap-4">
-        <p className="text-2xl font-semibold tracking-[-0.03em]">Your 4 AI agents are on it.</p>
+        <p className="font-display text-2xl font-bold tracking-[-0.015em]">Your 4 AI agents are on it.</p>
         <span aria-hidden className="text-sm tabular-nums text-white/50">
           {elapsed}s
         </span>
@@ -63,8 +63,8 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
             >
               <AgentIcon role={role} className="size-9 rounded-full" />
             </motion.span>
-            <p className="mt-3 text-sm font-semibold">
-              {REVIEWERS[role].name} <span className="font-normal text-white/50">{REVIEWERS[role].role}</span>
+            <p className="kicker mt-3">
+              {REVIEWERS[role].name} <span className="text-white/50">· {REVIEWERS[role].role}</span>
             </p>
             <p className="text-xs text-white/55">{DOING[role]}</p>
           </li>
@@ -88,8 +88,8 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
         Proposed by your 4 AI agents <span className="text-charcoal/25">·</span>
         <span className="text-quiet">{modelOn}</span>
       </p>
-      <p className="relative mt-5 text-sm font-medium text-quiet">This week is for</p>
-      <p className="relative mt-1 text-[1.9rem] font-semibold leading-[1.1] tracking-[-0.032em] text-charcoal sm:text-[2.4rem]">
+      <p className="kicker relative mt-5 text-quiet">This week is for</p>
+      <p className="font-display relative mt-1 text-[1.9rem] font-bold leading-[1.1] tracking-[-0.022em] text-charcoal sm:text-[2.4rem]">
         {sort.team.strategist.focus}
       </p>
       <p className="relative mt-4 max-w-2xl text-[17px] leading-relaxed text-slate">{sort.summary}</p>
@@ -137,10 +137,11 @@ function Turn({
         {last ? null : <div aria-hidden className="mt-2 w-px flex-1 bg-gradient-to-b from-charcoal/15 to-charcoal/0" />}
       </div>
       <div className="min-w-0 flex-1 pb-8">
-        <p className="text-sm">
-          <span className="font-semibold text-charcoal">{name}</span>
-          {role ? <span className="text-quiet"> {role}</span> : null}
-          <span className="text-charcoal/20"> · </span>
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span className="kicker text-charcoal">
+            {name}
+            {role ? <span className="text-quiet"> · {role}</span> : null}
+          </span>
           <span className="text-quiet">{doing}</span>
         </p>
         <p className="mt-1.5 text-xl font-semibold leading-snug tracking-[-0.025em] text-charcoal sm:text-[1.4rem]">{headline}</p>
@@ -193,8 +194,8 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
         aria-labelledby="team-title"
         className="mt-6 rounded-[32px] bg-white/60 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8"
       >
-        <p className="text-sm font-medium text-quiet">Four agents, one after another</p>
-        <h3 id="team-title" className="mt-1 text-3xl font-semibold tracking-[-0.032em] text-charcoal">
+        <p className="kicker text-electric-ink">Four agents, one after another</p>
+        <h3 id="team-title" className="mt-1 text-3xl font-bold tracking-[-0.022em] text-charcoal">
           How your AI agents got here
         </h3>
         <motion.ol

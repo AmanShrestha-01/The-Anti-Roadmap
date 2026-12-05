@@ -373,7 +373,7 @@ export function MondaySort({
           {phase === "list" ? (
             <Panel key="list">
               <Kicker>Step 1 of 2 · Pour it all in</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.02em] outline-none sm:text-4xl">
                 What&apos;s on your plate?
               </h2>
               <p className="mt-2 text-lg text-slate">
@@ -497,7 +497,7 @@ export function MondaySort({
           {phase === "sorted" ? (
             <Panel key="sorted">
               <Kicker>Step 2 of 2 · Make it yours</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.02em] outline-none sm:text-4xl">
                 {sort ? "Here's a week that fits. Change anything." : "Sort your week."}
               </h2>
               {sort ? (
@@ -554,7 +554,7 @@ export function MondaySort({
           {phase === "accepted" ? (
             <Panel key="accepted">
               <Kicker>Your week</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.02em] outline-none sm:text-4xl">
                 Your week is set. Protect it.
               </h2>
               <p className="mt-2 text-lg text-slate">
@@ -571,7 +571,7 @@ export function MondaySort({
               </ol>
 
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
-                <p className="text-2xl font-semibold tracking-[-0.03em]">Something new came up?</p>
+                <p className="font-display text-2xl font-bold tracking-[-0.015em]">Something new came up?</p>
                 <p className="mt-1 text-white/70">Check it against this week before you say yes.</p>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                   {AGENT_ORDER.map((role) => (
@@ -587,7 +587,7 @@ export function MondaySort({
                 <Link
                   href={reviewLink(contextId)}
                   onClick={() => handOff(contextId, thisWeek, null)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-charcoal transition-transform"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[12px] caps text-charcoal transition-transform"
                 >
                   Check a new idea against this week
                   <Icon name="arrow" className="size-4" />
@@ -845,7 +845,7 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 function Kicker({ children }: { children: ReactNode }) {
-  return <p className="text-sm font-semibold text-quiet">{children}</p>;
+  return <p className="kicker text-electric-ink">{children}</p>;
 }
 
 function Chip({ children, onClick }: { children: ReactNode; onClick: () => void }) {

@@ -77,7 +77,7 @@ export function ChallengePanel({
   return (
     <section id="challenge" aria-labelledby={`${id}-title`} className={`${surface} scroll-mt-24 p-6 sm:p-8`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+        <h2 id={`${id}-title`} className="flex items-center gap-2 text-xl font-bold tracking-tight">
           <Icon name="question" /> Disagree? Push back.
         </h2>
         <span className="rounded-full bg-shell px-3 py-1 font-mono text-[11px] text-slate">
@@ -175,7 +175,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
         <VerdictBadge verdict={round.previous_verdict} />
         <Icon name="arrow" className="size-4 text-quiet" />
         <VerdictBadge verdict={r.verdict} size="lg" />
-        <span className="text-2xl font-semibold tracking-[-0.03em]">{VERDICT_PLAIN[r.verdict]}</span>
+        <span className="font-display text-2xl font-bold tracking-[-0.015em]">{VERDICT_PLAIN[r.verdict]}</span>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-charcoal" : "bg-charcoal/10 text-charcoal"}`}
         >

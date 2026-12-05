@@ -1,14 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 
-// Inter for everything, with its optical-size axis: small text gets the open text cut and
-// big headings the tighter display cut, the way system UI fonts behave. Labels and figures
-// use the same face with tabular numbers, so the site reads as one voice.
+// Inter for reading, labels and figures (its optical-size axis keeps small text open).
+// Bricolage Grotesque for headlines: a grotesque with optical sizes and width, so big
+// titles get a tighter, richer cut with more character than a system-style face.
 const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],
   axes: ["opsz"],
+});
+
+const display = Bricolage_Grotesque({
+  variable: "--font-heading",
+  subsets: ["latin"],
+  axes: ["opsz", "wdth"],
 });
 
 export const metadata: Metadata = {
@@ -25,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} h-full scroll-smooth antialiased`}
+      className={`${inter.variable} ${display.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col bg-paper font-sans text-ink">{children}</body>
     </html>

@@ -1,5 +1,6 @@
 "use client";
 
+import { REVIEWERS, type ReviewerRole } from "@/lib/review/present";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -102,7 +103,7 @@ export function Evaluate() {
     <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-28 sm:pt-32">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
         <Eyebrow>Step 2 · Evaluate an initiative</Eyebrow>
-        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.032em]">
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-bold leading-[0.98] tracking-[-0.012em]">
           What’s competing <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">for your week?</span>
         </h1>
       </motion.div>
@@ -115,7 +116,7 @@ export function Evaluate() {
           className={`${surface} p-6 sm:p-8`}
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tracking-tight">Initiative details</h2>
+            <h2 className="text-lg font-bold tracking-tight">Initiative details</h2>
             <button
               type="button"
               disabled={busy}
@@ -211,7 +212,7 @@ export function Evaluate() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -8 }}
-                className="relative mt-3 break-words text-2xl font-semibold tracking-tight"
+                className="relative mt-3 break-words font-display text-2xl font-bold tracking-[-0.015em]"
               >
                 {values.title.trim() || "Untitled initiative"}
               </motion.p>
@@ -234,7 +235,7 @@ export function Evaluate() {
             className={`${surface} p-6`}
           >
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold">Who reviews it</h2>
+              <h2 className="kicker font-sans">Who reviews it</h2>
               <DemoLabel>Scripted</DemoLabel>
             </div>
             <ol className="mt-4 space-y-2" aria-live="polite">
@@ -250,7 +251,9 @@ export function Evaluate() {
                       <Icon name={done ? "check" : ROLE_ICON[role]} className="size-4" />
                     </motion.span>
                     <span className="min-w-0 text-sm">
-                      <span className="font-semibold">{role}</span>
+                      <span className="font-semibold">
+                        {REVIEWERS[role.toLowerCase() as ReviewerRole].name} ({role})
+                      </span>
                       <span className="text-quiet"> · {AGENT_FOCUS[role]}</span>
                       {done ? <span className="sr-only"> (ready)</span> : null}
                     </span>

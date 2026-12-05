@@ -63,7 +63,7 @@ export function ReviewResult({
         <h2 id="result-title" className="mt-6 flex flex-wrap items-center gap-4">
           <span className="sr-only">AI recommendation: </span>
           <VerdictBadge verdict={r.verdict} size="lg" />
-          <span className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{VERDICT_PLAIN[r.verdict]}</span>
+          <span className="font-display text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{VERDICT_PLAIN[r.verdict]}</span>
           <span className="basis-full text-base font-normal text-slate">
             {VERDICT_MEANING[r.verdict]} Suggested by {modelDisplayName(review.model)}; you decide.
           </span>
@@ -80,7 +80,7 @@ export function ReviewResult({
 
       <section aria-labelledby="capacity-title" className={`${surface} p-6 sm:p-8`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="capacity-title" className="text-xl font-semibold tracking-tight">
+          <h2 id="capacity-title" className="text-xl font-bold tracking-tight">
             What it does to your week
           </h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-shell px-3 py-1 text-xs font-semibold text-slate">
@@ -96,7 +96,7 @@ export function ReviewResult({
           ))}
         </dl>
         <Bullets items={review.capacity.explanation} className="mt-5" />
-        <h3 className="mt-6 text-sm font-semibold">What your review team reads from it</h3>
+        <h3 className="mt-6 kicker font-sans">What your review team reads from it</h3>
         <p className="mt-2 text-[15px] leading-relaxed text-slate">{r.capacity_impact}</p>
         {paused.length ? (
           <p className="mt-4 rounded-2xl bg-electric-soft px-4 py-3 text-sm text-charcoal">
@@ -129,7 +129,7 @@ export function ReviewResult({
         </summary>
         <div className="mt-6 space-y-6">
       <section aria-labelledby="evidence-title" className={`${surface} p-6 sm:p-8`}>
-        <h2 id="evidence-title" className="text-xl font-semibold tracking-tight">
+        <h2 id="evidence-title" className="text-xl font-bold tracking-tight">
           Evidence used
         </h2>
         {r.evidence.length ? (
@@ -155,12 +155,12 @@ export function ReviewResult({
 
 
       <section aria-labelledby="checks-title" className={`${surface} p-6 sm:p-8`}>
-        <h2 id="checks-title" className="text-xl font-semibold tracking-tight">
+        <h2 id="checks-title" className="text-xl font-bold tracking-tight">
           How it was checked
         </h2>
         <div className="mt-5 grid gap-6 md:grid-cols-2">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <h3 className="flex items-center gap-2 kicker font-sans">
               <Icon name="shield" /> {REVIEWERS.verifier.name}, verifier (AI)
             </h3>
             <p className="mt-2 text-[15px] text-slate">{review.agents.verifier.summary}</p>
@@ -178,13 +178,13 @@ export function ReviewResult({
             ) : null}
           </div>
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <h3 className="flex items-center gap-2 kicker font-sans">
               <Icon name="check" /> Plain code
             </h3>
             <Bullets items={review.validation.checks} className="mt-2" />
           </div>
         </div>
-        <h3 className="mt-6 text-sm font-semibold">Steps run</h3>
+        <h3 className="mt-6 kicker font-sans">Steps run</h3>
         <ol className="mt-2 flex flex-wrap gap-1.5" aria-label="Steps run, in order">
           {review.trace.map((node, i) => (
             <li key={i} className="rounded-full border border-rule px-2.5 py-1 font-mono text-[11px] text-slate">
@@ -280,7 +280,7 @@ function Reviewers({ review }: { review: InitiativeReview }) {
 
   return (
     <section aria-labelledby="reviewers-title">
-      <h2 id="reviewers-title" className="text-2xl font-semibold tracking-tight">
+      <h2 id="reviewers-title" className="text-2xl font-bold tracking-tight">
         What each AI agent said
       </h2>
       <div className="mt-5 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
@@ -363,7 +363,7 @@ function Bullets({ items, className = "" }: { items: readonly string[]; classNam
 function TextCard({ title, icon, children }: { title: string; icon: IconName; children: ReactNode }) {
   return (
     <section className={`${surface} p-6`}>
-      <h2 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 kicker font-sans">
         <Icon name={icon} /> {title}
       </h2>
       <p className="mt-3 text-[15px] leading-relaxed text-slate">{children}</p>
@@ -374,7 +374,7 @@ function TextCard({ title, icon, children }: { title: string; icon: IconName; ch
 function ListCard({ title, icon, items }: { title: string; icon: IconName; items: readonly string[] }) {
   return (
     <section className={`${surface} p-6`}>
-      <h2 className="flex items-center gap-2 text-sm font-semibold">
+      <h2 className="flex items-center gap-2 kicker font-sans">
         <Icon name={icon} /> {title}
       </h2>
       {items.length ? <Bullets items={items} className="mt-3" /> : <p className="mt-3 text-sm text-quiet">None given.</p>}

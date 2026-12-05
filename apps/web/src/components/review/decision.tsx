@@ -94,7 +94,7 @@ export function DecisionPanel({
   return (
     <section id="decide" aria-labelledby={`${id}-title`} className={`${card} scroll-mt-24 bg-charcoal p-6 text-white sm:p-9`}>
       <p className="text-sm font-semibold text-white/60">Your call · not the AI&apos;s</p>
-      <h2 id={`${id}-title`} className="mt-2 text-3xl font-semibold tracking-tight">
+      <h2 id={`${id}-title`} className="mt-2 text-3xl font-bold tracking-tight">
         Make your decision
       </h2>
       <p className="mt-2 max-w-2xl text-white/75">
@@ -258,9 +258,9 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
               id="decision-title"
               ref={focusOnMount}
               tabIndex={-1}
-              className="mt-4 text-[clamp(2.5rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.032em] outline-none"
+              className="mt-4 text-[clamp(2.5rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.012em] outline-none"
             >
-              <span className="block text-sm font-semibold tracking-normal text-quiet">Your decision:</span> {decision.verdict}
+              <span className="kicker block font-sans text-quiet">Your decision:</span> {decision.verdict}
             </h2>
             <p className="mt-3 text-lg text-slate">{VERDICT_MEANING[decision.verdict]}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
@@ -288,7 +288,7 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.3fr_0.7fr]">
         <section aria-labelledby="decided-week-title" className={`${surface} p-6 sm:p-8`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="decided-week-title" className="text-sm font-semibold text-quiet">
+            <h3 id="decided-week-title" className="kicker font-sans text-quiet">
               This week, after your decision
             </h3>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-shell px-3 py-1 text-xs font-semibold text-slate">
@@ -314,7 +314,7 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
         </section>
 
         <section aria-labelledby="recorded-title" className={`${card} bg-charcoal p-6 text-white sm:p-8`}>
-          <h3 id="recorded-title" className="text-sm font-semibold text-white/60">
+          <h3 id="recorded-title" className="kicker font-sans text-white/60">
             Suggested next steps (yours to do)
           </h3>
           <ol className="mt-5 space-y-4">

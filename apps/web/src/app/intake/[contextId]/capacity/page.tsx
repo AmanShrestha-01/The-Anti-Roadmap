@@ -62,8 +62,8 @@ export default async function CapacityPage({ params }: PageProps<"/intake/[conte
 function Heading({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="max-w-2xl">
-      <p className="text-sm font-semibold text-electric-ink">Capacity check · no AI</p>
-      <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.032em] text-charcoal sm:text-5xl">{title}</h1>
+      <p className="kicker text-electric-ink">Capacity check · no AI</p>
+      <h1 className="mt-3 text-4xl font-bold leading-[1.05] tracking-[-0.022em] text-charcoal sm:text-5xl">{title}</h1>
       <p className="mt-4 text-lg leading-relaxed text-slate">{intro}</p>
     </div>
   );

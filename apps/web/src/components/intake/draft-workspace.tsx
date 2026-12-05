@@ -45,7 +45,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
       <section aria-labelledby="summary-title" className="space-y-5 lg:sticky lg:top-24">
         <div className="rounded-[28px] bg-white p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="summary-title" className="text-3xl font-semibold tracking-[-0.03em] text-charcoal">
+            <h2 id="summary-title" className="text-3xl font-bold tracking-[-0.02em] text-charcoal">
               Your draft
             </h2>
             <p className="rounded-full bg-shell px-3 py-1 text-sm font-semibold text-quiet">
@@ -64,7 +64,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
           className="relative space-y-4 overflow-hidden rounded-[28px] bg-[#07090b] p-6 text-white sm:p-8"
         >
           <div aria-hidden className="absolute -right-16 -top-20 size-56 rounded-full bg-electric/25 blur-[70px]" />
-          <h2 id="confirm-title" className="relative text-3xl font-semibold tracking-[-0.03em]">
+          <h2 id="confirm-title" className="relative text-3xl font-bold tracking-[-0.02em]">
             Confirm
           </h2>
           <label className="relative flex items-start gap-3 text-[15px] font-medium text-white/85">
@@ -93,7 +93,7 @@ export function DraftWorkspace({ context }: { context: StrategicContext }) {
           <button
             type="submit"
             disabled={dirty || confirming}
-            className="relative inline-flex w-full items-center justify-center gap-2 rounded-full bg-electric px-6 py-4 text-[15px] font-semibold text-charcoal shadow-[0_18px_40px_-14px_rgba(28,207,106,0.8)] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="relative inline-flex w-full items-center justify-center gap-2 rounded-full bg-electric px-6 py-4 text-[13px] caps text-charcoal shadow-[0_18px_40px_-14px_rgba(28,207,106,0.8)] transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {confirming ? "Confirming…" : "Confirm strategic context"}
           </button>
@@ -133,7 +133,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
 
   return (
     <section aria-labelledby="edit-title">
-      <h2 id="edit-title" className="text-3xl font-semibold tracking-[-0.03em] text-charcoal">
+      <h2 id="edit-title" className="text-3xl font-bold tracking-[-0.02em] text-charcoal">
         Edit the draft
       </h2>
       <p className="mt-2 text-slate">Fix anything that&apos;s off, then save. Saving makes a new version.</p>
@@ -148,7 +148,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60"
+              className="inline-flex items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save changes"}
             </button>
@@ -156,7 +156,7 @@ function DraftEditor({ context, dirty, onEdit, onDiscard }: DraftEditorProps) {
               type="button"
               onClick={onDiscard}
               disabled={saving || !dirty}
-              className="inline-flex items-center justify-center rounded-full border-2 border-charcoal/15 bg-white px-7 py-3.5 text-[15px] font-semibold text-charcoal transition-colors hover:border-charcoal/50 disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-full border-2 border-charcoal/15 bg-white px-7 py-3.5 text-[13px] caps text-charcoal transition-colors hover:border-charcoal/50 disabled:opacity-50"
             >
               Discard edits
             </button>

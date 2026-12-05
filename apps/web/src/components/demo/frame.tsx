@@ -109,7 +109,7 @@ export function DemoFrame({ children }: { children: ReactNode }) {
               {landing ? (
                 <Link
                   href="/demo/dashboard"
-                  className="rounded-full bg-charcoal px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-electric hover:text-charcoal"
+                  className="rounded-full bg-charcoal px-4 py-2 text-[12px] caps text-white transition-colors hover:bg-electric hover:text-charcoal"
                 >
                   Open prototype
                 </Link>
