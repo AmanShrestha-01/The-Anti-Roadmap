@@ -1,29 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-// Geist for reading and headings (clean and tight at large sizes), Geist Mono for small
-// labels and figures, Instrument Serif only for the home page's quote.
-const body = Geist({
+// Inter for everything, with its optical-size axis: small text gets the open text cut and
+// big headings the tighter display cut, the way system UI fonts behave. Labels and figures
+// use the same face with tabular numbers, so the site reads as one voice.
+const inter = Inter({
   variable: "--font-body",
   subsets: ["latin"],
-});
-
-const heading = Geist({
-  variable: "--font-heading",
-  subsets: ["latin"],
-});
-
-const code = Geist_Mono({
-  variable: "--font-code",
-  subsets: ["latin"],
-});
-
-const quote = Instrument_Serif({
-  variable: "--font-quote",
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -40,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${body.variable} ${heading.variable} ${code.variable} ${quote.variable} h-full scroll-smooth antialiased`}
+      className={`${inter.variable} h-full scroll-smooth antialiased`}
     >
       <body className="flex min-h-full flex-col bg-paper font-sans text-ink">{children}</body>
     </html>

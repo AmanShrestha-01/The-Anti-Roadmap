@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function ContextNotFound() {
   return (
     <div className="max-w-2xl">
-      <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">
+      <p className="text-sm font-semibold text-muted">
         Founder intake
       </p>
       <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">

@@ -652,7 +652,49 @@ Status values: Accepted, Superseded, Proposed.
     to 175 s, as for a review.
   - The strategic context gains three required answers: `goal_baseline` (where the
     founder stands today), `goal_why` (why it matters now) and `main_blocker` (the
-    biggest thing in the way). Every AI role receives them.
+    biggest thing in the way). Every AI role receives them. (`goal_why` was replaced in
+    ADR-030.)
 - **Trade-offs:** A sort now makes five to seven model calls instead of one or two, so
   it is slower and uses more of Groq's free-tier limits. Three more required setup
   questions make onboarding longer, in exchange for answers the agents can actually use.
+
+## ADR-030: Six research-backed setup steps, one typeface, a quieter agent panel
+
+- **Status:** requested by the owner (2026-12-05); built locally, awaiting review. Tested
+  with a fake model only.
+- **Context:** The owner asked for fewer, sharper setup questions grounded in what
+  actually decides whether early startups live or die, and said the agent panel looked
+  low-end: too much text, quote marks everywhere and a weak font. They also asked for
+  every page to feel high-end.
+- **Decision:**
+  - Setup is six steps, each about one thing research ties to startup survival:
+    1. company (unchanged);
+    2. customer: `customer_problem`, who has the problem and how they cope today (no
+       market need is one of the two most common failure reasons in CB Insights'
+       post-mortems);
+    3. proof: `evidence`, what people have done, not said (Fitzpatrick, *The Mom Test*);
+    4. number: goal, today's figure and date (Paul Graham on one number);
+    5. fuel: `runway` plus weekly hours (running out of cash is CB Insights' top reason);
+    6. risk: the biggest thing likely to stop them, and what they have chosen not to do
+       (premature scaling, Startup Genome).
+  - `customer_problem`, `evidence` and `runway` are required, at most 300 characters,
+    and reach every AI role. `goal_why` is removed. Other goals move to the draft editor
+    only. Each step shows one short line on why it matters, with its source.
+  - One typeface: Inter with its optical-size axis replaces Geist, Geist Mono and
+    Instrument Serif. Labels and buttons are in sentence case. Capitals stay for DO /
+    DEFER / DROP and the pile badges.
+  - The Monday Sort's agent panel shows each agent's one-line finding, with the reasoning
+    folded away. The skeptic's hard question is set off with an icon, not quote marks.
+    The idea review folds evidence, assumptions and checks into one "full reasoning"
+    drawer.
+- **Trade-offs:** Three new required answers replace one, so setup asks for a little
+  more, grouped into fewer screens. Answers saved before this change no longer load, but
+  storage is in memory only, so nothing persists across restarts anyway. Folding
+  reasoning away means founders must open it to read it; the one-line findings stay
+  visible.
+- **Sources:**
+  - [CB Insights, top reasons startups fail](https://www.cbinsights.com/research/startup-failure-reasons-top/)
+  - [Startup Genome, premature scaling](https://startupgenome.com/insights/premature-scaling-a-deep-dive)
+  - [Paul Graham, Startup = Growth](https://paulgraham.com/growth.html)
+  - [Paul Graham, Default Alive or Default Dead?](https://paulgraham.com/aord.html)
+  - [The Mom Test, summary](https://mtlynch.io/book-reports/the-mom-test/)

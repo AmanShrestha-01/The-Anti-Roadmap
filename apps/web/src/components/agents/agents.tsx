@@ -53,12 +53,12 @@ export function AgentCard({ role }: { role: ReviewerRole }) {
       <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1.2px)] bg-[length:6px_6px]" aria-hidden />
       <div className="relative flex items-center justify-between">
         <AgentIcon role={role} />
-        <span className="rounded-full border border-white/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-white/60">
+        <span className="rounded-full border border-white/15 px-2.5 py-1 text-sm font-semibold text-white/60">
           {agentTag(role)}
         </span>
       </div>
       <DotField shape={AGENT_SHAPE[role]} cell={5} size={0.78} className="relative -mx-6 my-2 h-52" speed={0.8} />
-      <p className="relative font-mono text-[10px] uppercase tracking-[0.18em] text-electric">AI agent · {r.role}</p>
+      <p className="relative text-sm font-semibold text-electric">AI agent · {r.role}</p>
       <h3 className="relative mt-1 text-3xl font-semibold tracking-tight">{r.name}</h3>
       <p className="relative mt-1 text-white/65">{r.job[0].toUpperCase() + r.job.slice(1)}.</p>
     </article>

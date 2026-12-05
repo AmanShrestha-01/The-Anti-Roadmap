@@ -77,13 +77,24 @@
 
 @theme inline {
   --font-sans: var(--font-body);
-  --font-mono: var(--font-code);
-  --font-display: var(--font-heading);
-  --font-serif: var(--font-quote);
+  --font-mono: var(--font-body);
+  --font-display: var(--font-body);
 }
 
 :root {
   color-scheme: light;
+}
+
+body {
+  font-optical-sizing: auto;
+  /* Inter's straight-sided digits and disambiguated capital I read cleaner in figures. */
+  font-feature-settings: "cv05", "ss03";
+  text-rendering: optimizeLegibility;
+}
+
+/* "Mono" labels share the body face; only the figures keep a fixed width. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 ::selection {
@@ -91,10 +102,13 @@
   color: var(--color-ink);
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 3px;
-  border-radius: 4px;
+/* In the base layer, so a field's own focus style (a green ring) can replace it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
 }
 
 /* Focus moves to the first invalid field after a failed submit; keep it clear of the
@@ -143,7 +157,7 @@ html:has(.demo-root) {
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.03em;
+    font-weight: 650;
+    letter-spacing: -0.035em;
   }
 }

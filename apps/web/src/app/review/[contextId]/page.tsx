@@ -83,7 +83,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/r
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline gap-2 rounded-full border border-rule bg-white px-3.5 py-1.5">
-      <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-quiet">{label}</dt>
+      <dt className="text-sm font-semibold text-quiet">{label}</dt>
       <dd className="font-medium text-charcoal">{children}</dd>
     </div>
   );
@@ -93,7 +93,7 @@ function Heading({ title, intro, children }: { title: string; intro: string; chi
   return (
     <div className="mx-auto w-full max-w-3xl px-5 pt-32 sm:px-8 sm:pt-36">
       <Eyebrow>AI second opinion</Eyebrow>
-      <h1 className="mt-3 text-4xl font-bold leading-[1.02] tracking-tight text-charcoal sm:text-6xl">{title}</h1>
+      <h1 className="mt-3 text-4xl font-semibold leading-[1.02] tracking-tight text-charcoal sm:text-6xl">{title}</h1>
       <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate">{intro}</p>
       {children}
     </div>

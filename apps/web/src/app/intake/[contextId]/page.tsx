@@ -46,8 +46,8 @@ export default async function ContextPage({ params }: PageProps<"/intake/[contex
 function Heading({ step, title, intro }: { step: string; title: string; intro: string }) {
   return (
     <div className="max-w-3xl">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-electric-ink">{step}</p>
-      <h1 className="mt-3 text-[clamp(2.6rem,5.4vw,4.4rem)] font-bold leading-[0.98] tracking-[-0.045em] text-charcoal">{title}</h1>
+      <p className="text-sm font-semibold text-electric-ink">{step}</p>
+      <h1 className="mt-3 text-[clamp(2.6rem,5.4vw,4.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-charcoal">{title}</h1>
       <p className="mt-4 text-xl leading-relaxed text-slate">{intro}</p>
     </div>
   );
@@ -66,8 +66,8 @@ async function Confirmed({ context }: { context: StrategicContext }) {
         intro="Your goal and hours are locked in. Start with your week."
       />
       <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="rounded-[28px] bg-white p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] sm:p-8">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-go-soft px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-go">
+        <div className="order-2 rounded-[28px] bg-white/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8 lg:order-1">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-go-soft px-3 py-1 text-sm font-semibold text-go">
             <Icon name="check" className="size-3.5" />
             Confirmed {context.confirmed_at ? formatUtc(context.confirmed_at) : ""} · version {context.version}
           </p>
@@ -75,7 +75,7 @@ async function Confirmed({ context }: { context: StrategicContext }) {
             <ContextSummary details={context.details} />
           </div>
         </div>
-        <div className="relative isolate space-y-3">
+        <div className="relative isolate order-1 space-y-3 lg:order-2">
           {/* A soft colour field for the glass to sit on; it stays inside its box on phones. */}
           <div
             aria-hidden
@@ -111,7 +111,7 @@ function NextStep({ href, icon, title, body, primary = false }: { href: string; 
         <Icon name={icon} className="size-[18px]" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-lg font-bold tracking-tight">{title}</span>
+        <span className="block text-lg font-semibold tracking-[-0.02em]">{title}</span>
         <span className="block text-sm text-quiet">{body}</span>
       </span>
       <Icon name="arrow" className={`size-5 shrink-0 transition-transform group-hover:translate-x-1 ${primary ? "text-electric-ink" : "text-quiet"}`} />

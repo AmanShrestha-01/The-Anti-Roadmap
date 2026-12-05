@@ -102,7 +102,7 @@ export function Evaluate() {
     <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-28 sm:pt-32">
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE }}>
         <Eyebrow>Step 2 · Evaluate an initiative</Eyebrow>
-        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.032em]">
           What’s competing <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">for your week?</span>
         </h1>
       </motion.div>
@@ -204,7 +204,7 @@ export function Evaluate() {
             className={`${card} overflow-hidden bg-charcoal p-6 text-white`}
           >
             <div aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-electric/50 blur-3xl" />
-            <p className="relative font-mono text-[11px] uppercase tracking-[0.16em] text-white/60">Preview</p>
+            <p className="relative text-sm font-semibold text-white/60">Preview</p>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.p
                 key={values.title.trim() ? "t" : "empty"}

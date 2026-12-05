@@ -64,7 +64,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         >
           <Link
             href="/intake"
-            className="rounded-full bg-charcoal px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-electric hover:text-charcoal"
+            className="rounded-full bg-charcoal px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-electric hover:text-charcoal"
           >
             Get started
           </Link>

@@ -57,7 +57,7 @@ function Hero() {
             <DemoLabel>Prototype · scripted demo, no AI model called</DemoLabel>
           </motion.div>
 
-          <h1 className="mt-6 text-[clamp(3.25rem,9vw,8.75rem)] font-semibold leading-[0.88] tracking-[-0.065em]">
+          <h1 className="mt-6 text-[clamp(3.25rem,9vw,8.75rem)] font-semibold leading-[0.88] tracking-[-0.032em]">
             <motion.span className="block" style={{ x: lineA }}>
               <MaskLine delay={0.15}>Decide what</MaskLine>
             </motion.span>{" "}
@@ -183,7 +183,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
       <div className="mx-auto max-w-[1320px] pt-24 sm:pt-32">
         <Reveal className="max-w-3xl">
           <Eyebrow>How it decides</Eyebrow>
-          <h2 className="mt-4 text-[clamp(2.5rem,6.5vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em]">
+          <h2 className="mt-4 text-[clamp(2.5rem,6.5vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.032em]">
             One week. <span className="font-display font-bold tracking-[-0.02em] text-quiet">Three questions.</span>
           </h2>
         </Reveal>
@@ -196,7 +196,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
           <div className="lg:order-1">
             <Chapter id="problem" index={0} onActive={setChapter}>
               <Eyebrow>01 · The problem</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.032em] sm:text-5xl">
                 Every week has a ceiling. <span className="text-quiet">Ideas don’t.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -212,7 +212,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
 
             <Chapter id="reasoning" index={1} onActive={setChapter}>
               <Eyebrow>02 · The reasoning</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.032em] sm:text-5xl">
                 Four reviewers argue it out. <span className="text-quiet">Out loud.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -251,7 +251,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
 
             <Chapter id="your-call" index={2} onActive={setChapter}>
               <Eyebrow>03 · Your call</Eyebrow>
-              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              <h3 className="mt-4 text-4xl font-semibold leading-[1.02] tracking-[-0.032em] sm:text-5xl">
                 You decide. <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">Always.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
@@ -349,7 +349,7 @@ function Closing() {
       <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-electric px-6 py-20 text-center text-charcoal sm:px-12 sm:py-28">
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-lavender/60 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-sun/40 blur-3xl" />
-        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
+        <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.032em]">
           Most roadmaps only grow. <span className="font-display font-bold tracking-[-0.02em]">Yours gets shorter.</span>
         </h2>
         <p className="relative mx-auto mt-6 max-w-lg text-lg text-white/80">

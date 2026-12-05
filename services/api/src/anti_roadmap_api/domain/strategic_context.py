@@ -69,8 +69,12 @@ class StrategicContextDetails:
     constraints: tuple[str, ...]
     # Where the founder stands on the goal today, in their words ("6 paying walkers").
     goal_baseline: str
-    # Why the goal matters now: what happens if it slips.
-    goal_why: str
+    # Who has the problem and how they cope today (no market need is a top failure cause).
+    customer_problem: str
+    # What people have actually done to show they want it, not what they said.
+    evidence: str
+    # How long the founder can keep going as they are (money, savings or time).
+    runway: str
     # The biggest thing in the way of the goal.
     main_blocker: str
 

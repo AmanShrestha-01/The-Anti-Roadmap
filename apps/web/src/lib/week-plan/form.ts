@@ -46,7 +46,7 @@ export function listPrompts(goal: string, blocker: string): ListPrompt[] {
     { key: "goal", label: "Moves the goal", placeholder: `Something that gets you to ${clip(goal, 50)}` },
     { key: "blocker", label: "Clears the blocker", placeholder: `Something that tackles: ${clip(blocker)}` },
     { key: "promise", label: "A promise", placeholder: "Who is waiting on you, and for what?" },
-    { key: "should", label: "A “should”", placeholder: "Something you feel you should do" },
+    { key: "should", label: "A should-do", placeholder: "Something you feel you should do" },
     { key: "put-off", label: "Putting off", placeholder: "Something you keep pushing back" },
   ];
 }

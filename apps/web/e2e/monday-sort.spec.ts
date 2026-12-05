@@ -99,7 +99,7 @@ test("a task in Later can be sent for a full second opinion", async ({ page, req
   await page.getByRole("link", { name: "Not sure? Get a full second opinion" }).click();
 
   await expect(page).toHaveURL(`/review/${context.id}?from=monday`);
-  await expect(page.getByText(/“Rebuild the backend” is the idea to check/)).toBeVisible();
+  await expect(page.getByText(/Rebuild the backend is the idea to check/)).toBeVisible();
   await expect(page.getByLabel("Task 1", { exact: true })).toHaveValue("Talk to 5 customers");
   await page.getByRole("button", { name: /Next: your idea/ }).click();
   await expect(page.getByLabel("What is the idea, in a few words?")).toHaveValue("Rebuild the backend");

@@ -166,7 +166,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       </div>
 
       <figure className="mt-6 rounded-2xl bg-shell p-4">
-        <figcaption className="font-mono text-[10px] uppercase tracking-[0.14em] text-quiet">Your challenge</figcaption>
+        <figcaption className="text-sm font-semibold text-quiet">Your challenge</figcaption>
         <blockquote className="mt-1 whitespace-pre-line text-[15px] text-charcoal">{round.counterevidence}</blockquote>
       </figure>
 
@@ -175,7 +175,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
         <VerdictBadge verdict={round.previous_verdict} />
         <Icon name="arrow" className="size-4 text-quiet" />
         <VerdictBadge verdict={r.verdict} size="lg" />
-        <span className="text-2xl font-bold tracking-tight">{VERDICT_PLAIN[r.verdict]}</span>
+        <span className="text-2xl font-semibold tracking-[-0.03em]">{VERDICT_PLAIN[r.verdict]}</span>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-charcoal" : "bg-charcoal/10 text-charcoal"}`}
         >

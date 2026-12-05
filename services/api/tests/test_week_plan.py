@@ -516,7 +516,8 @@ class TestSort:
             context = model.data_for(role)["context"]
             assert context["goal_baseline"] == "6 beta users"
             assert context["main_blocker"].startswith("Trial users drop off")
-            assert context["goal_why"]
+            assert context["evidence"].startswith("Three pilot teams")
+            assert context["runway"]
 
 
 class TestTimeLimits:

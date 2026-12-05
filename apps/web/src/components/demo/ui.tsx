@@ -9,14 +9,14 @@ import type { AgentRole, InitiativeValues, Verdict } from "@/lib/demo/scenario";
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
 export const btnPrimary =
-  "group relative inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-6 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_10px_30px_-12px_rgba(23,25,35,0.6)] transition-[background-color,transform,box-shadow] duration-300 hover:bg-electric hover:text-charcoal hover:shadow-[0_18px_40px_-14px_rgba(28,207,106,0.7)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-60";
+  "group relative inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_30px_-12px_rgba(23,25,35,0.6)] transition-[background-color,transform,box-shadow] duration-300 hover:bg-electric hover:text-charcoal hover:shadow-[0_18px_40px_-14px_rgba(28,207,106,0.7)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-60";
 
 /** The main call to action: larger, brighter and lifting off the page. */
 export const btnHero =
-  "group relative inline-flex items-center justify-center gap-3 rounded-full bg-electric px-9 py-5 text-base font-extrabold uppercase tracking-[0.12em] text-charcoal shadow-[0_22px_50px_-16px_rgba(28,207,106,0.85)] ring-4 ring-electric/15 transition-[background-color,transform,box-shadow] duration-300 hover:scale-[1.03] hover:bg-charcoal hover:text-white hover:shadow-[0_28px_60px_-18px_rgba(23,25,35,0.7)] active:translate-y-0 active:scale-100";
+  "group relative inline-flex items-center justify-center gap-3 rounded-full bg-electric px-9 py-5 text-lg font-semibold text-charcoal shadow-[0_22px_50px_-16px_rgba(28,207,106,0.85)] ring-4 ring-electric/15 transition-[background-color,transform,box-shadow] duration-300 hover:scale-[1.03] hover:bg-charcoal hover:text-white hover:shadow-[0_28px_60px_-18px_rgba(23,25,35,0.7)] active:translate-y-0 active:scale-100";
 
 export const btnSecondary =
-  "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-charcoal/15 bg-white px-6 py-3.5 text-[13px] font-bold uppercase tracking-[0.08em] text-charcoal transition-[border-color,transform,background-color] duration-300 hover:border-charcoal/50 active:translate-y-0";
+  "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-charcoal/15 bg-white px-6 py-3.5 text-[15px] font-semibold text-charcoal transition-[border-color,transform,background-color] duration-300 hover:border-charcoal/50 active:translate-y-0";
 
 /** Shape and shadow only, so a card can take any fill without conflicting classes. */
 export const card = "relative rounded-[28px] shadow-[0_1px_0_rgba(23,25,35,0.04),0_24px_48px_-32px_rgba(23,25,35,0.25)]";
@@ -159,7 +159,7 @@ export const FIELD_LABELS: Record<keyof InitiativeValues, string> = {
 /** States plainly that what follows is scripted sample output. */
 export function DemoLabel({ children = "Demo · sample AI output", className = "" }: { children?: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border border-charcoal/10 bg-sun px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-charcoal ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-charcoal/10 bg-sun px-3 py-1 text-xs font-semibold text-charcoal ${className}`}>
       <Icon name="flask" className="size-3.5" />
       {children}
     </span>
@@ -167,7 +167,7 @@ export function DemoLabel({ children = "Demo · sample AI output", className = "
 }
 
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <p className={`font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-quiet ${className}`}>{children}</p>;
+  return <p className={`text-sm font-semibold text-quiet ${className}`}>{children}</p>;
 }
 
 /**

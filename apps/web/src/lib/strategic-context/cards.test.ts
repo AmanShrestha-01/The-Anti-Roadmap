@@ -1,25 +1,37 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { cardProblem, firstCardWithError, SETUP_CARDS, SUMMARY_STEP } from "./cards.ts";
-import { FIELD_NAMES } from "./types.ts";
+import { CARD_BY_NAME, cardProblem, firstStepWithError, SETUP_CARDS, SETUP_STEPS, stepProblem, SUMMARY_STEP } from "./cards.ts";
+import { EMPTY_FORM_VALUES, FIELD_NAMES } from "./types.ts";
 
-test("every field has exactly one card, and the summary comes last", () => {
+test("every field has exactly one card", () => {
   assert.deepEqual([...SETUP_CARDS.map((c) => c.name)].sort(), [...FIELD_NAMES].sort());
-  assert.equal(SUMMARY_STEP, FIELD_NAMES.length);
+});
+
+test("six steps ask every field once, except other goals, which only the draft editor asks", () => {
+  const asked = SETUP_STEPS.flatMap((s) => s.cards.map((c) => c.name));
+  assert.equal(SETUP_STEPS.length, 6);
+  assert.equal(new Set(asked).size, asked.length);
+  assert.deepEqual([...asked].sort(), FIELD_NAMES.filter((n) => n !== "secondary_goals").sort());
+  assert.equal(SUMMARY_STEP, 6);
 });
 
 test("a required card needs an answer; an optional one can be skipped", () => {
-  const name = SETUP_CARDS.find((c) => c.name === "company_name")!;
-  const deadline = SETUP_CARDS.find((c) => c.name === "goal_deadline")!;
-  const stage = SETUP_CARDS.find((c) => c.name === "stage")!;
-  assert.match(cardProblem(name, "  ") ?? "", /Answer this/);
-  assert.equal(cardProblem(name, "Acme"), null);
-  assert.equal(cardProblem(deadline, ""), null);
-  assert.match(cardProblem(stage, "") ?? "", /Pick one/);
+  assert.match(cardProblem(CARD_BY_NAME.company_name, "  ") ?? "", /Answer this/);
+  assert.equal(cardProblem(CARD_BY_NAME.company_name, "Acme"), null);
+  assert.equal(cardProblem(CARD_BY_NAME.goal_deadline, ""), null);
+  assert.match(cardProblem(CARD_BY_NAME.stage, "") ?? "", /Pick one/);
 });
 
-test("a failed submission opens the first card with an API error", () => {
-  assert.equal(firstCardWithError({}), null);
-  assert.equal(firstCardWithError({ weekly_capacity_hours: "x", team_size: "y" }), SETUP_CARDS.findIndex((c) => c.name === "team_size"));
+test("a step names its first blank required answer", () => {
+  const number = SETUP_STEPS[3];
+  assert.equal(stepProblem(number, EMPTY_FORM_VALUES)?.name, "primary_goal");
+  assert.equal(stepProblem(number, { ...EMPTY_FORM_VALUES, primary_goal: "20 users" })?.name, "goal_baseline");
+  assert.equal(stepProblem(number, { ...EMPTY_FORM_VALUES, primary_goal: "20 users", goal_baseline: "6" }), null);
+});
+
+test("a failed submission opens the first step with an API error, at that field", () => {
+  assert.equal(firstStepWithError({}), null);
+  assert.deepEqual(firstStepWithError({ weekly_capacity_hours: "x", team_size: "y" }), { step: 0, name: "team_size" });
+  assert.deepEqual(firstStepWithError({ runway: "x" }), { step: 4, name: "runway" });
 });

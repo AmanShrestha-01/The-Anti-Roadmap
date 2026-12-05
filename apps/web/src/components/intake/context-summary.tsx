@@ -32,10 +32,10 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
     { label: "Building", value: details.product_description },
     { label: "Stage", value: STAGE_LABELS[details.stage] },
     { label: "Team size", value: details.team_size },
-    { label: "Current goal", value: details.primary_goal },
+    { label: "Customer", value: details.customer_problem },
+    { label: "Proof", value: details.evidence },
+    { label: "Goal", value: details.primary_goal },
     { label: "Today", value: details.goal_baseline },
-    { label: "Why now", value: details.goal_why },
-    { label: "In the way", value: details.main_blocker },
     {
       label: "Target date",
       value: details.goal_deadline ? (
@@ -44,17 +44,19 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
         <span className="font-medium text-quiet">Not set</span>
       ),
     },
+    { label: "Runway", value: details.runway },
+    { label: "Hours a week", value: `${details.weekly_capacity_hours} h` },
+    { label: "Biggest risk", value: details.main_blocker },
+    { label: "Not doing", value: <List items={details.constraints} /> },
     { label: "Other goals", value: <List items={details.secondary_goals} /> },
-    { label: "Weekly capacity", value: `${details.weekly_capacity_hours} h` },
-    { label: "Constraints", value: <List items={details.constraints} /> },
   ];
 
   return (
     <dl className="divide-y divide-charcoal/[0.07]">
       {rows.map((row) => (
-        <div key={row.label} className="grid gap-1 py-3.5 sm:grid-cols-[9.5rem_1fr] sm:gap-4">
-          <dt className="pt-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-quiet">{row.label}</dt>
-          <dd className="break-words text-base font-semibold text-charcoal">{row.value}</dd>
+        <div key={row.label} className="grid gap-0.5 py-3 sm:grid-cols-[8.5rem_1fr] sm:gap-4">
+          <dt className="text-sm text-quiet">{row.label}</dt>
+          <dd className="break-words text-base font-medium leading-snug text-charcoal">{row.value}</dd>
         </div>
       ))}
     </dl>

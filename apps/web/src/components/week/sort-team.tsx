@@ -1,22 +1,23 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import type { ReactNode } from "react";
 
 import { AGENT_ORDER, AgentIcon } from "@/components/agents/agents";
-import { Icon, type IconName } from "@/components/demo/ui";
-import { agentWithRole, type ReviewerRole } from "@/lib/review/present";
+import { EASE, Icon, type IconName } from "@/components/demo/ui";
+import { REVIEWERS, type ReviewerRole } from "@/lib/review/present";
 import type { GoalImpact, WeekSort } from "@/lib/week-plan/types";
 
 /**
  * The Monday Sort's AI team, shown honestly (ADR-029): while the sort runs, the four
- * agents and the code check that follow each other; once it is back, what each one
- * actually wrote, in the order they ran. Model text is rendered as text, never HTML.
+ * agents and the code check that follow each other; once it is back, each agent's one-line
+ * finding in the order they ran, with the detail folded away. Model text is rendered as
+ * text, never HTML.
  */
 
 export const IMPACT_LOOK: Record<GoalImpact, { label: string; className: string; icon: IconName }> = {
-  direct: { label: "Moves the goal", className: "bg-go-soft text-go ring-go/25", icon: "target" },
-  indirect: { label: "Helps indirectly", className: "bg-lavender-soft text-[#0f7f6e] ring-lavender/50", icon: "layers" },
+  direct: { label: "Moves the goal", className: "bg-go-soft text-go ring-go/20", icon: "target" },
+  indirect: { label: "Helps indirectly", className: "bg-lavender-soft text-[#0f7f6e] ring-lavender/40", icon: "layers" },
   none: { label: "Doesn't move the goal now", className: "bg-shell text-quiet ring-charcoal/10", icon: "minus" },
 };
 
@@ -31,36 +32,45 @@ export function ImpactChip({ impact }: { impact: GoalImpact }) {
 }
 
 const DOING: Record<ReviewerRole, string> = {
-  analyst: "reads the load",
-  strategist: "links each task to your goal",
-  skeptic: "argues for doing less",
-  verifier: "checks the answer",
+  analyst: "Reads the load",
+  strategist: "Links each task to your goal",
+  skeptic: "Argues for doing less",
+  verifier: "Checks the answer",
 };
 
 /** While the sort runs: who takes part, in order. It does not claim which step is live. */
 export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: number }) {
   return (
-    <div className="mt-5 rounded-[24px] bg-white/70 p-5 ring-1 ring-charcoal/[0.07] backdrop-blur-xl" aria-live="polite">
-      <p className="font-semibold text-charcoal">Your 4 AI agents are taking turns on {modelOn}.</p>
-      <p className="mt-0.5 text-sm text-quiet">
-        Each one reads what the last one wrote. Usually about a minute.{" "}
-        <span aria-hidden className="font-mono tabular-nums">
-          {elapsed} s
+    <div
+      className="relative mt-5 overflow-hidden rounded-[28px] bg-[#07090b] p-6 text-white sm:p-8"
+      aria-live="polite"
+    >
+      <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-electric/20 blur-[80px]" />
+      <div className="relative flex items-baseline justify-between gap-4">
+        <p className="text-2xl font-semibold tracking-[-0.03em]">Your 4 AI agents are on it.</p>
+        <span aria-hidden className="text-sm tabular-nums text-white/50">
+          {elapsed}s
         </span>
-      </p>
-      <ol className="mt-4 grid gap-2 sm:grid-cols-2">
+      </div>
+      <p className="relative mt-1 text-sm text-white/60">Each reads what the last one wrote. About a minute, on {modelOn}.</p>
+      <ol className="relative mt-6 grid gap-2.5 sm:grid-cols-4">
         {AGENT_ORDER.map((role, i) => (
-          <li key={role} className="flex items-center gap-3 rounded-2xl bg-shell/70 p-2.5">
-            <motion.span animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.6 }}>
-              <AgentIcon role={role} className="size-9" />
+          <li key={role} className="rounded-2xl bg-white/[0.06] p-3.5 ring-1 ring-white/10">
+            <motion.span
+              className="block w-fit"
+              animate={{ opacity: [0.35, 1, 0.35] }}
+              transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.6 }}
+            >
+              <AgentIcon role={role} className="size-9 rounded-full" />
             </motion.span>
-            <span className="text-sm">
-              <span className="font-semibold text-charcoal">{agentWithRole(role)}</span> <span className="text-quiet">{DOING[role]}</span>
-            </span>
+            <p className="mt-3 text-sm font-semibold">
+              {REVIEWERS[role].name} <span className="font-normal text-white/50">{REVIEWERS[role].role}</span>
+            </p>
+            <p className="text-xs text-white/55">{DOING[role]}</p>
           </li>
         ))}
       </ol>
-      <p className="mt-3 flex items-center gap-1.5 text-xs text-quiet">
+      <p className="relative mt-4 flex items-center gap-1.5 text-xs text-white/45">
         <Icon name="lock" className="size-3.5" />
         Then code checks the hours. The AI never does the maths.
       </p>
@@ -70,126 +80,221 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
 
 /** The proposal's headline: what the week is, and permission to let the rest go. */
 export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string }) {
-  const s = sort.team.strategist;
   return (
-    <div className="relative mt-5 overflow-hidden rounded-[28px] bg-white/60 p-5 shadow-[0_24px_48px_-32px_rgba(28,207,106,0.55)] ring-1 ring-go/25 backdrop-blur-xl sm:p-6">
-      <div aria-hidden className="absolute -right-10 -top-16 size-48 rounded-full bg-electric/20 blur-[60px]" />
-      <p className="relative flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric-ink">
-        <Icon name="spark" className="size-3.5" />
-        Proposed by your 4 AI agents · {modelOn} · you decide
+    <div className="relative mt-5 overflow-hidden rounded-[32px] bg-white/70 p-6 shadow-[0_30px_60px_-40px_rgba(28,207,106,0.6)] ring-1 ring-go/20 backdrop-blur-xl sm:p-8">
+      <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-electric/20 blur-[70px]" />
+      <p className="relative flex items-center gap-2 text-sm font-medium text-electric-ink">
+        <Icon name="spark" className="size-4" />
+        Proposed by your 4 AI agents <span className="text-charcoal/25">·</span>
+        <span className="text-quiet">{modelOn}</span>
       </p>
-      <p className="relative mt-3 text-sm font-semibold text-quiet">This week is for</p>
-      <p className="relative text-2xl font-bold tracking-[-0.02em] text-charcoal">{s.focus}</p>
-      <p className="relative mt-3 text-charcoal">{sort.summary}</p>
-      <p className="relative mt-3 flex gap-2.5 rounded-2xl bg-sun-soft/80 px-4 py-3 text-sm text-charcoal ring-1 ring-sun/40">
-        <Icon name="check" className="mt-0.5 size-4 shrink-0 text-defer" />
-        <span>
-          <strong>Let it go.</strong> {sort.letting_go}
+      <p className="relative mt-5 text-sm font-medium text-quiet">This week is for</p>
+      <p className="relative mt-1 text-[1.9rem] font-semibold leading-[1.1] tracking-[-0.032em] text-charcoal sm:text-[2.4rem]">
+        {sort.team.strategist.focus}
+      </p>
+      <p className="relative mt-4 max-w-2xl text-[17px] leading-relaxed text-slate">{sort.summary}</p>
+      <div className="relative mt-5 flex gap-3 rounded-2xl bg-sun-soft/70 p-4 ring-1 ring-sun/40">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-charcoal">
+          <Icon name="check" className="size-4" />
         </span>
-      </p>
+        <p className="text-[15px] leading-relaxed text-charcoal">
+          <span className="font-semibold">Let it go.</span> {sort.letting_go}
+        </p>
+      </div>
     </div>
   );
 }
 
-function Step({ icon, who, doing, children }: { icon: ReactNode; who: string; doing: string; children: ReactNode }) {
+const reveal = {
+  hidden: { opacity: 0, y: 16 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
+};
+
+/** One agent's turn: who, what it did, and its one-line finding. Detail folds away. */
+function Turn({
+  icon,
+  name,
+  role,
+  doing,
+  headline,
+  children,
+  details,
+  last = false,
+}: {
+  icon: ReactNode;
+  name: string;
+  role?: string;
+  doing: string;
+  headline: ReactNode;
+  children?: ReactNode;
+  details?: ReactNode;
+  last?: boolean;
+}) {
   return (
-    <li className="relative flex gap-4">
-      <div className="relative z-10 shrink-0">{icon}</div>
-      <div className="min-w-0 flex-1 rounded-2xl bg-white/80 p-4 ring-1 ring-charcoal/[0.06]">
-        <p className="text-sm">
-          <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-charcoal">{who}</span> <span className="text-quiet">{doing}</span>
-        </p>
-        <div className="mt-2 space-y-2 text-[15px] leading-relaxed text-slate">{children}</div>
+    <motion.li variants={reveal} className="relative flex gap-4 sm:gap-5">
+      <div className="relative flex flex-col items-center">
+        <div className="relative z-10">{icon}</div>
+        {last ? null : <div aria-hidden className="mt-2 w-px flex-1 bg-gradient-to-b from-charcoal/15 to-charcoal/0" />}
       </div>
-    </li>
+      <div className="min-w-0 flex-1 pb-8">
+        <p className="text-sm">
+          <span className="font-semibold text-charcoal">{name}</span>
+          {role ? <span className="text-quiet"> {role}</span> : null}
+          <span className="text-charcoal/20"> · </span>
+          <span className="text-quiet">{doing}</span>
+        </p>
+        <p className="mt-1.5 text-xl font-semibold leading-snug tracking-[-0.025em] text-charcoal sm:text-[1.4rem]">{headline}</p>
+        {children ? <div className="mt-3">{children}</div> : null}
+        {details ? (
+          <details className="group mt-3">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full px-0 text-sm font-medium text-electric-ink transition-colors hover:text-charcoal [&::-webkit-details-marker]:hidden">
+              <span className="group-open:hidden">Show the reasoning</span>
+              <span className="hidden group-open:inline">Hide the reasoning</span>
+              <Icon name="arrow" className="size-3.5 rotate-90 transition-transform group-open:-rotate-90" />
+            </summary>
+            <div className="mt-3 rounded-2xl bg-white/80 p-4 text-[15px] leading-relaxed text-slate ring-1 ring-charcoal/[0.06]">
+              {details}
+            </div>
+          </details>
+        ) : null}
+      </div>
+    </motion.li>
   );
 }
 
-function Notes({ items }: { items: { title: string; text: string; extra?: ReactNode }[] }) {
+function Reasons({ items }: { items: { title: string; text: string; extra?: ReactNode }[] }) {
   if (items.length === 0) return null;
   return (
-    <ul className="space-y-1.5 border-t border-charcoal/[0.06] pt-2 text-sm">
+    <ul className="space-y-3">
       {items.map((item) => (
-        <li key={item.title} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="font-semibold text-charcoal">{item.title}</span>
-          {item.extra}
-          <span className="basis-full text-slate sm:basis-auto">{item.text}</span>
+        <li key={item.title}>
+          <p className="flex flex-wrap items-center gap-2 font-semibold text-charcoal">
+            {item.title}
+            {item.extra}
+          </p>
+          <p className="mt-0.5">{item.text}</p>
         </li>
       ))}
     </ul>
   );
 }
 
-const roleIcon = (role: ReviewerRole) => <AgentIcon role={role} className="size-10" />;
+const roleIcon = (role: ReviewerRole) => <AgentIcon role={role} className="size-10 rounded-full" />;
 
-const plainIcon = (name: IconName, tone: string) => (
-  <span className={`grid size-10 place-items-center rounded-xl ring-1 ${tone}`}>
-    <Icon name={name} className="size-[18px]" />
-  </span>
-);
-
-/** What each agent wrote, in the order they ran, then what code checked. */
+/** What each agent concluded, in the order they ran, then what code checked. */
 export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<string, string> }) {
   const { analyst, strategist, skeptic, verifier } = sort.team;
   const title = (id: string) => titles[id] ?? id;
   const concerns = verifier.findings.filter((f) => f.severity !== "info");
+  const turn = (role: ReviewerRole) => ({ icon: roleIcon(role), name: REVIEWERS[role].name, role: REVIEWERS[role].role });
   return (
-    <section aria-labelledby="team-title" className="mt-6 rounded-[28px] bg-white/50 p-4 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-6">
-      <h3 id="team-title" className="text-xl font-bold tracking-tight text-charcoal">
-        How your AI agents got here
-      </h3>
-      <p className="mt-1 text-sm text-quiet">They ran in this order, each reading what the others wrote. Then code checked the result.</p>
-      <ol className="relative mt-5 space-y-3 before:absolute before:bottom-6 before:left-5 before:top-6 before:w-px before:bg-charcoal/10">
-        <Step icon={roleIcon("analyst")} who={agentWithRole("analyst")} doing="read the load">
-          <p className="font-semibold text-charcoal">{analyst.headline}</p>
-          <p>{analyst.load_reading}</p>
-          <Notes items={analyst.tasks.map((t) => ({ title: title(t.id), text: t.note }))} />
-        </Step>
-        <Step icon={roleIcon("strategist")} who={agentWithRole("strategist")} doing="linked each task to your goal">
-          <p className="font-semibold text-charcoal">{strategist.headline}</p>
-          <Notes
-            items={strategist.links.map((l) => ({ title: title(l.id), text: l.why, extra: <ImpactChip impact={l.impact} /> }))}
+    <MotionConfig reducedMotion="user">
+      <section
+        aria-labelledby="team-title"
+        className="mt-6 rounded-[32px] bg-white/60 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8"
+      >
+        <p className="text-sm font-medium text-quiet">Four agents, one after another</p>
+        <h3 id="team-title" className="mt-1 text-3xl font-semibold tracking-[-0.032em] text-charcoal">
+          How your AI agents got here
+        </h3>
+        <motion.ol
+          className="mt-8"
+          initial="hidden"
+          whileInView="shown"
+          viewport={{ once: true, margin: "-80px" }}
+          transition={{ staggerChildren: 0.18 }}
+        >
+          <Turn
+            {...turn("analyst")}
+            doing={DOING.analyst}
+            headline={analyst.headline}
+            details={
+              <div className="space-y-3">
+                <p>{analyst.load_reading}</p>
+                <Reasons items={analyst.tasks.map((t) => ({ title: title(t.id), text: t.note }))} />
+              </div>
+            }
           />
-        </Step>
-        <Step icon={roleIcon("skeptic")} who={agentWithRole("skeptic")} doing="argued for doing less">
-          <p className="font-semibold text-charcoal">{skeptic.headline}</p>
-          <p className="rounded-xl bg-cut-soft/60 px-3 py-2 font-medium text-charcoal">“{skeptic.hard_question}”</p>
-          <Notes items={skeptic.cuts.map((c) => ({ title: title(c.id), text: c.case }))} />
-        </Step>
-        <Step icon={plainIcon("spark", "bg-electric-soft text-electric-ink ring-electric/30")} who="The team" doing="placed every task">
-          <p>{sort.summary}</p>
-        </Step>
-        <Step icon={roleIcon("verifier")} who={agentWithRole("verifier")} doing="checked the answer">
-          <p className="flex items-center gap-2 font-semibold text-charcoal">
-            <Icon name="check" className="size-4 text-go" />
-            Supported by the data
-          </p>
-          <p>{verifier.summary}</p>
-          {concerns.length ? (
-            <ul className="space-y-1 text-sm">
-              {concerns.map((f) => (
-                <li key={f.detail} className="flex gap-2">
-                  <Icon name="info" className="mt-0.5 size-3.5 shrink-0 text-defer" />
-                  {f.detail}
+          <Turn
+            {...turn("strategist")}
+            doing={DOING.strategist}
+            headline={strategist.headline}
+            details={
+              <Reasons
+                items={strategist.links.map((l) => ({ title: title(l.id), text: l.why, extra: <ImpactChip impact={l.impact} /> }))}
+              />
+            }
+          >
+            <ul className="flex flex-wrap gap-1.5">
+              {strategist.links.map((l) => (
+                <li
+                  key={l.id}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-3 pr-1 text-sm text-charcoal ring-1 ring-charcoal/[0.06]"
+                >
+                  {title(l.id)}
+                  <ImpactChip impact={l.impact} />
                 </li>
               ))}
             </ul>
-          ) : null}
-        </Step>
-        <Step icon={plainIcon("lock", "bg-charcoal text-white ring-charcoal")} who="Code" doing="checked the maths">
-          <ul className="space-y-1 text-sm">
-            {sort.checks.map((c) => (
-              <li key={c} className="flex gap-2">
-                <Icon name="check" className="mt-0.5 size-3.5 shrink-0 text-go" />
-                {c}
-              </li>
-            ))}
-          </ul>
-          {sort.revisions > 0 ? (
-            <p className="text-sm text-quiet">The first answer broke a rule, so the team was sent back once to fix it.</p>
-          ) : null}
-        </Step>
-      </ol>
-    </section>
+          </Turn>
+          <Turn
+            {...turn("skeptic")}
+            doing={DOING.skeptic}
+            headline={skeptic.headline}
+            details={skeptic.cuts.length ? <Reasons items={skeptic.cuts.map((c) => ({ title: title(c.id), text: c.case }))} /> : undefined}
+          >
+            <p className="flex items-start gap-3 rounded-2xl bg-cut-soft/60 p-4 text-[17px] font-medium leading-snug tracking-[-0.01em] text-charcoal ring-1 ring-cut/15">
+              <Icon name="question" className="mt-0.5 size-5 shrink-0 text-cut" />
+              <span>
+                <span className="sr-only">The hard question: </span>
+                {skeptic.hard_question}
+              </span>
+            </p>
+          </Turn>
+          <Turn
+            {...turn("verifier")}
+            doing={DOING.verifier}
+            headline={
+              <span className="inline-flex items-center gap-2">
+                <Icon name="check" className="size-5 text-go" />
+                Supported by the data
+              </span>
+            }
+            details={<p>{verifier.summary}</p>}
+          >
+            {concerns.length ? (
+              <ul className="space-y-1.5">
+                {concerns.map((f) => (
+                  <li key={f.detail} className="flex gap-2 text-[15px] text-slate">
+                    <Icon name="info" className="mt-1 size-3.5 shrink-0 text-defer" />
+                    {f.detail}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </Turn>
+          <Turn
+            icon={
+              <span className="grid size-10 place-items-center rounded-full bg-charcoal text-white">
+                <Icon name="lock" className="size-[18px]" />
+              </span>
+            }
+            name="Code"
+            doing="Checks the maths"
+            headline={sort.revisions > 0 ? "Sent the team back once, then passed" : "Every check passed"}
+            last
+          >
+            <ul className="flex flex-wrap gap-1.5">
+              {sort.checks.map((c) => (
+                <li key={c} className="inline-flex items-center gap-1.5 rounded-full bg-go-soft/70 px-3 py-1 text-sm text-charcoal ring-1 ring-go/15">
+                  <Icon name="check" className="size-3.5 text-go" />
+                  {c}
+                </li>
+              ))}
+            </ul>
+          </Turn>
+        </motion.ol>
+      </section>
+    </MotionConfig>
   );
 }

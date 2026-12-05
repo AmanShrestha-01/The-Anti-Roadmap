@@ -82,7 +82,7 @@ always labels them as AI agents.
 
 | Set up, one card at a time | Monday Sort: see the overload |
 | --- | --- |
-| ![Setup flashcard asking "How far along are you?", with the AI agent that uses the answer highlighted](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+| ![Setup step 2 of 6 asking who has the problem and how they handle it today, with the AI agent that reads it highlighted](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
 
 ## How the AI review works
 
@@ -122,7 +122,7 @@ flowchart LR
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (410 tests, with a fake model), `node --test` (95 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (412 tests, with a fake model), `node --test` (97 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -145,7 +145,7 @@ docs/                       Product, architecture, roadmap, 29 decision records,
 
 Built and working:
 
-- Company setup with flashcards
+- Company setup in six research-backed steps
 - Monday Sort
 - Four-agent AI review
 - Founder challenge with reconsideration

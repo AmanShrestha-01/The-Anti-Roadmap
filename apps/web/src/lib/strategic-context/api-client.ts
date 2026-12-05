@@ -128,7 +128,9 @@ function isStrategicContext(value: unknown): value is StrategicContext {
     isWholeNumber(d.team_size) &&
     isString(d.primary_goal) &&
     isString(d.goal_baseline) &&
-    isString(d.goal_why) &&
+    isString(d.customer_problem) &&
+    isString(d.evidence) &&
+    isString(d.runway) &&
     isString(d.main_blocker) &&
     (d.goal_deadline === null || isString(d.goal_deadline)) &&
     isStringList(d.secondary_goals) &&

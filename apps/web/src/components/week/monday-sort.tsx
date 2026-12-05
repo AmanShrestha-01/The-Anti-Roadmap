@@ -346,7 +346,7 @@ export function MondaySort({
         <div className="relative overflow-hidden rounded-[32px] bg-white p-5 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] lg:sticky lg:top-24">
           <div aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-electric/15 blur-[70px]" />
           <div aria-hidden className="absolute -bottom-24 -left-10 size-56 rounded-full bg-sun/25 blur-[70px]" />
-          <p className="relative flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-quiet">
+          <p className="relative flex items-center justify-between text-sm font-semibold text-quiet">
             <span>Your {capacityHours} h week</span>
             <span className="flex items-center gap-3">
               {(["this_week", "later", "drop"] as const).map((p) => (
@@ -357,7 +357,7 @@ export function MondaySort({
               ))}
             </span>
           </p>
-          <WeekCube capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[300px] w-full sm:h-[380px]" sceneClassName="translate-y-4 scale-[0.5] min-[400px]:scale-[0.58] sm:scale-[0.78]" />
+          <WeekCube capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[240px] w-full sm:h-[380px]" sceneClassName="translate-y-2 scale-[0.42] min-[400px]:scale-[0.48] sm:translate-y-4 sm:scale-[0.78]" />
           <p className={`relative mt-2 text-base font-semibold ${(phase === "list" ? (totals?.figures.all_over.hours ?? 0) > 0 : fits === false) ? "text-cut" : "text-charcoal"}`} aria-live="polite">
             {words}
           </p>
@@ -373,7 +373,7 @@ export function MondaySort({
           {phase === "list" ? (
             <Panel key="list">
               <Kicker>Step 1 of 2 · Pour it all in</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
                 What&apos;s on your plate?
               </h2>
               <p className="mt-2 text-lg text-slate">
@@ -381,7 +381,7 @@ export function MondaySort({
               </p>
 
               <div className="mt-6 rounded-[22px] bg-white/60 p-4 ring-1 ring-charcoal/[0.06] backdrop-blur">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-quiet">Stuck? Think of</p>
+                <p className="text-sm font-semibold text-quiet">Stuck? Think of</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {listPrompts(goal, blocker).map((p) => (
                     <Chip key={p.key} onClick={() => startFrom(p.placeholder)}>
@@ -497,7 +497,7 @@ export function MondaySort({
           {phase === "sorted" ? (
             <Panel key="sorted">
               <Kicker>Step 2 of 2 · Make it yours</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
                 {sort ? "Here's a week that fits. Change anything." : "Sort your week."}
               </h2>
               {sort ? (
@@ -554,7 +554,7 @@ export function MondaySort({
           {phase === "accepted" ? (
             <Panel key="accepted">
               <Kicker>Your week</Kicker>
-              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-bold tracking-[-0.03em] outline-none sm:text-4xl">
+              <h2 ref={headingRef} tabIndex={-1} className="mt-2 text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl">
                 Your week is set. Protect it.
               </h2>
               <p className="mt-2 text-lg text-slate">
@@ -571,7 +571,7 @@ export function MondaySort({
               </ol>
 
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
-                <p className="text-2xl font-bold tracking-tight">Something new came up?</p>
+                <p className="text-2xl font-semibold tracking-[-0.03em]">Something new came up?</p>
                 <p className="mt-1 text-white/70">Check it against this week before you say yes.</p>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                   {AGENT_ORDER.map((role) => (
@@ -638,7 +638,7 @@ function TaskEditor({
             data-task-input={`${row.id}-title`}
             className={field}
             value={row.title}
-            placeholder={row.prompt ?? `Task ${n}, like "Call 5 walkers who signed up"`}
+            placeholder={row.prompt ?? `Task ${n}, e.g. Call 5 walkers who signed up`}
             maxLength={200}
             aria-invalid={titleError ? true : undefined}
             onChange={(e) => onChange({ title: e.target.value })}
@@ -845,7 +845,7 @@ function Panel({ children }: { children: ReactNode }) {
 }
 
 function Kicker({ children }: { children: ReactNode }) {
-  return <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-quiet">{children}</p>;
+  return <p className="text-sm font-semibold text-quiet">{children}</p>;
 }
 
 function Chip({ children, onClick }: { children: ReactNode; onClick: () => void }) {

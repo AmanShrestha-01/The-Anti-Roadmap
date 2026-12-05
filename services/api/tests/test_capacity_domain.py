@@ -387,7 +387,9 @@ def confirmed_context(capacity_hours: int = 15) -> StrategicContext:
         weekly_capacity_hours=capacity_hours,
         constraints=(),
         goal_baseline="6 beta users",
-        goal_why="The pre-seed round needs proof that teams onboard without help.",
+        customer_problem="Small B2B teams; today they onboard trial users by hand.",
+        evidence="Three pilot teams asked to keep using it after the trial.",
+        runway="About nine months of savings.",
         main_blocker="Trial users drop off before they finish setup.",
     )
     draft = new_draft(details, context_id=uuid4(), now=FIXED_NOW)

@@ -94,7 +94,7 @@ function Reviewers({ recommendation }: { recommendation: Recommendation }) {
                   <Icon name={ROLE_ICON[agent.role]} className="size-5" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium uppercase tracking-wider text-quiet">{agent.role}</span>
+                  <span className="block text-sm font-semibold text-quiet">{agent.role}</span>
                   <span className="block font-semibold">{agent.stance}</span>
                 </span>
                 <motion.span animate={{ rotate: expanded ? 45 : 0 }} className="text-quiet">
@@ -200,7 +200,7 @@ function Challenge() {
             }}
             className="rounded-full px-4 py-2 text-left text-sm font-medium text-electric-ink underline-offset-4 hover:underline"
           >
-            Use the example: “Beta users can’t sign up…”
+            Use the example: Beta users can’t sign up…
           </button>
         </div>
       </form>
@@ -366,7 +366,7 @@ function VerdictHero({ recommendation, challengeResult }: { recommendation: Reco
           transition={{ delay: 0.4, duration: 0.6, ease: EASE }}
           className="mb-8 rounded-2xl bg-white/80 p-4 sm:p-5"
         >
-          <p className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-quiet">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-quiet">
             What changed · simulated re-evaluation
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -379,7 +379,7 @@ function VerdictHero({ recommendation, challengeResult }: { recommendation: Reco
           <p className="mt-3 text-[15px] leading-relaxed text-slate">{WHAT_CHANGED}</p>
           {challengeResult ? (
             <p className="mt-2 text-sm text-quiet">
-              Your information: “{challengeResult.text}” <span className="font-medium">(unverified)</span>
+              Your information: {challengeResult.text} <span className="font-medium">(unverified)</span>
             </p>
           ) : null}
         </motion.div>
@@ -395,8 +395,8 @@ function VerdictHero({ recommendation, challengeResult }: { recommendation: Reco
         </motion.div>
         <div className="min-w-0">
           <h1 ref={heading} id="verdict-title" tabIndex={-1} className="outline-none">
-            <span className="block text-sm font-semibold uppercase tracking-[0.14em] text-quiet">Sample recommendation:</span>{" "}
-            <span className="mt-1 block text-[clamp(3rem,9vw,6.5rem)] font-semibold leading-[0.9] tracking-[-0.06em]">{recommendation.verdict}</span>
+            <span className="block text-sm font-semibold text-quiet">Sample recommendation:</span>{" "}
+            <span className="mt-1 block text-[clamp(3rem,9vw,6.5rem)] font-semibold leading-[0.9] tracking-[-0.032em]">{recommendation.verdict}</span>
           </h1>
           <p className="mt-5 max-w-3xl font-display text-[clamp(1.6rem,3.2vw,2.6rem)] leading-[1.1] tracking-[-0.01em]">{recommendation.headline}</p>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate">{recommendation.summary}</p>
@@ -419,7 +419,7 @@ export function Review() {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-24 pt-32 text-center">
         <Eyebrow>Step 3 · Decision review</Eyebrow>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">Nothing to review yet.</h1>
+        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.032em] sm:text-5xl">Nothing to review yet.</h1>
         <p className="mt-4 text-lg text-slate">Describe an initiative first, or load the sample one straight into the review.</p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link href="/demo/evaluate" className={btnPrimary}>
@@ -448,7 +448,7 @@ export function Review() {
           <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
           <span>
             You changed {edited.map((f) => FIELD_LABELS[f].toLowerCase().replace(/\?$/, "")).join(", ")}. This scripted review was written for the sample
-            initiative, “{SAMPLE_INITIATIVE.title}” ({SAMPLE_INITIATIVE.effort} h), and does not consider those changes.
+            initiative, {SAMPLE_INITIATIVE.title} ({SAMPLE_INITIATIVE.effort} h), and does not consider those changes.
           </span>
         </p>
       ) : null}
@@ -467,7 +467,7 @@ export function Review() {
       >
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>
-            <h2 id="tradeoff-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-quiet">
+            <h2 id="tradeoff-title" className="text-sm font-semibold text-quiet">
               The trade-off
             </h2>
             <p className="mt-3 text-2xl font-semibold leading-snug tracking-tight">{recommendation.tradeoff}</p>

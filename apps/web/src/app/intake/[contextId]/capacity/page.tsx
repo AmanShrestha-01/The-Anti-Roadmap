@@ -46,10 +46,10 @@ export default async function CapacityPage({ params }: PageProps<"/intake/[conte
         title="Does a new commitment fit this week?"
         intro={`Using your confirmed capacity of ${context.details.weekly_capacity_hours} hours a week. List what you have already committed to, then the new work you are considering.`}
       />
-      <p className="mt-4 max-w-2xl text-sm text-muted">
-        Current goal: {context.details.primary_goal}
+      <p className="mt-4 inline-flex rounded-full bg-white/70 px-3 py-1.5 text-sm text-slate ring-1 ring-charcoal/[0.06]">
+        Your goal: {context.details.primary_goal}
       </p>
-      <div className="mt-12">
+      <div className="mt-10">
         <CapacityForm contextId={context.id} contextVersion={context.version} />
       </div>
       <Link href={`/intake/${context.id}`} className="mt-12 inline-block text-sm text-muted underline underline-offset-4 hover:text-ink">
@@ -62,9 +62,9 @@ export default async function CapacityPage({ params }: PageProps<"/intake/[conte
 function Heading({ title, intro }: { title: string; intro: string }) {
   return (
     <div className="max-w-2xl">
-      <p className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted">Capacity check</p>
-      <h1 className="mt-3 font-display font-semibold text-4xl leading-[1.05] text-ink sm:text-5xl">{title}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-ink-soft">{intro}</p>
+      <p className="text-sm font-semibold text-electric-ink">Capacity check · no AI</p>
+      <h1 className="mt-3 text-4xl font-semibold leading-[1.05] tracking-[-0.032em] text-charcoal sm:text-5xl">{title}</h1>
+      <p className="mt-4 text-lg leading-relaxed text-slate">{intro}</p>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export function Outcome() {
     return (
       <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 pb-24 pt-32 text-center">
         <Eyebrow>Step 4 · Decision outcome</Eyebrow>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">No decision yet.</h1>
+        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.032em] sm:text-5xl">No decision yet.</h1>
         <p className="mt-4 text-lg text-slate">Review an initiative and make the call; the outcome appears here.</p>
         <div className="mt-8 flex justify-center">
           <Link href="/demo/review" className={btnPrimary}>
@@ -74,8 +74,8 @@ export function Outcome() {
             </motion.div>
           </div>
           <div className="min-w-0">
-            <h1 className="text-[clamp(2.5rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.055em]">
-              <span className="block text-sm font-semibold uppercase tracking-[0.14em] text-quiet">Your decision:</span> {decision.chosen}
+            <h1 className="text-[clamp(2.5rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.032em]">
+              <span className="block text-sm font-semibold text-quiet">Your decision:</span> {decision.chosen}
             </h1>
             <p className="mt-3 text-lg text-slate">{VERDICT_MEANING[decision.chosen]}.</p>
             <div className="mt-6 flex flex-wrap items-center gap-3 text-sm">
@@ -90,7 +90,7 @@ export function Outcome() {
                 ? "You accepted the sample recommendation."
                 : `You overrode the sample recommendation (${decision.recommended}).`}
             </p>
-            {decision.reason ? <p className="mt-2 max-w-2xl font-display font-semibold text-2xl leading-snug">“{decision.reason}”</p> : null}
+            {decision.reason ? <p className="mt-3 max-w-2xl border-l-2 border-charcoal/15 pl-4 text-xl font-medium leading-snug text-charcoal">{decision.reason}</p> : null}
           </div>
         </div>
       </motion.section>
@@ -103,7 +103,7 @@ export function Outcome() {
           className={`${surface} p-6 sm:p-8`}
           aria-labelledby="week-title"
         >
-          <h2 id="week-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-quiet">
+          <h2 id="week-title" className="text-sm font-semibold text-quiet">
             This week, after your decision
           </h2>
           <p className="mt-3">
@@ -122,7 +122,7 @@ export function Outcome() {
           className={`${card} bg-charcoal p-6 text-white sm:p-8`}
           aria-labelledby="next-title"
         >
-          <h2 id="next-title" className="text-sm font-semibold uppercase tracking-[0.14em] text-white/60">
+          <h2 id="next-title" className="text-sm font-semibold text-white/60">
             Suggested next steps
           </h2>
           <ol className="mt-5 space-y-4">

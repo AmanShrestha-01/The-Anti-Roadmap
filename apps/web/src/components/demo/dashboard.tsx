@@ -24,7 +24,7 @@ export function Dashboard() {
         <Eyebrow>
           {COMPANY.name} · Week {COMPANY.week} · sample company
         </Eyebrow>
-        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.05em]">
+        <h1 className="mt-4 max-w-3xl text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.032em]">
           {HOURS.remaining} hours left. <span className="font-display font-bold tracking-[-0.02em] text-electric-ink">Spend them well.</span>
         </h1>
       </motion.div>
@@ -40,7 +40,7 @@ export function Dashboard() {
             className={`${card} border border-rule ${m.tone} p-4 sm:p-6`}
           >
             <p className="text-xs font-medium text-slate sm:text-sm">{m.label}</p>
-            <p className="mt-3 text-3xl font-semibold tracking-[-0.05em] sm:mt-5 sm:text-5xl">
+            <p className="mt-3 text-3xl font-semibold tracking-[-0.032em] sm:mt-5 sm:text-5xl">
               <CountUp value={m.value} suffix={m.suffix} />
             </p>
             <p className="mt-2 hidden text-sm text-quiet sm:block">{m.note}</p>

@@ -396,7 +396,7 @@ export function ReviewFlow({
 
               {values.existing.length < MAX_EXISTING ? (
                 <div className="mt-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-quiet">Tap to add a common task</p>
+                  <p className="text-sm font-semibold text-quiet">Tap to add a common task</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {suggestions.map((s) => (
                       <Chip key={s} onClick={() => addTask(s)}>
@@ -706,7 +706,7 @@ function FocusHeading({ children, movedRef, className }: { children: ReactNode; 
 function StepHeading({ children, kicker, movedRef }: { children: ReactNode; kicker: string; movedRef: Moved }) {
   return (
     <>
-      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-quiet">{kicker}</p>
+      <p className="text-sm font-semibold text-quiet">{kicker}</p>
       <FocusHeading movedRef={movedRef} className="mt-2 text-2xl tracking-tight outline-none sm:text-3xl">
         {children}
       </FocusHeading>
@@ -868,7 +868,7 @@ function HandoffNote({
       {handoff.state === "found" ? (
         <>
           From your Monday Sort: this week&apos;s tasks are filled in
-          {handoff.prefill.idea ? <> and &ldquo;{handoff.prefill.idea.title}&rdquo; is the idea to check</> : null}. Check them, then carry on.{" "}
+          {handoff.prefill.idea ? <> and <strong className="font-semibold text-charcoal">{handoff.prefill.idea.title}</strong> is the idea to check</> : null}. Check them, then carry on.{" "}
           {back("Back to my week")}
         </>
       ) : (

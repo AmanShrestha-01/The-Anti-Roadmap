@@ -58,7 +58,9 @@ class StrategicContextDetailsIn(BaseModel):
     team_size: TeamSize
     primary_goal: Goal
     goal_baseline: GoalNote
-    goal_why: GoalNote
+    customer_problem: GoalNote
+    evidence: GoalNote
+    runway: GoalNote
     main_blocker: GoalNote
     goal_deadline: date | None = None
     secondary_goals: Annotated[list[ListItem], Field(max_length=domain.MAX_SECONDARY_GOALS)] = []
@@ -77,7 +79,9 @@ class StrategicContextDetailsIn(BaseModel):
             weekly_capacity_hours=self.weekly_capacity_hours,
             constraints=tuple(self.constraints),
             goal_baseline=self.goal_baseline,
-            goal_why=self.goal_why,
+            customer_problem=self.customer_problem,
+            evidence=self.evidence,
+            runway=self.runway,
             main_blocker=self.main_blocker,
         )
 
@@ -109,7 +113,9 @@ class StrategicContextDetailsOut(BaseModel):
     team_size: int
     primary_goal: str
     goal_baseline: str
-    goal_why: str
+    customer_problem: str
+    evidence: str
+    runway: str
     main_blocker: str
     goal_deadline: date | None
     secondary_goals: list[str]
@@ -142,7 +148,9 @@ class StrategicContextOut(BaseModel):
                 team_size=d.team_size,
                 primary_goal=d.primary_goal,
                 goal_baseline=d.goal_baseline,
-                goal_why=d.goal_why,
+                customer_problem=d.customer_problem,
+                evidence=d.evidence,
+                runway=d.runway,
                 main_blocker=d.main_blocker,
                 goal_deadline=d.goal_deadline,
                 secondary_goals=list(d.secondary_goals),

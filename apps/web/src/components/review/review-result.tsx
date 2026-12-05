@@ -63,7 +63,7 @@ export function ReviewResult({
         <h2 id="result-title" className="mt-6 flex flex-wrap items-center gap-4">
           <span className="sr-only">AI recommendation: </span>
           <VerdictBadge verdict={r.verdict} size="lg" />
-          <span className="text-3xl font-bold tracking-tight sm:text-4xl">{VERDICT_PLAIN[r.verdict]}</span>
+          <span className="text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{VERDICT_PLAIN[r.verdict]}</span>
           <span className="basis-full text-base font-normal text-slate">
             {VERDICT_MEANING[r.verdict]} Suggested by {modelDisplayName(review.model)}; you decide.
           </span>
@@ -83,7 +83,7 @@ export function ReviewResult({
           <h2 id="capacity-title" className="text-xl font-semibold tracking-tight">
             What it does to your week
           </h2>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-shell px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-slate">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-shell px-3 py-1 text-xs font-semibold text-slate">
             <Icon name="check" className="size-3.5" /> Calculated by code
           </span>
         </div>
@@ -115,6 +115,19 @@ export function ReviewResult({
         </TextCard>
       </div>
 
+      <Reviewers review={review} />
+
+      <details className="group rounded-[28px] bg-white/40 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+          <span>
+            <span className="block text-xl font-semibold tracking-tight">The full reasoning</span>
+            <span className="mt-1 block text-sm text-quiet">Evidence, assumptions, open questions and how it was checked.</span>
+          </span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-shell text-charcoal transition-transform group-open:rotate-45">
+            <Icon name="plus" className="size-4" />
+          </span>
+        </summary>
+        <div className="mt-6 space-y-6">
       <section aria-labelledby="evidence-title" className={`${surface} p-6 sm:p-8`}>
         <h2 id="evidence-title" className="text-xl font-semibold tracking-tight">
           Evidence used
@@ -140,7 +153,6 @@ export function ReviewResult({
         <ListCard title="What would change the verdict" icon="reset" items={r.what_would_change} />
       </div>
 
-      <Reviewers review={review} />
 
       <section aria-labelledby="checks-title" className={`${surface} p-6 sm:p-8`}>
         <h2 id="checks-title" className="text-xl font-semibold tracking-tight">
@@ -181,6 +193,8 @@ export function ReviewResult({
           ))}
         </ol>
       </section>
+        </div>
+      </details>
 
     </article>
   );
@@ -290,7 +304,7 @@ function Reviewers({ review }: { review: InitiativeReview }) {
               >
                 <AgentIcon role={role.key} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium uppercase tracking-wider text-quiet">
+                  <span className="block text-sm font-semibold text-quiet">
                     {REVIEWERS[role.key].name} · AI agent · {REVIEWERS[role.key].role}
                   </span>
                   <span className="block font-semibold">{detail[role.key].stance}</span>

@@ -283,6 +283,16 @@ Presentation only; no new features and no change to the API.
 - Deployment-ready, not deployed: a production `Dockerfile` for the API and
   `docs/DEPLOYMENT.md` (one API instance, keys set only in the host).
 
+### Six setup steps and a site-wide polish 🔍 (built locally, awaiting review; ADR-030)
+
+- Setup is six research-backed steps: company, customer, proof, number, fuel (runway and
+  hours) and risk. New required answers: who has the problem, what people have actually
+  done, and how long the founder can keep going. Every AI role receives them.
+- One typeface (Inter, optical sizes) across the site; sentence-case labels and buttons.
+- The Monday Sort's agent panel shows one line per agent, reasoning folded away, no
+  quote marks. The idea review folds its detail into one drawer.
+- Every page restyled: setup, draft, confirmed, capacity check, Monday Sort and home.
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

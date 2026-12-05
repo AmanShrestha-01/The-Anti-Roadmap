@@ -11,9 +11,7 @@ export default function IntakeLayout({ children }: LayoutProps<"/intake">) {
         <div className="absolute -left-[15%] top-[10%] size-[45vw] max-w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(249,214,107,0.3),transparent)] blur-2xl" />
       </div>
       <SiteBar>
-        <span className="rounded-full bg-electric-soft px-3 py-1.5 text-xs font-semibold text-electric-ink">
-          Set up your company
-        </span>
+        <span className="rounded-full bg-electric-soft px-3 py-1.5 text-xs font-semibold text-electric-ink">Your company</span>
       </SiteBar>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-10 sm:px-8 lg:pt-14">
         {children}
