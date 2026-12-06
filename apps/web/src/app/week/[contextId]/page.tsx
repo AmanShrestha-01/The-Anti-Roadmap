@@ -70,7 +70,7 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
         aiProvider={ai.ok ? ai.data.provider : null}
         aiConfigured={ai.ok ? ai.data.configured : null}
         goal={d.primary_goal}
-        blocker={d.main_blocker}
+        puttingOff={d.putting_off}
       />
     </>
   );

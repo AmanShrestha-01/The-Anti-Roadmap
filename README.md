@@ -122,7 +122,7 @@ flowchart LR
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (412 tests, with a fake model), `node --test` (97 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (434 tests, with fake models), `node --test` (98 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -145,7 +145,7 @@ docs/                       Product, architecture, roadmap, 29 decision records,
 
 Built and working:
 
-- Company setup in six research-backed steps
+- Week-first setup in six steps: goal, focused hours, what is booked, deadlines and what you keep putting off
 - Monday Sort
 - Four-agent AI review
 - Founder challenge with reconsideration
@@ -191,7 +191,8 @@ python3.12 -m venv .venv
 .venv/bin/uvicorn anti_roadmap_api.main:app --reload
 ```
 
-The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY` and `OPENAI_API_KEY`
+The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY`, `GEMINI_API_KEY` and
+`OPENAI_API_KEY`
 from the process environment; `make dev-api`
 exports the root `.env` for you. The web app reads `API_BASE_URL` (default
 `http://127.0.0.1:8000`) on the server only.
@@ -208,9 +209,11 @@ without a key. The AI features run on Groq by default:
    one challenge makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
    says so and nothing is saved.
 
-To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
+To use Gemini instead, create a key at https://aistudio.google.com/apikey and set
+`AI_PROVIDER=gemini` and `GEMINI_API_KEY` (default model `gemini-2.5-flash`; choose another
+with `AI_MODEL`). To use OpenAI, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
 separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
-called: if its key is missing or it fails, the app never switches to the other one.
+called: if its key is missing or it fails, the app never switches to another one.
 Without a key, the app says the AI is switched off and everything else still works.
 Interactive API docs are at http://localhost:8000/docs (not served when
 `API_ENV=production`).

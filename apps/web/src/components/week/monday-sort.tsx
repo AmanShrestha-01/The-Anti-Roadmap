@@ -145,10 +145,10 @@ const PILE_STYLE: Record<Pile, { icon: IconName; panel: string; badge: string; o
 /** An icon for each list prompt. */
 const PROMPT_ICON: Record<string, IconName> = {
   goal: "target",
-  blocker: "flag",
+  "put-off": "flag",
+  deadline: "calendar",
   promise: "users",
   should: "question",
-  "put-off": "clock",
 };
 
 function cubeOf(rows: TaskRow[], totals: WeekPlanAssessment | null, phase: Phase): { blocks: CubeBlock[]; status?: CubeStatus } {
@@ -202,7 +202,7 @@ export function MondaySort({
   aiProvider = null,
   aiConfigured,
   goal,
-  blocker,
+  puttingOff,
 }: {
   contextId: string;
   contextVersion: number;
@@ -212,9 +212,9 @@ export function MondaySort({
   /** Who runs the model, e.g. "Groq"; null when unknown. */
   aiProvider?: string | null;
   aiConfigured: boolean | null;
-  /** The founder's confirmed goal and blocker, for the list prompts. */
+  /** The founder's confirmed goal and what they keep putting off, for the list prompts. */
   goal: string;
-  blocker: string;
+  puttingOff: string;
 }) {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("list");
@@ -383,7 +383,7 @@ export function MondaySort({
               <div className="mt-6 rounded-[22px] bg-white/60 p-4 ring-1 ring-charcoal/[0.06] backdrop-blur">
                 <p className="text-sm font-semibold text-quiet">Stuck? Think of</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {listPrompts(goal, blocker).map((p) => (
+                  {listPrompts(goal, puttingOff).map((p) => (
                     <Chip key={p.key} onClick={() => startFrom(p.placeholder)}>
                       <Icon name={PROMPT_ICON[p.key] ?? "plus"} className="size-3.5 text-electric-ink" />
                       {p.label}

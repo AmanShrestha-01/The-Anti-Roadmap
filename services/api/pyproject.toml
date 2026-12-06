@@ -11,6 +11,7 @@ requires-python = ">=3.12,<3.14"
 # Runtime dependencies are pinned exactly so local, CI and future deploys match.
 dependencies = [
   "fastapi==0.165.0",
+  "google-genai==3.7.0",
   "langgraph==1.2.25",
   "openai==3.63.0",
   # Pulled in by FastAPI with no upper bound; 1.46.0 breaks FastAPI 0.165's telemetry

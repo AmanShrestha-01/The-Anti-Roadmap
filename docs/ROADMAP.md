@@ -296,6 +296,15 @@ Presentation only; no new features and no change to the API.
   the scripted demo (landing, dashboard, evaluate, review, outcome). Demo reviewers show
   their house name and role with the same icons as the live agents.
 
+### Week-first setup and deeper agents 🔍 (built locally, awaiting review; ADR-031)
+
+- Setup asks about this week: the goal and where you stand, focused hours, what is already
+  booked, hard deadlines, and what you keep putting off.
+- The four agents reason at company level and show it: the bottleneck, where the week
+  breaks, where they disagree, the risk if a cut is wrong, numbered steps to the sort, and
+  what should change the plan.
+- Gemini can be chosen as the AI provider (`AI_PROVIDER=gemini`). Groq stays the default.
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

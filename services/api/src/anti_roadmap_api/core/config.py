@@ -13,23 +13,26 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 Environment = Literal["development", "test", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 ReasoningEffort = Literal["none", "low", "medium", "high"]
-AiProvider = Literal["openai", "groq"]
+AiProvider = Literal["openai", "groq", "gemini"]
 
 # A cost-efficient GPT model with Structured Outputs support (see ADR-023). Override with
 # AI_MODEL (or the older API_REVIEW_MODEL), for example "gpt-5.4-mini".
 DEFAULT_REVIEW_MODEL = "gpt-6-luna"
 # An open-weight model Groq serves with strict, schema-constrained JSON (ADR-028).
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+# A stable Gemini model with JSON schema output and a free tier (ADR-031). Newer models can
+# be chosen with AI_MODEL.
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 
 
 class Settings(BaseSettings):
     """Application settings. Environment variables use the ``API_`` prefix.
 
     The AI settings are the exception, read under the names the providers document:
-    ``AI_PROVIDER`` (openai or groq), ``AI_MODEL``, ``GROQ_API_KEY`` and
-    ``OPENAI_API_KEY``. Only the selected provider's key is ever used: if it is missing,
-    the AI endpoints report that they are not configured, even when the other provider's
-    key is set. There is no automatic fallback from one provider to another.
+    ``AI_PROVIDER`` (openai, groq or gemini), ``AI_MODEL``, ``GROQ_API_KEY``,
+    ``GEMINI_API_KEY`` and ``OPENAI_API_KEY``. Only the selected provider's key is ever
+    used: if it is missing, the AI endpoints report that they are not configured, even
+    when another provider's key is set. There is no automatic fallback from one provider to another.
     """
 
     model_config = SettingsConfigDict(env_prefix="API_", extra="ignore")
@@ -40,23 +43,26 @@ class Settings(BaseSettings):
 
     # Unset: Groq when GROQ_API_KEY is set, otherwise OpenAI (the behaviour before Groq).
     ai_provider: AiProvider | None = Field(default=None, validation_alias="AI_PROVIDER")
-    # Unset: the provider's default (DEFAULT_GROQ_MODEL, or review_model for OpenAI).
+    # Unset: the provider's default (DEFAULT_GROQ_MODEL, DEFAULT_GEMINI_MODEL, or
+    # review_model for OpenAI).
     ai_model: str | None = Field(
         default=None, min_length=1, max_length=100, validation_alias="AI_MODEL"
     )
     groq_api_key: SecretStr | None = Field(default=None, validation_alias="GROQ_API_KEY")
+    gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
     openai_api_key: SecretStr | None = Field(default=None, validation_alias="OPENAI_API_KEY")
     # The OpenAI model when AI_MODEL is not set (API_REVIEW_MODEL, kept for existing setups).
     review_model: str = Field(default=DEFAULT_REVIEW_MODEL, min_length=1, max_length=100)
-    review_reasoning_effort: ReasoningEffort = "low"
+    # Medium: the agents must reason, not just restate (ADR-031).
+    review_reasoning_effort: ReasoningEffort = "medium"
     # Per model call. A review makes five calls (more if a draft is revised once).
-    review_call_timeout_seconds: float = Field(default=40.0, gt=0, le=120)
+    review_call_timeout_seconds: float = Field(default=60.0, gt=0, le=120)
     # The whole review must finish within this budget; later calls get what is left.
-    review_deadline_seconds: float = Field(default=150.0, gt=0, le=300)
+    review_deadline_seconds: float = Field(default=240.0, gt=0, le=300)
     # SDK-level retries for rate limits, connection errors and 5xx responses.
     review_max_retries: int = Field(default=1, ge=0, le=3)
     # Includes reasoning tokens for reasoning models.
-    review_max_output_tokens: int = Field(default=4000, ge=500, le=16000)
+    review_max_output_tokens: int = Field(default=8000, ge=500, le=16000)
 
     @property
     def docs_enabled(self) -> bool:
@@ -84,13 +90,21 @@ class Settings(BaseSettings):
     def model(self) -> str:
         if self.ai_model is not None:
             return self.ai_model
-        return DEFAULT_GROQ_MODEL if self.provider == "groq" else self.review_model
+        if self.provider == "groq":
+            return DEFAULT_GROQ_MODEL
+        if self.provider == "gemini":
+            return DEFAULT_GEMINI_MODEL
+        return self.review_model
 
     @property
     def api_key(self) -> str | None:
         """The selected provider's key, stripped; never the other provider's."""
-        key = self.groq_api_key if self.provider == "groq" else self.openai_api_key
-        return _secret(key)
+        keys = {
+            "groq": self.groq_api_key,
+            "gemini": self.gemini_api_key,
+            "openai": self.openai_api_key,
+        }
+        return _secret(keys[self.provider])
 
     @property
     def ai_configured(self) -> bool:

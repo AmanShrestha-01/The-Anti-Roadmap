@@ -58,14 +58,13 @@ class StrategicContextDetailsIn(BaseModel):
     team_size: TeamSize
     primary_goal: Goal
     goal_baseline: GoalNote
-    customer_problem: GoalNote
-    evidence: GoalNote
-    runway: GoalNote
-    main_blocker: GoalNote
+    putting_off: GoalNote
     goal_deadline: date | None = None
     secondary_goals: Annotated[list[ListItem], Field(max_length=domain.MAX_SECONDARY_GOALS)] = []
     weekly_capacity_hours: WeeklyHours
     constraints: Annotated[list[ListItem], Field(max_length=domain.MAX_CONSTRAINTS)] = []
+    booked: Annotated[list[ListItem], Field(max_length=domain.MAX_BOOKED)] = []
+    week_deadlines: Annotated[list[ListItem], Field(max_length=domain.MAX_WEEK_DEADLINES)] = []
 
     def to_domain(self) -> domain.StrategicContextDetails:
         return domain.StrategicContextDetails(
@@ -79,10 +78,9 @@ class StrategicContextDetailsIn(BaseModel):
             weekly_capacity_hours=self.weekly_capacity_hours,
             constraints=tuple(self.constraints),
             goal_baseline=self.goal_baseline,
-            customer_problem=self.customer_problem,
-            evidence=self.evidence,
-            runway=self.runway,
-            main_blocker=self.main_blocker,
+            putting_off=self.putting_off,
+            booked=tuple(self.booked),
+            week_deadlines=tuple(self.week_deadlines),
         )
 
 
@@ -113,14 +111,13 @@ class StrategicContextDetailsOut(BaseModel):
     team_size: int
     primary_goal: str
     goal_baseline: str
-    customer_problem: str
-    evidence: str
-    runway: str
-    main_blocker: str
+    putting_off: str
     goal_deadline: date | None
     secondary_goals: list[str]
     weekly_capacity_hours: int
     constraints: list[str]
+    booked: list[str]
+    week_deadlines: list[str]
 
 
 class StrategicContextOut(BaseModel):
@@ -148,14 +145,13 @@ class StrategicContextOut(BaseModel):
                 team_size=d.team_size,
                 primary_goal=d.primary_goal,
                 goal_baseline=d.goal_baseline,
-                customer_problem=d.customer_problem,
-                evidence=d.evidence,
-                runway=d.runway,
-                main_blocker=d.main_blocker,
+                putting_off=d.putting_off,
                 goal_deadline=d.goal_deadline,
                 secondary_goals=list(d.secondary_goals),
                 weekly_capacity_hours=d.weekly_capacity_hours,
                 constraints=list(d.constraints),
+                booked=list(d.booked),
+                week_deadlines=list(d.week_deadlines),
             ),
             created_at=context.created_at,
             updated_at=context.updated_at,

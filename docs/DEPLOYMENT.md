@@ -27,6 +27,7 @@ browser.
    | `AI_PROVIDER` | `groq` |
    | `AI_MODEL` | `openai/gpt-oss-120b` |
    | `GROQ_API_KEY` | your Groq key (secret) |
+   | or `AI_PROVIDER=gemini` + `GEMINI_API_KEY` | your Gemini key (secret); `AI_MODEL` optional |
    | `API_LOG_LEVEL` | `INFO` (optional) |
 
    Timeouts and token caps are optional; see `.env.example` for the names.
@@ -47,9 +48,15 @@ browser.
 ## Before going live
 
 - `make check` and `make e2e` pass on the commit being deployed (CI runs both).
-- The Groq key is set only in the API host. Revoke and replace any key that has ever been
+- The AI key (Groq or Gemini) is set only in the API host. Revoke and replace any key that has ever been
   pasted into a file, a chat or a log.
 - Groq's free tier has per-minute limits. One review or Monday Sort makes five to seven
   model calls; if a limit is hit, the founder sees a clear message and nothing is saved.
+- **Request timeouts (ADR-031).** A Monday Sort or review may run up to 240 s
+  (`API_REVIEW_DEADLINE_SECONDS`), and the web app waits up to 265 s for it. Some hosts
+  cut requests sooner (serverless functions, proxies and load balancers often stop at 30,
+  60 or 100 s). Before choosing a host, check that both the web server's call to the API
+  and the API's own request limit allow this, or lower the deadline and accept shorter
+  reasoning. This is recorded as a constraint; the architecture is unchanged.
 - There are no accounts yet: anyone with the link can use the app and your AI quota.
   Keep the link private, or put the web app behind the host's password protection.

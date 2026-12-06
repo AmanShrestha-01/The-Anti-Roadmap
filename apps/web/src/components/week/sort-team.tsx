@@ -10,9 +10,10 @@ import type { GoalImpact, WeekSort } from "@/lib/week-plan/types";
 
 /**
  * The Monday Sort's AI team, shown honestly (ADR-029): while the sort runs, the four
- * agents and the code check that follow each other; once it is back, each agent's one-line
- * finding in the order they ran, with the detail folded away. Model text is rendered as
- * text, never HTML.
+ * agents and the code check that follow each other; once it is back, the team's reasoning
+ * in the open (ADR-031): the bottleneck, the steps to the sort, what to watch for, then
+ * each agent's argument in the order they ran. Per-task notes fold away. Model text is
+ * rendered as text, never HTML.
  */
 
 export const IMPACT_LOOK: Record<GoalImpact, { label: string; className: string; icon: IconName }> = {
@@ -32,10 +33,10 @@ export function ImpactChip({ impact }: { impact: GoalImpact }) {
 }
 
 const DOING: Record<ReviewerRole, string> = {
-  analyst: "Reads the load",
-  strategist: "Links each task to your goal",
-  skeptic: "Argues for doing less",
-  verifier: "Checks the answer",
+  analyst: "Reads the load and where the week breaks",
+  strategist: "Finds the bottleneck and links each task to the goal",
+  skeptic: "Argues for doing less and tests the others",
+  verifier: "Checks every claim against your data",
 };
 
 /** While the sort runs: who takes part, in order. It does not claim which step is live. */
@@ -78,8 +79,14 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
   );
 }
 
-/** The proposal's headline: what the week is, and permission to let the rest go. */
+/** A small capital label over a block of reasoning. */
+function Label({ children, className = "text-quiet" }: { children: ReactNode; className?: string }) {
+  return <p className={`kicker ${className}`}>{children}</p>;
+}
+
+/** The proposal's headline: the bottleneck, what the week is for, how the team got there. */
 export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string }) {
+  const { strategist } = sort.team;
   return (
     <div className="relative mt-5 overflow-hidden rounded-[32px] bg-white/70 p-6 shadow-[0_30px_60px_-40px_rgba(28,207,106,0.6)] ring-1 ring-go/20 backdrop-blur-xl sm:p-8">
       <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-electric/20 blur-[70px]" />
@@ -88,18 +95,61 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
         Proposed by your 4 AI agents <span className="text-charcoal/25">·</span>
         <span className="text-quiet">{modelOn}</span>
       </p>
-      <p className="kicker relative mt-5 text-quiet">This week is for</p>
+
+      <div className="relative mt-6 rounded-2xl bg-charcoal p-5 text-white sm:p-6">
+        <Label className="text-electric">The bottleneck</Label>
+        <p className="font-display mt-2 text-xl font-bold leading-snug tracking-[-0.015em] sm:text-2xl">{strategist.bottleneck}</p>
+      </div>
+
+      <Label className="relative mt-7 text-quiet">This week is for</Label>
       <p className="font-display relative mt-1 text-[1.9rem] font-bold leading-[1.1] tracking-[-0.022em] text-charcoal sm:text-[2.4rem]">
-        {sort.team.strategist.focus}
+        {strategist.focus}
       </p>
-      <p className="relative mt-4 max-w-2xl text-[17px] leading-relaxed text-slate">{sort.summary}</p>
-      <div className="relative mt-5 flex gap-3 rounded-2xl bg-sun-soft/70 p-4 ring-1 ring-sun/40">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-charcoal">
-          <Icon name="check" className="size-4" />
-        </span>
-        <p className="text-[15px] leading-relaxed text-charcoal">
-          <span className="font-semibold">Let it go.</span> {sort.letting_go}
-        </p>
+      <p className="relative mt-4 max-w-3xl text-[17px] leading-relaxed text-slate">{sort.summary}</p>
+
+      {sort.reasoning.length ? (
+        <div className="relative mt-7">
+          <Label className="text-charcoal">How the team got here</Label>
+          <ol className="mt-3 space-y-2.5">
+            {sort.reasoning.map((step, i) => (
+              <li key={step} className="flex gap-3">
+                <span className="font-display grid size-7 shrink-0 place-items-center rounded-full bg-electric-soft text-sm font-bold text-electric-ink">
+                  {i + 1}
+                </span>
+                <p className="pt-0.5 text-[16px] font-medium leading-relaxed text-charcoal">{step}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+
+      <div className="relative mt-7 grid gap-3 lg:grid-cols-2 lg:items-start">
+        <div className="flex gap-3 rounded-2xl bg-sun-soft/70 p-4 ring-1 ring-sun/40">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-charcoal">
+            <Icon name="check" className="size-4" />
+          </span>
+          <div>
+            <Label className="text-charcoal">Let it go</Label>
+            <p className="mt-1 text-[15px] leading-relaxed text-charcoal">{sort.letting_go}</p>
+          </div>
+        </div>
+        {sort.watch_for.length ? (
+          <div className="flex gap-3 rounded-2xl bg-cut-soft/50 p-4 ring-1 ring-cut/15">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-cut text-white">
+              <Icon name="flag" className="size-4" />
+            </span>
+            <div>
+              <Label className="text-cut">Change the plan if</Label>
+              <ul className="mt-1 space-y-1.5">
+                {sort.watch_for.map((w) => (
+                  <li key={w} className="text-[15px] leading-relaxed text-charcoal">
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -144,13 +194,13 @@ function Turn({
           </span>
           <span className="text-quiet">{doing}</span>
         </p>
-        <p className="mt-1.5 text-xl font-semibold leading-snug tracking-[-0.025em] text-charcoal sm:text-[1.4rem]">{headline}</p>
-        {children ? <div className="mt-3">{children}</div> : null}
+        <p className="font-display mt-1.5 text-xl font-bold leading-snug tracking-[-0.015em] text-charcoal sm:text-[1.45rem]">{headline}</p>
+        {children ? <div className="mt-3 space-y-4">{children}</div> : null}
         {details ? (
           <details className="group mt-3">
             <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full px-0 text-sm font-medium text-electric-ink transition-colors hover:text-charcoal [&::-webkit-details-marker]:hidden">
-              <span className="group-open:hidden">Show the reasoning</span>
-              <span className="hidden group-open:inline">Hide the reasoning</span>
+              <span className="group-open:hidden">Task by task</span>
+              <span className="hidden group-open:inline">Hide task by task</span>
               <Icon name="arrow" className="size-3.5 rotate-90 transition-transform group-open:-rotate-90" />
             </summary>
             <div className="mt-3 rounded-2xl bg-white/80 p-4 text-[15px] leading-relaxed text-slate ring-1 ring-charcoal/[0.06]">
@@ -174,6 +224,23 @@ function Reasons({ items }: { items: { title: string; text: string; extra?: Reac
             {item.extra}
           </p>
           <p className="mt-0.5">{item.text}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Paragraph({ children }: { children: ReactNode }) {
+  return <p className="mt-1 max-w-3xl text-[16px] leading-relaxed text-slate">{children}</p>;
+}
+
+function Points({ items, icon, tone }: { items: string[]; icon: IconName; tone: string }) {
+  return (
+    <ul className="mt-2 space-y-2">
+      {items.map((item) => (
+        <li key={item} className="flex gap-2.5 text-[15px] leading-relaxed text-charcoal">
+          <Icon name={icon} className={`mt-1 size-4 shrink-0 ${tone}`} />
+          {item}
         </li>
       ))}
     </ul>
@@ -209,13 +276,16 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
             {...turn("analyst")}
             doing={DOING.analyst}
             headline={analyst.headline}
-            details={
-              <div className="space-y-3">
-                <p>{analyst.load_reading}</p>
-                <Reasons items={analyst.tasks.map((t) => ({ title: title(t.id), text: t.note }))} />
+            details={analyst.tasks.length ? <Reasons items={analyst.tasks.map((t) => ({ title: title(t.id), text: t.note }))} /> : undefined}
+          >
+            <Paragraph>{analyst.load_reading}</Paragraph>
+            {analyst.pressure_points.length ? (
+              <div>
+                <Label className="text-charcoal">Where the week breaks</Label>
+                <Points items={analyst.pressure_points} icon="info" tone="text-defer" />
               </div>
-            }
-          />
+            ) : null}
+          </Turn>
           <Turn
             {...turn("strategist")}
             doing={DOING.strategist}
@@ -226,6 +296,7 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
               />
             }
           >
+            <Paragraph>{strategist.reasoning}</Paragraph>
             <ul className="flex flex-wrap gap-1.5">
               {strategist.links.map((l) => (
                 <li
@@ -238,19 +309,35 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
               ))}
             </ul>
           </Turn>
-          <Turn
-            {...turn("skeptic")}
-            doing={DOING.skeptic}
-            headline={skeptic.headline}
-            details={skeptic.cuts.length ? <Reasons items={skeptic.cuts.map((c) => ({ title: title(c.id), text: c.case }))} /> : undefined}
-          >
-            <p className="flex items-start gap-3 rounded-2xl bg-cut-soft/60 p-4 text-[17px] font-medium leading-snug tracking-[-0.01em] text-charcoal ring-1 ring-cut/15">
+          <Turn {...turn("skeptic")} doing={DOING.skeptic} headline={skeptic.headline}>
+            <div>
+              <Label className="text-cut">Where I push back</Label>
+              <Paragraph>{skeptic.challenge}</Paragraph>
+            </div>
+            <p className="flex items-start gap-3 rounded-2xl bg-cut-soft/60 p-4 text-[17px] font-semibold leading-snug tracking-[-0.01em] text-charcoal ring-1 ring-cut/15">
               <Icon name="question" className="mt-0.5 size-5 shrink-0 text-cut" />
               <span>
-                <span className="sr-only">The hard question: </span>
+                <span className="kicker mb-1 block text-cut">The hard question</span>
                 {skeptic.hard_question}
               </span>
             </p>
+            {skeptic.cuts.length ? (
+              <div>
+                <Label className="text-charcoal">What can wait</Label>
+                <ul className="mt-2 space-y-3">
+                  {skeptic.cuts.map((c) => (
+                    <li key={c.id} className="rounded-2xl bg-white/80 p-4 ring-1 ring-charcoal/[0.06]">
+                      <p className="font-display text-[17px] font-bold text-charcoal">{title(c.id)}</p>
+                      <p className="mt-1 text-[15px] leading-relaxed text-slate">{c.case}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-charcoal">
+                        <span className="kicker mr-1.5 text-defer">If this is wrong</span>
+                        {c.risk_if_wrong}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </Turn>
           <Turn
             {...turn("verifier")}
@@ -261,8 +348,8 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
                 Supported by the data
               </span>
             }
-            details={<p>{verifier.summary}</p>}
           >
+            <Paragraph>{verifier.summary}</Paragraph>
             {concerns.length ? (
               <ul className="space-y-1.5">
                 {concerns.map((f) => (

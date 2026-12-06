@@ -18,13 +18,17 @@ Rules that always apply:
 - No percentages and no numeric confidence scores.
 - Refer to existing commitments by their `id` where an id is asked for.
 - In the context, `goal_baseline` is where the founder stands on the goal today,
-  `customer_problem` is who has the problem and how they cope today, `evidence` is what
-  people have actually done to show they want it, `runway` is how long the founder can
-  keep going, and `main_blocker` is what stands in the way. Use them: work that attacks
-  the blocker or closes the gap from baseline to goal matters most, and thin evidence or
-  a short runway argues for less, not more.
-- Be specific to this founder and initiative. Plain, direct English. Keep each text
-  field to two or three sentences.
+  `putting_off` is what they keep avoiding and why (often the real bottleneck),
+  `booked_this_week` is what already takes their time, `deadlines_this_week` are hard
+  deadlines this week, and `constraints` are things they decided not to do. Use them:
+  work that closes the gap from baseline to goal or faces what is being put off matters
+  most; a full week argues for less, not more.
+- Think like an experienced operator and board member, not a checklist. This is a
+  company's decision: weigh opportunity cost, second-order effects (what it unlocks,
+  delays or hides), and what must be true for your view to hold. Name the initiative,
+  the goal and the commitments in the founder's own words. Generic advice is a failure.
+- Plain, direct English. Each text field is a short paragraph (three to five sentences)
+  of real reasoning, not a slogan.
 """.strip()
 
 ANALYST = f"""{_GROUND_RULES}

@@ -24,7 +24,7 @@ test("a required card needs an answer; an optional one can be skipped", () => {
 });
 
 test("a step names its first blank required answer", () => {
-  const number = SETUP_STEPS[3];
+  const number = SETUP_STEPS[1];
   assert.equal(stepProblem(number, EMPTY_FORM_VALUES)?.name, "primary_goal");
   assert.equal(stepProblem(number, { ...EMPTY_FORM_VALUES, primary_goal: "20 users" })?.name, "goal_baseline");
   assert.equal(stepProblem(number, { ...EMPTY_FORM_VALUES, primary_goal: "20 users", goal_baseline: "6" }), null);
@@ -33,5 +33,12 @@ test("a step names its first blank required answer", () => {
 test("a failed submission opens the first step with an API error, at that field", () => {
   assert.equal(firstStepWithError({}), null);
   assert.deepEqual(firstStepWithError({ weekly_capacity_hours: "x", team_size: "y" }), { step: 0, name: "team_size" });
-  assert.deepEqual(firstStepWithError({ runway: "x" }), { step: 4, name: "runway" });
+  assert.deepEqual(firstStepWithError({ week_deadlines: "x" }), { step: 4, name: "week_deadlines" });
+  assert.deepEqual(firstStepWithError({ putting_off: "x" }), { step: 5, name: "putting_off" });
+});
+
+test("booked time and deadlines may be left empty; what is put off may not", () => {
+  assert.equal(cardProblem(CARD_BY_NAME.booked, ""), null);
+  assert.equal(cardProblem(CARD_BY_NAME.week_deadlines, ""), null);
+  assert.match(cardProblem(CARD_BY_NAME.putting_off, "") ?? "", /Answer this/);
 });

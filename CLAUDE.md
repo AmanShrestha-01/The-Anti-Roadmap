@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 3. Milestone 2 is merged. M3.1 (four-role LangGraph AI review), AI run metrics, the Monday Sort, M3.2/M3.3 (challenge and founder decision) and the Groq provider are merged to `main` (PR #4). The four-agent Monday Sort (ADR-029), the six research-backed setup steps and the site-wide polish (ADR-030) are built on `ui/setup-and-monday-sort-polish` and awaiting review.**
+**Current milestone: 3. Milestone 2 is merged. M3.1 (four-role LangGraph AI review), AI run metrics, the Monday Sort, M3.2/M3.3 (challenge and founder decision) and the Groq provider are merged to `main` (PR #4). The four-agent Monday Sort (ADR-029), the six research-backed setup steps and the site-wide polish (ADR-030) are merged (PR #6). Week-first setup, deeper agent reasoning and the Gemini provider (ADR-031) are built on `feat/deeper-week-sort` and awaiting review.**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.
@@ -50,8 +50,8 @@ approval.
 - Configuration comes from environment variables via `core/config.py`; add new variables
   to `.env.example` with placeholder values only when code reads them.
 - Runtime AI uses a cost-efficient model set by an environment variable, behind the
-  provider-independent `StructuredModel` interface (Groq by default, OpenAI optional, no
-  automatic fallback between them; ADR-023, ADR-028). Automated tests never call a paid API: they use a fake model. Ask the owner
+  provider-independent `StructuredModel` interface (Groq by default, Gemini and OpenAI optional,
+  no automatic fallback between them; ADR-023, ADR-028, ADR-031). Automated tests never call a paid API: they use a fake model. Ask the owner
   before any live model call that could cost money.
 - Prefer official documentation and stable, actively maintained dependencies. Pin exact
   versions in `pyproject.toml`; commit `package-lock.json`.

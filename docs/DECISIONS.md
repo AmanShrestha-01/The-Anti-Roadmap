@@ -701,3 +701,51 @@ Status values: Accepted, Superseded, Proposed.
   - [Paul Graham, Startup = Growth](https://paulgraham.com/growth.html)
   - [Paul Graham, Default Alive or Default Dead?](https://paulgraham.com/aord.html)
   - [The Mom Test, summary](https://mtlynch.io/book-reports/the-mom-test/)
+
+## ADR-031: Week-first setup, reasoning in the open, and Gemini as a provider
+
+- **Status:** requested by the owner (2026-12-05); built locally, awaiting review. Tested
+  with fake models only; no live Gemini call has been made.
+- **Context:** The owner found the AI answers shallow ("no depth in thinking about how you
+  come to a conclusion") and the setup questions out of step with what the product is: a
+  weekly planner for a company's time. They asked whether Groq was the cause and offered
+  Gemini. The shallowness came mostly from our own settings: every prompt asked for one
+  to three sentences, text fields were capped at 300 and 700 characters, reasoning effort
+  was `low`, and the panel folded what reasoning there was behind "Show the reasoning".
+- **Decision:**
+  - **Setup is week-first.** Six steps: company (unchanged), goal (`primary_goal`,
+    `goal_baseline`, `goal_deadline`), focused hours this week, what is already booked
+    (`booked`, up to 8 lines, optional), this week's hard deadlines (`week_deadlines`, up
+    to 5, optional), and what the founder keeps putting off and why (`putting_off`,
+    required) with what they decided not to do. `customer_problem`, `evidence`, `runway`
+    and `main_blocker` are removed (they supersede part of ADR-030). Every answer reaches
+    every agent. Hour figures and dates the founder writes in these answers may be
+    restated by the agents; nothing else.
+  - **The agents reason, and show it.** Prompts frame tasks as the company's work and ask
+    for operator-level reasoning: the gap from baseline to goal, the bottleneck,
+    opportunity cost, second-order effects, what must be true, and disagreement where the
+    data supports it. Generic advice is named as a failure. New output fields: Ravenclaw
+    `pressure_points` (where the week breaks); Slytherin `bottleneck` and `reasoning` (the
+    chain to the goal); Gryffindor `challenge` (where it disagrees) and, per cut,
+    `risk_if_wrong`; the team answer `reasoning` (numbered steps) and `watch_for`
+    (signals that should change the plan). Text fields allow 1,200 characters and short
+    ones 400. Every new text passes the same hour and date checks as before.
+  - **Defaults for depth:** reasoning effort `medium`, 8,000 output tokens per call,
+    60 s per call and 240 s per run. The web waits 265 s for a sort or review.
+  - **The panel leads with the reasoning:** the bottleneck, the week's focus, the
+    numbered steps, "let it go" and "change the plan if", then each agent's argument
+    open on the page. Per-task notes fold away under "Task by task".
+  - **Gemini** (`AI_PROVIDER=gemini`, `GEMINI_API_KEY`, default `gemini-2.5-flash`,
+    `google-genai==3.7.0`) joins Groq and OpenAI behind `StructuredModel`. It sends the
+    output type as `response_json_schema` and validates with Pydantic. Gemini decides
+    how long to think, so the effort setting is not sent. Same rules as ADR-028: only the
+    selected provider is called, never a fallback. Groq stays the default.
+- **Trade-offs:** Longer answers mean more tokens and slower runs (about one to two
+  minutes) and use free-tier limits faster. Removing the customer, proof and runway
+  questions loses context the idea review used; the founder can still write it into
+  their goal or what they put off. Gemini's model names change often: `AI_MODEL` chooses
+  a newer one, and the adapter's first live call should be made with the owner present.
+- **Sources:**
+  - [Gemini API, structured output](https://ai.google.dev/gemini-api/docs/structured-output)
+  - [Gemini API, pricing and free tier](https://ai.google.dev/gemini-api/docs/pricing)
+  - [google-genai on PyPI](https://pypi.org/project/google-genai/)

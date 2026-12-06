@@ -111,10 +111,9 @@ def _context(context: StrategicContext) -> dict[str, Any]:
         "team_size": d.team_size,
         "primary_goal": d.primary_goal,
         "goal_baseline": d.goal_baseline,
-        "customer_problem": d.customer_problem,
-        "evidence": d.evidence,
-        "runway": d.runway,
-        "main_blocker": d.main_blocker,
+        "putting_off": d.putting_off,
+        "booked_this_week": list(d.booked),
+        "deadlines_this_week": list(d.week_deadlines),
         "goal_deadline": d.goal_deadline.isoformat() if d.goal_deadline else None,
         "secondary_goals": list(d.secondary_goals),
         "constraints": list(d.constraints),
@@ -136,10 +135,9 @@ def _founder_texts(context: StrategicContext, items: Sequence[PlanItem]) -> list
         d.product_description,
         d.primary_goal,
         d.goal_baseline,
-        d.customer_problem,
-        d.evidence,
-        d.runway,
-        d.main_blocker,
+        d.putting_off,
+        *d.booked,
+        *d.week_deadlines,
         *d.secondary_goals,
         *d.constraints,
         *deadline,
@@ -341,7 +339,13 @@ class SortState(TypedDict, total=False):
 
 
 def _texts(draft: WeekSortDraft) -> list[str]:
-    return [draft.summary, draft.letting_go, *(p.reason for p in draft.placements)]
+    return [
+        draft.summary,
+        draft.letting_go,
+        *draft.reasoning,
+        *draft.watch_for,
+        *(p.reason for p in draft.placements),
+    ]
 
 
 def _strings(*values: Iterable[str]) -> list[str]:
@@ -443,7 +447,9 @@ def build_sort_graph(
 
         def check(out: WeekAnalystFindings) -> list[str]:
             given = [t.id for t in out.tasks]
-            texts = _strings([out.headline, out.load_reading], (t.note for t in out.tasks))
+            texts = _strings(
+                [out.headline, out.load_reading], out.pressure_points, (t.note for t in out.tasks)
+            )
             return _ids_problems(given, ids, "tasks", all_required=False) + text_problems(
                 texts, allowed
             )
@@ -456,7 +462,10 @@ def build_sort_graph(
 
         def check(out: WeekStrategistFindings) -> list[str]:
             given = [link.id for link in out.links]
-            texts = _strings([out.headline, out.focus], (link.why for link in out.links))
+            texts = _strings(
+                [out.headline, out.bottleneck, out.focus, out.reasoning],
+                (link.why for link in out.links),
+            )
             return _ids_problems(given, ids, "links") + text_problems(texts, allowed)
 
         data = {**base(state), "analyst": _findings(state["analyst"])}
@@ -468,7 +477,11 @@ def build_sort_graph(
 
         def check(out: WeekSkepticFindings) -> list[str]:
             given = [c.id for c in out.cuts]
-            texts = _strings([out.headline, out.hard_question], (c.case for c in out.cuts))
+            texts = _strings(
+                [out.headline, out.hard_question, out.challenge],
+                (c.case for c in out.cuts),
+                (c.risk_if_wrong for c in out.cuts),
+            )
             return _ids_problems(given, ids, "cuts", all_required=False) + text_problems(
                 texts, allowed
             )

@@ -3,8 +3,9 @@
  * the API still checks every answer when the draft is created. Type-only imports, so
  * `node --test` can run this file.
  *
- * Six steps, each asking about one thing that research ties to startups living or dying
- * (ADR-030): the customer, real proof, one number, money and time, and the biggest risk.
+ * Six week-first steps (ADR-031): the company in a line, the one result it needs, the hours
+ * the founder really has, what is already booked, this week's deadlines, and what keeps
+ * getting put off. Every answer feeds the Monday Sort's agents directly.
  */
 
 import type { ReviewerRole } from "../review/present";
@@ -49,27 +50,9 @@ export const SETUP_CARDS: readonly SetupCard[] = [
     agent: "analyst",
   },
   {
-    name: "customer_problem",
-    short: "Customer",
-    label: "Who has the problem, and how do they handle it today?",
-    hint: "Name the person and what they do now without you: a spreadsheet, a workaround, or nothing.",
-    kind: "long",
-    placeholder: "Dog walkers find clients by word of mouth and Facebook groups.",
-    agent: "strategist",
-  },
-  {
-    name: "evidence",
-    short: "Proof",
-    label: "What have people actually done to show they want it?",
-    hint: "Paid, signed up, came back, asked for more. Compliments don't count. Nothing yet is an honest answer.",
-    kind: "long",
-    placeholder: "4 walkers paid for a month. 2 asked for a team plan.",
-    agent: "skeptic",
-  },
-  {
     name: "primary_goal",
     short: "Goal",
-    label: "What is the one result you need next?",
+    label: "What is the one result the company needs next?",
     hint: "A number you can check, like 20 paying walkers or €2k a month.",
     kind: "text",
     placeholder: "20 paying walkers",
@@ -94,37 +77,48 @@ export const SETUP_CARDS: readonly SetupCard[] = [
     agent: "strategist",
   },
   {
-    name: "runway",
-    short: "Runway",
-    label: "How long can you keep going as you are?",
-    hint: "Money, savings or time, in your own words.",
-    kind: "text",
-    placeholder: "About 9 months of savings",
-    agent: "analyst",
-  },
-  {
     name: "weekly_capacity_hours",
     short: "Hours a week",
-    label: "How many hours a week do you really have for it?",
-    hint: "After your job, classes and life. Focused hours, not hoped-for ones.",
+    label: "How many focused hours do you really have this week?",
+    hint: "After meetings, your job, classes and life. Hours you can actually build, sell or ship.",
     kind: "number",
     picks: ["5", "10", "15", "20", "30", "40"],
     agent: "analyst",
   },
   {
-    name: "main_blocker",
-    short: "Biggest risk",
-    label: "What is most likely to stop you?",
-    hint: "Name one thing, and be specific.",
+    name: "booked",
+    short: "Already booked",
+    label: "What is already booked this week?",
+    hint: "One per line: meetings, calls, your job, promises to people. Leave it empty if the week is clear.",
     kind: "long",
-    placeholder: "Walkers sign up but never finish their profile.",
+    optional: true,
+    placeholder: "Investor call on Tuesday\nPart-time job Thursday and Friday",
+    agent: "analyst",
+  },
+  {
+    name: "week_deadlines",
+    short: "Deadlines",
+    label: "What has a hard deadline this week?",
+    hint: "One per line, up to five. Only real dates: someone is waiting, or something stops.",
+    kind: "long",
+    optional: true,
+    placeholder: "Demo for the pilot customer on Friday",
+    agent: "analyst",
+  },
+  {
+    name: "putting_off",
+    short: "Putting off",
+    label: "What do you keep putting off, and why?",
+    hint: "The task you avoid is often the one that matters. Be honest about why.",
+    kind: "long",
+    placeholder: "Calling walkers who signed up and left. It feels awkward.",
     agent: "skeptic",
   },
   {
     name: "constraints",
     short: "Not doing",
     label: "What have you decided not to do yet?",
-    hint: "One per line, up to five. Like No paid ads, or No new features until 10 users.",
+    hint: "One per line, up to five. Like No paid ads, or No new features until 10 users. Your agents hold you to it.",
     kind: "long",
     optional: true,
     agent: "skeptic",
@@ -161,44 +155,39 @@ const cards = (...names: FieldName[]) => names.map((name) => CARD_BY_NAME[name])
 export const SETUP_STEPS: readonly SetupStep[] = [
   {
     title: "Your company",
-    why: "Every call your AI agents make starts from your stage and your team.",
+    why: "Every call your agents make starts from your stage and your team.",
     agent: "strategist",
     cards: cards("company_name", "product_description", "stage", "team_size"),
   },
   {
-    title: "Your customer",
-    why: "No market need is one of the top two reasons startups fail.",
-    source: "CB Insights",
-    agent: "strategist",
-    cards: cards("customer_problem"),
-  },
-  {
-    title: "Your proof",
-    why: "What people do tells you more than what they say.",
-    source: "The Mom Test",
-    agent: "skeptic",
-    cards: cards("evidence"),
-  },
-  {
-    title: "Your number",
-    why: "Know the one number that tells you whether it is working.",
-    source: "Paul Graham",
+    title: "Your goal",
+    why: "Each task is judged by one thing: does it close the gap to this number?",
     agent: "strategist",
     cards: cards("primary_goal", "goal_baseline", "goal_deadline"),
   },
   {
-    title: "Your fuel",
-    why: "Running out of money is the most common way startups die.",
-    source: "CB Insights",
+    title: "Your hours",
+    why: "Everything this week has to fit here. Code does the sums, never the AI.",
     agent: "analyst",
-    cards: cards("runway", "weekly_capacity_hours"),
+    cards: cards("weekly_capacity_hours"),
   },
   {
-    title: "Your risk",
-    why: "Growing before it is time sinks more young startups than anything else.",
-    source: "Startup Genome",
+    title: "Your bookings",
+    why: "Booked time breaks the week into pieces. Your agents plan around it.",
+    agent: "analyst",
+    cards: cards("booked"),
+  },
+  {
+    title: "Your deadlines",
+    why: "A real deadline goes first. Everything else has to earn its place.",
+    agent: "analyst",
+    cards: cards("week_deadlines"),
+  },
+  {
+    title: "Putting off",
+    why: "The work you avoid is often the bottleneck. Gryffindor will ask about it.",
     agent: "skeptic",
-    cards: cards("main_blocker", "constraints"),
+    cards: cards("putting_off", "constraints"),
   },
 ];
 

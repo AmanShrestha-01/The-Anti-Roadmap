@@ -47,12 +47,12 @@ const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
 const TIMEOUT_MS = 5000;
 /**
  * An AI review makes five or more model calls. The API stops itself after its own
- * deadline (150 s by default) and answers 504; this is a little longer, so that answer
+ * deadline (240 s by default) and answers 504; this is a little longer, so that answer
  * arrives instead of a bare client timeout.
  */
-const REVIEW_TIMEOUT_MS = 175_000;
+const REVIEW_TIMEOUT_MS = 265_000;
 // A Monday Sort step is one model call, plus at most one retry.
-const PLAN_TIMEOUT_MS = 100_000;
+const PLAN_TIMEOUT_MS = 140_000;
 
 export type ApiFailureKind = "validation" | "not_found" | "conflict" | "unavailable" | "unexpected";
 
@@ -128,14 +128,13 @@ function isStrategicContext(value: unknown): value is StrategicContext {
     isWholeNumber(d.team_size) &&
     isString(d.primary_goal) &&
     isString(d.goal_baseline) &&
-    isString(d.customer_problem) &&
-    isString(d.evidence) &&
-    isString(d.runway) &&
-    isString(d.main_blocker) &&
+    isString(d.putting_off) &&
     (d.goal_deadline === null || isString(d.goal_deadline)) &&
     isStringList(d.secondary_goals) &&
     isWholeNumber(d.weekly_capacity_hours) &&
-    isStringList(d.constraints)
+    isStringList(d.constraints) &&
+    isStringList(d.booked) &&
+    isStringList(d.week_deadlines)
   );
 }
 

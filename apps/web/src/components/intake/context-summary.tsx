@@ -32,8 +32,6 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
     { label: "Building", value: details.product_description },
     { label: "Stage", value: STAGE_LABELS[details.stage] },
     { label: "Team size", value: details.team_size },
-    { label: "Customer", value: details.customer_problem },
-    { label: "Proof", value: details.evidence },
     { label: "Goal", value: details.primary_goal },
     { label: "Today", value: details.goal_baseline },
     {
@@ -44,9 +42,10 @@ export function ContextSummary({ details }: { details: StrategicContextDetails }
         <span className="font-medium text-quiet">Not set</span>
       ),
     },
-    { label: "Runway", value: details.runway },
     { label: "Hours a week", value: `${details.weekly_capacity_hours} h` },
-    { label: "Biggest risk", value: details.main_blocker },
+    { label: "Already booked", value: <List items={details.booked} /> },
+    { label: "Deadlines", value: <List items={details.week_deadlines} /> },
+    { label: "Putting off", value: details.putting_off },
     { label: "Not doing", value: <List items={details.constraints} /> },
     { label: "Other goals", value: <List items={details.secondary_goals} /> },
   ];
