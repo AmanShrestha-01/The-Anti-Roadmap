@@ -233,6 +233,17 @@ def test_gemini_is_selected_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
     assert isinstance(_model_from_settings(settings), GeminiStructuredModel)
 
 
+def test_a_gemini_key_alone_selects_the_free_tier_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AI_PROVIDER", raising=False)
+    monkeypatch.delenv("AI_MODEL", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", FAKE_GEMINI_KEY)
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test_not_a_real_key")
+
+    settings = Settings()
+
+    assert (settings.provider, settings.model) == ("gemini", "gemini-3.5-flash-lite")
+
+
 def test_gemini_without_its_key_never_falls_back(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AI_PROVIDER", "gemini")
     monkeypatch.setenv("GROQ_API_KEY", "gsk_test_not_a_real_key")

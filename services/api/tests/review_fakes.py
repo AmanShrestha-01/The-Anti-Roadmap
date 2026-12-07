@@ -32,6 +32,7 @@ from anti_roadmap_api.orchestration.week_plan.contracts import (
     CutCase,
     GoalLink,
     TaskLoad,
+    TaskReading,
     WeekAnalystFindings,
     WeekSkepticFindings,
     WeekStrategistFindings,
@@ -284,6 +285,12 @@ def week_analyst(data: dict[str, Any]) -> WeekAnalystFindings:
         load_reading="The list is bigger than the week. The heaviest task shapes it most.",
         pressure_points=["The heaviest task leaves little room for anything else."],
         tasks=[TaskLoad(id=ids[0], note="The biggest single block of the week.")],
+        readings=[
+            TaskReading(
+                id=i, meaning="Company work, as the title says.", kind="company", question=""
+            )
+            for i in ids
+        ],
     )
 
 

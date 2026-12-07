@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     def provider(self) -> AiProvider:
         if self.ai_provider is not None:
             return self.ai_provider
+        # Free tiers first (the hackathon runs on free models): Gemini's free tier fits a
+        # whole sort; Groq's free token rate is too small for it; OpenAI is paid.
+        if _secret(self.gemini_api_key):
+            return "gemini"
         return "groq" if _secret(self.groq_api_key) else "openai"
 
     @property

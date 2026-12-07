@@ -34,6 +34,7 @@ SORT_DISCLAIMER = (
 )
 
 Title = Annotated[str, Field(min_length=1, max_length=domain.MAX_TITLE_LENGTH)]
+Note = Annotated[str, Field(max_length=domain.MAX_NOTE_LENGTH)]
 
 
 class PlanItemIn(BaseModel):
@@ -45,6 +46,10 @@ class PlanItemIn(BaseModel):
     title: Title
     estimated_hours: EstimatedHours | None
     pile: Pile | None = None
+    # What the task is or why it matters, in the founder's words. Optional.
+    note: Note = ""
+    # The founder says it has to happen this week.
+    must: bool = False
 
     def to_domain(self) -> domain.PlanItem:
         hours = self.estimated_hours
@@ -53,6 +58,8 @@ class PlanItemIn(BaseModel):
             title=self.title,
             estimated_minutes=None if hours is None else capacity_domain.minutes_from_hours(hours),
             pile=self.pile,
+            note=self.note,
+            must=self.must,
         )
 
 
@@ -76,6 +83,8 @@ class PlanItemOut(BaseModel):
     title: str
     estimated_hours: float | None
     pile: Pile | None
+    note: str
+    must: bool
 
     @classmethod
     def from_domain(cls, item: domain.PlanItem) -> "PlanItemOut":
@@ -87,6 +96,8 @@ class PlanItemOut(BaseModel):
             if minutes is None
             else float(capacity_domain.hours_from_minutes(minutes)),
             pile=item.pile,
+            note=item.note,
+            must=item.must,
         )
 
 

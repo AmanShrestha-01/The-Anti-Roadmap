@@ -40,7 +40,10 @@ It's a skeptical, constructive cofounder you can open on a Monday morning.
    missing hours. Then the four AI agents sort it into *This week*, *Later* or *Drop*:
    Ravenclaw reads the load, Slytherin links each task to your goal, Gryffindor argues
    for doing less, and Hufflepuff checks the answer. You see what each one wrote, then
-   move things until the week fits. Letting things go is the point.
+   move things until the week fits. Letting things go is the point. Add a note in your
+   own words or pin a task as a must-do: the agents weigh what you tell them before the
+   hours, Ravenclaw asks when a task is too vague to judge, and code keeps your pins in
+   This week.
 3. **Check a new idea before you say yes.** Four AI agents review it against your goal
    and your week and come back with **DO**, **DEFER** or **DROP**. You get the evidence,
    what it would cost you, the strongest case against it, and what would change the answer.
@@ -56,7 +59,7 @@ It's a skeptical, constructive cofounder you can open on a Monday morning.
 
 | Agent | Role | What they do |
 | --- | --- | --- |
-| **Ravenclaw** | Analyst | Checks the hours: does this fit your week, and what does it push out? |
+| **Ravenclaw** | Analyst | Reads each task the way you meant it, then checks the hours: does it fit, and what does it push out? |
 | **Slytherin** | Strategist | Checks your goal: does this move the one thing that matters right now? |
 | **Gryffindor** | Skeptic | Argues the other side, so you hear the best case against before you commit. |
 | **Hufflepuff** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
@@ -79,6 +82,11 @@ prompts are built from those files, so the rules you read are the rules the agen
   only asserted.
 - **It's honest about uncertainty.** AI-guessed hours are shown as ranges and labelled.
   You confirm each guess before any total uses it.
+- **Your priorities, not the hours.** A big task is not an important one. Your notes,
+  your must-do pins and your setup answers come first, and the gym or a promise to a
+  friend is never dropped just because it doesn't move the company's goal.
+- **It runs on free models.** A Gemini key alone selects Gemini's free tier. See
+  [Responsible AI](docs/RESPONSIBLE_AI.md) for checkpoints, privacy and limits.
 - **It's careful with your data.** The API key stays on the server and the browser never
   sees it. Logs record calls, tokens and timings, never prompts, founder text or keys.
   Model output is validated against strict schemas and never rendered as raw HTML.
@@ -245,7 +253,8 @@ Automated tests never call a paid API: they use a fake model. See
 - [Decisions](docs/DECISIONS.md): architecture decision records
 - [Testing](docs/TESTING.md): strategy and commands
 - [Deployment](docs/DEPLOYMENT.md): how to deploy the web app and the API, when ready
-- [Hackathon](docs/HACKATHON.md): challenge context and demo scenario
+- [Responsible AI](docs/RESPONSIBLE_AI.md): human checkpoints, data, limits and the use of AI in building it
+- [Hackathon](docs/HACKATHON.md): how it meets the challenge rules, and the demo script
 - [Learning notes](docs/LEARNING_NOTES.md): concepts explained for reviewers and learners
 - [CLAUDE.md](CLAUDE.md): engineering standards for contributors and coding agents
 

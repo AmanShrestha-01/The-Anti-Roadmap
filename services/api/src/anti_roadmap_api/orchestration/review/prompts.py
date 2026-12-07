@@ -22,6 +22,10 @@ Rules that always apply:
   data is known. Say "not provided" when something is missing.
 - Name a day of the week or a date only if that exact day or date appears in the data.
 - No percentages and no numeric confidence scores.
+- Keep apart what the data states, what code computed, what you infer (word it as an
+  inference: "likely", "this suggests") and what is unknown. Never say what customers,
+  users or anyone else said, thought or did unless the data says it.
+- Write hour figures in digits, exactly as given.
 - Refer to existing commitments by their `id` where an id is asked for.
 - In the context, `goal_baseline` is where the founder stands on the goal today,
   `putting_off` is what they keep avoiding and why (often the real bottleneck),

@@ -807,3 +807,63 @@ Status values: Accepted, Superseded, Proposed.
 - **Trade-offs:** the shared parts (identity, rules, limits) are sent in both jobs, a few
   hundred tokens more per call than the old prompts. Editing a markdown file now changes
   live behaviour, so prompt changes still need tests and review like code.
+
+## ADR-034: Claim discipline after the first live run with agent rule files
+
+- **Status:** Proposed (built locally, awaiting the owner's review), 2026-12-06.
+- **Context:** The first live sort on the agent rule files (ADR-033) was fast and its
+  hour maths was right, but Gryffindor invented customer feedback ("none of them
+  mentioned the logo") and stated a guess as fact ("the current system supports the
+  demo"), Ravenclaw put a Friday demo "before" a Thursday-and-Friday job, Hufflepuff
+  checked only the team's draft and missed all three, two answers wrote hour totals as
+  words, and one kept task had no real trade-off behind it.
+- **Decision:**
+  - **Four kinds of statement** in the shared ground rules: founder facts, code facts
+    (restated in digits), inferences (worded as inferences) and unknowns. Nothing about
+    what customers, users or anyone else said, thought or did unless the data says it.
+  - **Hufflepuff audits every agent's material claims**, not only the draft. A bad claim
+    in an agent's findings is a warning the founder sees; the same claim in the draft is
+    blocking and sends it back. No contract changed.
+  - **Gryffindor** names the agent and claim it disputes and looks hardest at work kept
+    on a weak justification. The team answer must answer the case against any task it
+    keeps that was rated indirect or none, or that Gryffindor argued to cut.
+  - **Grounded, not padded:** per-item sentence counts are replaced by "name the
+    evidence and the trade-off".
+  - **Code checks:** hour figures written as words ("twelve hours", "eight-hour",
+    "two and a half hours") are checked like digits, so valid totals pass and invented
+    ones are sent back. A schedule check flags "A before/after B" when the founder's own
+    weekdays make that order impossible. Hufflepuff's summary is held to the same checks.
+- **Trade-offs:** the schedule check is deliberately narrow (two of the founder's dated
+  commitments named in one sentence, with "before" or "after" between them) so it does
+  not reject correct sentences. A role that fails a check twice still rejects the sort.
+  Unsupported claims about customers can only be caught by instruction and by
+  Hufflepuff, not by code.
+
+## ADR-035: The founder's words decide what matters; hours decide what fits
+
+- **Status:** Accepted, 2026-12-07.
+- **Context:** Founders found the sort ranked tasks by size: five hours of "learn agent
+  code" read as a priority, while "Julie's task", a promise, and the gym were treated as
+  distractions. Setup answers were sent but not weighed, and short titles ("gym",
+  "soccer", "go") were taken literally or ignored.
+- **Decision:**
+  - **Each task carries the founder's words:** an optional one-line note (at most 200
+    characters) and a must-do pin. Both go to every agent as `founder_note` and
+    `must_do_this_week`.
+  - **Ravenclaw reads every task first:** `readings` gives one plain reading per task, a
+    kind (company, personal, promise or unclear) and a question when the title is too
+    vague. Code checks that every task is read exactly once. The page shows the reading
+    and the question; an answer joins the task's note for the next sort.
+  - **An order of weight in the shared rules:** the founder's words, then deadlines and
+    promises, then the goal, then the founder's own life. A big task is not an important
+    one; a personal task or a promise is never dropped only because it does not move the
+    goal; a task read as unclear is never dropped.
+  - **Code keeps the pins:** a sort whose pinned tasks alone exceed the week is refused
+    before any model call, and an answer that moves a pinned task is sent back.
+  - **Free tiers first:** with no `AI_PROVIDER`, a Gemini key selects Gemini (free tier,
+    `gemini-3.5-flash-lite`), then Groq, then OpenAI. An explicit `AI_PROVIDER` still
+    wins, and there is still no fallback between providers.
+- **Trade-offs:** one more field in Ravenclaw's answer (a few hundred output tokens). A
+  pin is absolute for the AI but not for the founder, who can still move the task by
+  hand. Whether an agent weighed a note well is judged by Hufflepuff and the founder, not
+  by code.
