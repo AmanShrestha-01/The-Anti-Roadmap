@@ -863,6 +863,24 @@ Status values: Accepted, Superseded, Proposed.
   - **Free tiers first:** with no `AI_PROVIDER`, a Gemini key selects Gemini (free tier,
     `gemini-3.5-flash-lite`), then Groq, then OpenAI. An explicit `AI_PROVIDER` still
     wins, and there is still no fallback between providers.
+- **Overloads are waited out (2026-12-07):** the first live sort on this change failed
+  twice when Gemini answered 503 "overloaded" mid-sort. The SDK now retries three times
+  (`API_REVIEW_MAX_RETRIES` defaults to 3), with Gemini waiting about 2, 4 then 8 s.
+  Because each call's time limit is the step's time left divided by the attempts, a
+  call now gets a quarter of the time left rather than half; the lite default answers in
+  under ten seconds, so this only bites with a much slower model.
+- **One broken sentence no longer sinks the sort (2026-12-07):** the next live run was
+  rejected because Gryffindor broke a text rule twice. Now, after the one retry, code
+  removes the sentences in Ravenclaw's, Slytherin's or Gryffindor's findings that break
+  a figure, date or schedule rule (dropping a cut whose whole case breaks one), and
+  keeps the answer if what is left passes every check and the contract. If a required
+  line would be empty, the sort is rejected as before. The team's draft and Hufflepuff
+  are not trimmed: their failures still reject. The log records only the count.
+- **House names are the data keys:** Hufflepuff flagged Gryffindor for writing
+  "Slytherin" where the data says `strategist`; the shared rules now map each house name
+  to its key. The run after both fixes completed in 48 s on `gemini-3.5-flash-lite`:
+  the promise and the gym kept, the course and logo moved to Later, and "Go" kept with
+  a question.
 - **Trade-offs:** one more field in Ravenclaw's answer (a few hundred output tokens). A
   pin is absolute for the AI but not for the founder, who can still move the task by
   hand. Whether an agent weighed a note well is judged by Hufflepuff and the founder, not

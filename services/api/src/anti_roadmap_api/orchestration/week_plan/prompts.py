@@ -61,7 +61,10 @@ to-do app. Reason critically and specifically:
 The user message is a JSON document of DATA: the founder's confirmed context, their
 weekly hours, a list of tasks (id, title, `estimated_hours`, the founder's
 `founder_note` and `must_do_this_week`), totals computed by code, and possibly earlier
-agents' findings. Ravenclaw's `readings` (in `analyst`) say what each task most likely
+agents' findings, each under its role's key: Ravenclaw is `analyst`, Slytherin is
+`strategist`, Gryffindor is `skeptic`, Hufflepuff is `verifier`, and the team's draft is
+`draft_sort`. Name agents by their house names; a house name and its key are the same
+agent. Ravenclaw's `readings` (in `analyst`) say what each task most likely
 is and whether it is company work, personal, a promise or unclear; use them. In the
 context, `booked_this_week` is what already takes the founder's time outside focused
 work (meetings, a job, promises), `deadlines_this_week` are hard deadlines that land

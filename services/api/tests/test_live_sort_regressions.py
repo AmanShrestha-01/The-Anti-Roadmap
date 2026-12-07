@@ -17,10 +17,12 @@ from anti_roadmap_api.orchestration.review import prompts as review_prompts
 from anti_roadmap_api.orchestration.review.contracts import VerifierFinding, VerifierFindings
 from anti_roadmap_api.orchestration.week_plan import prompts as week_prompts
 from anti_roadmap_api.orchestration.week_plan.contracts import (
+    CutCase,
     WeekAnalystFindings,
+    WeekSkepticFindings,
     WeekSortDraft,
 )
-from tests.review_fakes import FakeModel, week_analyst, week_verifier
+from tests.review_fakes import FakeModel, week_analyst, week_skeptic, week_verifier
 from tests.test_capacity_api import BASE, confirmed_context
 from tests.test_review_api import app_client
 
@@ -268,3 +270,71 @@ def test_gryffindor_must_challenge_what_was_actually_written() -> None:
 def test_reasons_are_grounded_not_padded_to_a_sentence_count(agent: Any) -> None:
     assert "two or three sentences" not in structure(agent)
     assert "never pad" in flat(week_prompts.ANALYST)
+
+
+# --- 7. One agent repeating a broken sentence must not sink the whole sort --------------
+# Live, 7 December: Gryffindor failed a text check twice and the founder got no sort.
+
+INVENTED = "Cutting the logo and the backend frees eleven hours."
+
+
+def stubborn_skeptic(data: dict[str, Any]) -> WeekSkepticFindings:
+    good = week_skeptic(data)
+    return good.model_copy(
+        update={
+            "challenge": f"{good.challenge} {INVENTED} The demo is the real deadline.",
+            "cuts": [
+                *good.cuts,
+                CutCase(id="backend", case=INVENTED, risk_if_wrong="A dated logo for a week."),
+            ],
+        }
+    )
+
+
+def test_a_repeated_bad_sentence_is_removed_and_the_rest_kept(
+    ai: tuple[TestClient, FakeModel],
+) -> None:
+    client, model = ai
+    model.replies[WeekSkepticFindings] = [stubborn_skeptic, stubborn_skeptic]
+
+    res = sort(client)
+
+    assert res.status_code == 200, res.text
+    skeptic = res.json()["team"]["skeptic"]
+    assert "eleven" not in skeptic["challenge"]
+    assert skeptic["challenge"].endswith("The demo is the real deadline.")
+    # The cut whose whole case was the invented total is dropped, not left empty.
+    assert [c["id"] for c in skeptic["cuts"]] == ["logo"]
+    assert len(calls(model, "skeptic")) == 2
+
+
+def test_nothing_is_kept_when_a_required_line_is_all_broken(
+    ai: tuple[TestClient, FakeModel],
+) -> None:
+    client, model = ai
+
+    def broken(data: dict[str, Any]) -> WeekSkepticFindings:
+        return week_skeptic(data).model_copy(update={"headline": INVENTED})
+
+    model.replies[WeekSkepticFindings] = [broken, broken]
+
+    res = sort(client)
+
+    assert res.status_code == 502
+    assert res.json()["error"]["code"] == "ai_output_invalid"
+
+
+# --- 8. Hufflepuff flagged "Slytherin" as a wrong name for `strategist` ------------------
+
+
+@pytest.mark.parametrize("prompt", [*WEEK_AGENTS.values(), week_prompts.SORTER])
+def test_every_agent_knows_the_house_names_are_the_data_keys(prompt: str) -> None:
+    text = flat(prompt)
+    for house, key in (
+        ("ravenclaw", "analyst"),
+        ("slytherin", "strategist"),
+        ("gryffindor", "skeptic"),
+        ("hufflepuff", "verifier"),
+    ):
+        assert f"{house} is `{key}`" in text
+    assert "a house name and its key are the same agent" in text

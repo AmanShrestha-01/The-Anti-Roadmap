@@ -32,6 +32,7 @@ import { ReviewResult } from "./review-result";
 import { useElapsed } from "./use-elapsed";
 
 import { WeekBar } from "./week-bar";
+import { capitalizeField } from "@/lib/text";
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
@@ -349,7 +350,7 @@ export function ReviewFlow({
                               id={d}
                               value={row.description}
                               placeholder={index === 0 ? "Talking to customers" : undefined}
-                              onChange={(e) => setRow(index, { description: e.target.value })}
+                              onChange={(e) => setRow(index, { description: capitalizeField(e.target) })}
                               className={`${field} mt-1`}
                               aria-invalid={errors[d] ? true : undefined}
                               aria-describedby={describedBy(d)}
@@ -774,9 +775,9 @@ function QuestionField({
         {q.optional ? <span className="font-normal text-quiet"> (optional)</span> : null}
       </label>
       {q.long ? (
-        <textarea {...common} rows={2} onChange={(e) => onChange(e.target.value)} className={`${field} mt-2 min-h-20 resize-none [field-sizing:content]`} />
+        <textarea {...common} rows={2} onChange={(e) => onChange(capitalizeField(e.target))} className={`${field} mt-2 min-h-20 resize-none [field-sizing:content]`} />
       ) : (
-        <input {...common} onChange={(e) => onChange(e.target.value)} className={`${field} mt-2`} />
+        <input {...common} onChange={(e) => onChange(capitalizeField(e.target))} className={`${field} mt-2`} />
       )}
       {q.hint ? (
         <p id={`${id}-hint`} className="mt-1.5 text-xs text-quiet">

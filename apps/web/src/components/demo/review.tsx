@@ -35,6 +35,7 @@ import {
   VerdictBadge,
   VerdictGlyph,
 } from "./ui";
+import { capitalizeField } from "@/lib/text";
 
 const VERDICTS: readonly Verdict[] = ["DO", "DEFER", "DROP"];
 const RECHECK_MS = 900;
@@ -176,7 +177,7 @@ function Challenge() {
           rows={3}
           value={text}
           onChange={(e) => {
-            setText(e.target.value);
+            setText(capitalizeField(e.target));
             setError(false);
           }}
           placeholder="What changed, or what the review missed."
@@ -314,7 +315,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
                 rows={2}
                 value={reason}
                 onChange={(e) => {
-                  setReason(e.target.value);
+                  setReason(capitalizeField(e.target));
                   setError(null);
                 }}
                 placeholder="A sentence is enough. It stays with the decision."

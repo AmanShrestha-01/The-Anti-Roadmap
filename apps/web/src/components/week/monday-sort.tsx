@@ -38,6 +38,7 @@ import {
   type WeekSort,
 } from "@/lib/week-plan/types";
 import { ImpactChip, SortStory, SortThinking, SortVerdict } from "./sort-team";
+import { capitalizeField } from "@/lib/text";
 
 /**
  * The Monday Sort (ADR-026, ADR-029). The founder pours in their tasks, confirms hours
@@ -710,7 +711,7 @@ function TaskEditor({
             placeholder={row.prompt ?? `Task ${n}, e.g. Call 5 walkers who signed up`}
             maxLength={200}
             aria-invalid={titleError ? true : undefined}
-            onChange={(e) => onChange({ title: e.target.value })}
+            onChange={(e) => onChange({ title: capitalizeField(e.target) })}
           />
         </label>
         <div className="flex items-center gap-1.5">
@@ -749,7 +750,7 @@ function TaskEditor({
             placeholder="In your words: what it is, or why it matters (optional)"
             maxLength={MAX_NOTE}
             aria-invalid={noteError ? true : undefined}
-            onChange={(e) => onChange({ note: e.target.value })}
+            onChange={(e) => onChange({ note: capitalizeField(e.target) })}
           />
         </label>
         <MustToggle on={row.must} label={`Must do task ${n} this week`} onClick={() => onChange({ must: !row.must })} />
@@ -988,7 +989,7 @@ function AnswerBox({ title, question, onAnswer }: { title: string; question: str
             value={answer}
             maxLength={MAX_NOTE}
             placeholder="A few words is enough"
-            onChange={(e) => setAnswer(e.target.value)}
+            onChange={(e) => setAnswer(capitalizeField(e.target))}
           />
         </label>
         <button type="submit" disabled={!answer.trim()} className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal disabled:opacity-40">

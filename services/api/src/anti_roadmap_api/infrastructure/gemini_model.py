@@ -50,6 +50,8 @@ _THINKING_LEVELS: dict[str, types.ThinkingLevel] = {
 # Retried by the SDK. 504 is left out on purpose: Gemini sends it when the answer missed
 # the call's deadline, and a second try with the same deadline only doubles the wait.
 _RETRIED_STATUS_CODES = [408, 429, 500, 502, 503]
+_RETRY_FIRST_WAIT_SECONDS = 2.0
+_RETRY_LONGEST_WAIT_SECONDS = 10.0
 _BLOCKED = {
     types.FinishReason.SAFETY,
     types.FinishReason.BLOCKLIST,
@@ -165,6 +167,9 @@ class GeminiStructuredModel:
                 timeout=int(timeout_seconds * 1000),
                 retry_options=types.HttpRetryOptions(
                     attempts=self._max_retries + 1,
+                    # About 2, 4 and 8 s apart: Gemini's overload spikes outlast a 1 s retry.
+                    initial_delay=_RETRY_FIRST_WAIT_SECONDS,
+                    max_delay=_RETRY_LONGEST_WAIT_SECONDS,
                     http_status_codes=_RETRIED_STATUS_CODES,
                 ),
             ),

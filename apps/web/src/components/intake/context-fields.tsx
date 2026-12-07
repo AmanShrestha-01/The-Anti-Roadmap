@@ -9,6 +9,7 @@ import {
   type FieldName,
   type FormValues,
 } from "@/lib/strategic-context/types";
+import { capitalizeField } from "@/lib/text";
 
 const inputClass =
   "mt-2.5 block w-full rounded-2xl border bg-white/70 px-4 py-3 text-lg font-medium tracking-[-0.015em] text-charcoal transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_5px_rgba(28,207,106,0.15)] focus:outline-none focus-visible:outline-none disabled:opacity-60";
@@ -82,7 +83,12 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       <Field key={name} name={name} error={errors[name]}>
         {(d) =>
           card.kind === "long" ? (
-            <textarea rows={name === "putting_off" || name === "product_description" ? 2 : 3} required={required} {...common(name, d)} />
+            <textarea
+              rows={name === "putting_off" || name === "product_description" ? 2 : 3}
+              required={required}
+              onChange={(e) => capitalizeField(e.currentTarget)}
+              {...common(name, d)}
+            />
           ) : card.kind === "number" ? (
             <input type="number" inputMode="numeric" step={1} required={required} {...common(name, d)} />
           ) : card.kind === "date" ? (
@@ -92,6 +98,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
               type="text"
               required={required}
               autoComplete={name === "company_name" ? "organization" : undefined}
+              onChange={(e) => capitalizeField(e.currentTarget)}
               {...common(name, d)}
             />
           )

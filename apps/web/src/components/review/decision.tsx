@@ -8,6 +8,7 @@ import { btnPrimary, CapacityBar, card, EASE, field, Icon, surface, VerdictBadge
 import { commitmentName, VERDICT_MEANING, VERDICT_PLAIN } from "@/lib/review/present";
 import { currentRecommendation, followsAi, PLAN_HEADLINE, planBar, REASON_MAX, startingPaused } from "@/lib/review/session";
 import type { Decision, ReviewSession, Verdict } from "@/lib/review/types";
+import { capitalizeField } from "@/lib/text";
 
 /**
  * Milestone 3.3: the founder's own decision. Kept visibly apart from the AI's verdict: a
@@ -168,7 +169,7 @@ export function DecisionPanel({
       <textarea
         id={`${id}-reason`}
         value={reason}
-        onChange={(e) => setReason(e.target.value)}
+        onChange={(e) => setReason(capitalizeField(e.target))}
         rows={3}
         maxLength={REASON_MAX}
         aria-invalid={errors.reason ? true : undefined}

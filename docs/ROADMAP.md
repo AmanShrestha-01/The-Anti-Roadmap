@@ -330,6 +330,9 @@ Presentation only; no new features and no change to the API.
 - The agents weigh the founder's words, deadlines and promises, and the goal before
   hours. Code refuses pins that cannot fit and sends back any sort that moves a pin.
 - A Gemini key alone now selects Gemini's free tier.
+- Everything the founder types (setup answers, tasks, notes, answers to the agents, ideas,
+  challenges and reasons) starts with a capital letter, and so does each line of a list.
+  Numbers, dates and hours are left as typed.
 - [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) and a rewritten [HACKATHON.md](HACKATHON.md)
   for the submission.
 
