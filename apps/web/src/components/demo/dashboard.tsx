@@ -53,9 +53,9 @@ export function Dashboard() {
           whileHover={{ y: -4 }}
           className={`${card} col-span-3 bg-electric p-6 text-charcoal lg:col-span-1`}
         >
-          <p className="text-sm font-medium text-white/75">Current goal</p>
+          <p className="text-sm font-medium text-charcoal/80">Current goal</p>
           <p className="mt-5 font-display text-2xl font-bold leading-tight tracking-[-0.015em]">{COMPANY.goal}</p>
-          <p className="mt-2 text-sm text-white/75">Constraint: {COMPANY.constraint.toLowerCase()}</p>
+          <p className="mt-2 text-sm text-charcoal/80">Constraint: {COMPANY.constraint.toLowerCase()}</p>
         </motion.div>
       </div>
 

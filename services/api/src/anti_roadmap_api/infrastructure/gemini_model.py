@@ -2,8 +2,9 @@
 
 The request carries the output type as a JSON schema (``response_json_schema``) with a
 JSON response type, and the reply is validated here with Pydantic, so the same rules hold
-as for Groq and OpenAI. Gemini models think before answering by default; the thinking
-is not requested back. Every failure becomes one of the interface's errors, with a
+as for Groq and OpenAI. The effort setting becomes Gemini's thinking level; the thinking
+is not requested back. A 504 means the answer missed the call's deadline and becomes a
+timeout, not a vague server error. Every failure becomes one of the interface's errors, with a
 message that contains neither founder text nor the key. Prompts and outputs are never
 logged: only the role, the configured and provider-reported model, the outcome, token
 counts and duration. Each call is counted against the active run.
@@ -13,6 +14,7 @@ never retries the call with another provider (ADR-028, ADR-031).
 """
 
 import logging
+import math
 import time
 from dataclasses import dataclass
 from typing import Any
@@ -36,6 +38,18 @@ from anti_roadmap_api.orchestration.llm import (
 logger = logging.getLogger(AI_LOGGER)
 
 _CUT_OFF = {types.FinishReason.MAX_TOKENS}
+
+# The effort setting becomes Gemini's thinking level: less thinking answers sooner, which
+# matters because each call has a hard deadline (the SDK sends it as X-Server-Timeout).
+_THINKING_LEVELS: dict[str, types.ThinkingLevel] = {
+    "none": types.ThinkingLevel.MINIMAL,
+    "low": types.ThinkingLevel.LOW,
+    "medium": types.ThinkingLevel.MEDIUM,
+    "high": types.ThinkingLevel.HIGH,
+}
+# Retried by the SDK. 504 is left out on purpose: Gemini sends it when the answer missed
+# the call's deadline, and a second try with the same deadline only doubles the wait.
+_RETRIED_STATUS_CODES = [408, 429, 500, 502, 503]
 _BLOCKED = {
     types.FinishReason.SAFETY,
     types.FinishReason.BLOCKLIST,
@@ -70,10 +84,14 @@ class GeminiStructuredModel:
     ) -> None:
         if not api_key:
             raise ModelNotConfiguredError("GEMINI_API_KEY is not set.")
-        self._model = model
-        # Gemini decides how long to think; the effort setting is kept for parity with
-        # the other providers but not sent, because models differ in what they accept.
-        del reasoning_effort
+        # "gemini/gemini-3.8-flash" is how several tools spell it; Gemini wants the bare id.
+        self._model = model.removeprefix("gemini/")
+        # Gemini 1.x and 2.x take a token budget instead of a level; leave them to decide.
+        self._thinking = (
+            None
+            if self._model.startswith(("gemini-1", "gemini-2"))
+            else _THINKING_LEVELS[reasoning_effort]
+        )
         self._max_output_tokens = max_output_tokens
         self._max_retries = max_retries
         # Tests pass a stand-in client with ``models.generate_content``.
@@ -138,9 +156,17 @@ class GeminiStructuredModel:
             response_mime_type="application/json",
             response_json_schema=response_schema(output_type),
             max_output_tokens=self._max_output_tokens,
+            thinking_config=(
+                None
+                if self._thinking is None
+                else types.ThinkingConfig(thinking_level=self._thinking)
+            ),
             http_options=types.HttpOptions(
                 timeout=int(timeout_seconds * 1000),
-                retry_options=types.HttpRetryOptions(attempts=self._max_retries + 1),
+                retry_options=types.HttpRetryOptions(
+                    attempts=self._max_retries + 1,
+                    http_status_codes=_RETRIED_STATUS_CODES,
+                ),
             ),
         )
 
@@ -161,8 +187,8 @@ class GeminiStructuredModel:
             )
         except errors.ClientError as exc:
             raise self._client_error(role, exc) from None
-        except errors.ServerError:
-            raise ModelUnavailableError("Gemini returned a server error. Try again.") from None
+        except errors.ServerError as exc:
+            raise self._server_error(role, exc, timeout_seconds) from None
         except errors.APIError:
             raise ModelUnavailableError("Gemini returned an error.") from None
         except Exception as exc:
@@ -194,6 +220,28 @@ class GeminiStructuredModel:
             raise ModelOutputError(
                 f"The {role} answer did not match the expected schema."
             ) from None
+
+    def _server_error(
+        self, role: str, exc: errors.ServerError, timeout_seconds: float
+    ) -> ModelError:
+        # Only the status is logged: Gemini's message can echo parts of the request.
+        logger.warning(
+            "ai server error role=%s provider=gemini model=%s code=%s status=%s",
+            role,
+            self._model,
+            exc.code,
+            exc.status or "?",
+        )
+        if exc.code == 504:
+            return ModelTimeoutError(
+                f"Gemini needed more than {math.ceil(timeout_seconds)} seconds for the {role} "
+                "step, so it was stopped. Try again, or raise API_REVIEW_CALL_TIMEOUT_SECONDS."
+            )
+        if exc.code == 503:
+            return ModelUnavailableError(
+                "Gemini is overloaded right now. Wait a minute and try again."
+            )
+        return ModelUnavailableError("Gemini returned a server error. Try again.")
 
     def _client_error(self, role: str, exc: errors.ClientError) -> ModelError:
         code = exc.code

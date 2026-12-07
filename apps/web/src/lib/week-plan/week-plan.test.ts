@@ -145,7 +145,13 @@ test("API field errors land on the right row, counting only rows that were sent"
 test("failures say nothing was changed, and AI-off still offers sorting by hand", () => {
   assert.match(planFailureMessage("unavailable", "ai_not_configured", ""), /sort the tasks yourself/);
   assert.match(planFailureMessage("unavailable", "ai_output_invalid", ""), /Nothing was changed/);
-  assert.match(planFailureMessage("unavailable", "ai_unavailable", "Rate limited."), /^Rate limited\. Nothing was changed\.$/);
+  assert.match(
+    planFailureMessage("unavailable", "ai_unavailable", "Rate limited."),
+    /^Rate limited\. Nothing was changed\. You can still sort the week yourself\.$/,
+  );
+  for (const code of ["ai_timeout", "ai_unavailable", "ai_output_invalid"]) {
+    assert.match(planFailureMessage("unavailable", code, "Down."), /sort the week yourself/, code);
+  }
 });
 
 test("answers are accepted only when labelled as suggestions or proposals", () => {

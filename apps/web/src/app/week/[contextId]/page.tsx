@@ -54,13 +54,15 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
           </li>
           <li className="ml-1 text-white/60">You decide.</li>
         </ul>
-        <dl className="mt-8 flex flex-wrap items-center gap-2 text-sm">
-          <Fact label="Your goal" icon="target">{d.primary_goal}</Fact>
-          <Fact label="Hours this week" icon="clock">{d.weekly_capacity_hours} h</Fact>
-          <Link href={`/intake/${context.id}`} className="ml-1 text-sm text-white/55 underline underline-offset-4 hover:text-white">
+        <div className="mt-8 flex flex-wrap items-center gap-2 text-sm">
+          <dl className="contents">
+            <Fact label="Your goal" icon="target">{d.primary_goal}</Fact>
+            <Fact label="Hours this week" icon="clock">{d.weekly_capacity_hours} h</Fact>
+          </dl>
+          <Link href={`/intake/${context.id}`} className="ml-1 text-sm text-white/70 underline underline-offset-4 hover:text-white">
             Change these
           </Link>
-        </dl>
+        </div>
       </Heading>
       <MondaySort
         contextId={context.id}
@@ -78,14 +80,13 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
 
 function Fact({ label, icon, children }: { label: string; icon: "target" | "clock"; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-white/[0.07] py-2.5 pl-3 pr-5 ring-1 ring-white/10 backdrop-blur">
-      <span className="grid size-8 place-items-center rounded-xl bg-electric/15">
+    // dt and dd stay direct children of the group, so the description list is valid.
+    <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 rounded-2xl bg-white/[0.07] py-2.5 pl-3 pr-5 ring-1 ring-white/10 backdrop-blur">
+      <span aria-hidden className="row-span-2 grid size-8 place-items-center rounded-xl bg-electric/15">
         <Icon name={icon} className="size-4 text-electric" />
       </span>
-      <span>
-        <dt className="text-xs font-medium text-white/50">{label}</dt>
-        <dd className="font-semibold text-white">{children}</dd>
-      </span>
+      <dt className="text-xs font-medium text-white/60">{label}</dt>
+      <dd className="font-semibold text-white">{children}</dd>
     </div>
   );
 }

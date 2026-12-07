@@ -735,7 +735,7 @@ Status values: Accepted, Superseded, Proposed.
   - **The panel leads with the reasoning:** the bottleneck, the week's focus, the
     numbered steps, "let it go" and "change the plan if", then each agent's argument
     open on the page. Per-task notes fold away under "Task by task".
-  - **Gemini** (`AI_PROVIDER=gemini`, `GEMINI_API_KEY`, default `gemini-2.5-flash`,
+  - **Gemini** (`AI_PROVIDER=gemini`, `GEMINI_API_KEY`, default `gemini-3.8-flash`,
     `google-genai==3.7.0`) joins Groq and OpenAI behind `StructuredModel`. It sends the
     output type as `response_json_schema` and validates with Pydantic. Gemini decides
     how long to think, so the effort setting is not sent. Same rules as ADR-028: only the
@@ -749,3 +749,61 @@ Status values: Accepted, Superseded, Proposed.
   - [Gemini API, structured output](https://ai.google.dev/gemini-api/docs/structured-output)
   - [Gemini API, pricing and free tier](https://ai.google.dev/gemini-api/docs/pricing)
   - [google-genai on PyPI](https://pypi.org/project/google-genai/)
+
+## ADR-032: Four connected setup steps, agents that talk like colleagues
+
+- **Status:** Proposed (built locally, awaiting the owner's review), 2026-12-06.
+- **Context:** Founders found six setup steps too many, and it was not clear why each
+  question was asked or how one answer related to the next. The live Gemini test sort
+  (ADR-031) showed the agents pasting whole lines of founder text ("around your Part-time
+  job Thursday and Friday") and Hufflepuff approving without engaging Gryffindor's
+  objection. `gemini-2.5-flash` is retired; `gemini-3.8-flash` ran the test sort.
+- **Decision:**
+  - **Four steps, each built on the last:** Your company (name, product, stage, team) ->
+    Your goal (the one result and where you are today) -> Your week (focused hours, what
+    is booked, hard deadlines) -> Putting off. Each step opens with a line built from the
+    answers before it ("Pawtrail is pre-seed. What is the one result it needs next...",
+    "Getting from 6 paying walkers to 20 paying walkers takes time...") and says "Why we
+    ask" in one line: how the answers change the sort.
+  - **The thread:** the dark panel beside setup shows one dot per step; a finished step
+    shows its recap (company · stage · team, baseline -> goal, hours · bookings ·
+    deadlines, what is put off). Small screens get the same as a row of chips.
+  - **Optional detail moves to the draft editor:** the goal's deadline, other goals and
+    what is ruled out are asked beside their step on the draft page, not in setup. The
+    API contract is unchanged; these fields stay optional.
+  - **Prompts:** agents tie every point to the goal, deadlines and bookings, but refer to
+    them naturally ("the pilot demo", "your part-time job") and quote exact words only
+    for numbers and task titles. Hufflepuff's summary must name Gryffindor's strongest
+    objection, say whether the sort answers it, and name one assumption to check.
+  - **Gemini default model** is `gemini-3.5-flash-lite`. `gemini-3.8-flash` was tried
+    first; on 6 December it could not finish Ravenclaw's call inside a 90-second
+    deadline (Gemini answered 504), while `gemini-3.5-flash-lite` ran the whole sort in
+    26 seconds, every call first time. The effort setting now reaches Gemini as its
+    thinking level, and a missed deadline (504) is reported as a timeout and not
+    retried.
+- **Trade-offs:** Fewer questions in setup means a founder who never opens the draft
+  editor gives no goal deadline or constraints; the agents already treat both as
+  unknown. The lead lines are deterministic templates, not AI, so they read plainly but
+  never invent anything.
+
+
+## ADR-033: Each named agent follows its own structure.md
+
+- **Status:** Proposed (built locally, awaiting the owner's review), 2026-12-06.
+- **Context:** Ravenclaw, Slytherin, Gryffindor and Hufflepuff each had two prompts (the
+  Monday Sort and the idea check) spread across two `prompts.py` files. Nowhere said, in
+  one place, what each agent is for, how it reasons and what it must never do, so their
+  rules drifted between the two jobs (Hufflepuff's idea-check prompt never named its
+  `findings` field, and neither verifier prompt named a finding's `detail`).
+- **Decision:** each agent has `orchestration/agents/<agent>/structure.md` with a title,
+  an identity paragraph and five sections: Place in the team, Working rules, Never,
+  Monday Sort and Idea check. The file is the instruction, not a description of it:
+  `rules_for(agent, job)` sends the whole file minus the other job's section, after the
+  shared ground rules. The team answer, the time guesser and the reconsideration steps
+  are not named agents and stay in `prompts.py`. The files ship as package data.
+- **Guards:** a file missing a section stops the API at import; tests check that every
+  file loads for both jobs, never leaks the other job's section, names every field its
+  answer must fill, and is what the prompts send.
+- **Trade-offs:** the shared parts (identity, rules, limits) are sent in both jobs, a few
+  hundred tokens more per call than the old prompts. Editing a markdown file now changes
+  live behaviour, so prompt changes still need tests and review like code.

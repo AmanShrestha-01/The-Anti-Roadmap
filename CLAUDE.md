@@ -8,7 +8,7 @@ An AI-assisted strategic decision-support web app for early-stage founders. It r
 commitments and recommends DO / DEFER / DROP with evidence, uncertainty, opportunity cost
 and mandatory founder approval. Product detail: `docs/PRODUCT.md`.
 
-**Current milestone: 3. Milestone 2 is merged. M3.1 (four-role LangGraph AI review), AI run metrics, the Monday Sort, M3.2/M3.3 (challenge and founder decision) and the Groq provider are merged to `main` (PR #4). The four-agent Monday Sort (ADR-029), the six research-backed setup steps and the site-wide polish (ADR-030) are merged (PR #6). Week-first setup, deeper agent reasoning and the Gemini provider (ADR-031) are built on `feat/deeper-week-sort` and awaiting review.**
+**Current milestone: 3. Milestone 2 is merged. M3.1 (four-role LangGraph AI review), AI run metrics, the Monday Sort, M3.2/M3.3 (challenge and founder decision) and the Groq provider are merged to `main` (PR #4). The four-agent Monday Sort (ADR-029), the six research-backed setup steps and the site-wide polish (ADR-030) are merged (PR #6). Week-first setup, deeper agent reasoning and the Gemini provider (ADR-031) are built on `feat/deeper-week-sort` and awaiting review. Four connected setup steps and agent-voice fixes (ADR-032), the Gemini lite default and per-agent rule files (`orchestration/agents/<agent>/structure.md`, ADR-033) are built locally on the same branch, uncommitted.**
 Check `docs/ROADMAP.md` before adding anything: it lists what is built and what is next.
 Do not start a new milestone or sub-milestone without the project owner's explicit
 approval.

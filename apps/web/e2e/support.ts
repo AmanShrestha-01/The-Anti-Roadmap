@@ -53,7 +53,7 @@ export async function getContext(request: APIRequestContext, id: string): Promis
   return (await response.json()) as StrategicContext;
 }
 
-/** Answer the six setup steps, ending on the summary. */
+/** Answer the four setup steps, ending on the summary. */
 export async function fillIntake(page: Page, overrides: Partial<Record<string, string>> = {}) {
   const v = {
     company: "LaunchPad AI",
@@ -66,7 +66,6 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
     booked: "Investor call on Tuesday",
     deadlines: "Demo for the pilot team on Friday",
     puttingOff: "Calling the trial users who dropped off; it feels awkward.",
-    constraints: "No paid acquisition before the beta",
     ...overrides,
   };
   const label = (text: string) => page.getByLabel(text, { exact: true });
@@ -81,17 +80,13 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
   await label("What is the one result the company needs next?").fill(v.goal);
   await label("Where are you today on that?").fill(v.baseline);
   await next();
-  // 3. Your hours
+  // 3. Your week: hours, bookings and deadlines together
   await label("How many focused hours do you really have this week?").fill(v.capacity);
-  await next();
-  // 4. Already booked, 5. Your deadlines
   await page.getByLabel(/^What is already booked this week\?/).fill(v.booked);
-  await next();
   await page.getByLabel(/^What has a hard deadline this week\?/).fill(v.deadlines);
   await next();
-  // 6. Putting off
+  // 4. Putting off
   await label("What do you keep putting off, and why?").fill(v.puttingOff);
-  await page.getByLabel(/^What have you decided not to do yet\?/).fill(v.constraints);
   await next();
   await expect(page.getByRole("heading", { name: "Check your answers." })).toBeVisible();
 }

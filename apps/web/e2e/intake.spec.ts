@@ -46,13 +46,15 @@ test("invalid intake input: the first step with an error opens, focused, and eve
   await expect(page.locator("#team_size-error")).toBeVisible();
   await expect(team).toBeFocused(); // the first invalid field
 
-  await page.getByRole("button", { name: "Go to: Your hours" }).click();
+  await page.getByRole("button", { name: "Go to: Your week" }).click();
   await expect(page.locator("#weekly_capacity_hours-error")).toBeVisible();
   await page.getByRole("button", { name: "Go to: Your company" }).click();
   await expect(page.getByLabel("What is your company called?", { exact: true })).toHaveValue("LaunchPad AI");
   await expect(page.getByRole("radio", { name: /^Pre-seed/ })).toBeChecked();
   await page.getByRole("button", { name: "Go to: Putting off" }).click();
-  await expect(page.getByLabel(/^What have you decided not to do yet\?/)).toHaveValue("No paid acquisition before the beta");
+  await expect(page.getByLabel("What do you keep putting off, and why?", { exact: true })).toHaveValue(
+    "Calling the trial users who dropped off; it feels awkward.",
+  );
   await expect(page).toHaveURL(/\/intake$/);
 });
 

@@ -38,7 +38,7 @@ type Step = 1 | 2 | 3 | 4 | 5;
 const STEPS: { n: Step; label: string }[] = [
   { n: 1, label: "Your week" },
   { n: 2, label: "Your idea" },
-  { n: 3, label: "The AI's answer" },
+  { n: 3, label: "AI answer" },
   { n: 4, label: "Push back" },
   { n: 5, label: "Your call" },
 ];
@@ -664,7 +664,7 @@ function Progress({ step }: { step: Step }) {
               >
                 {done ? <Icon name="check" /> : s.n}
               </span>
-              <span className={`hidden text-sm font-medium sm:inline ${current ? "text-charcoal" : "text-quiet"}`}>{s.label}</span>
+              <span className={`hidden whitespace-nowrap text-sm font-medium sm:inline ${current ? "text-charcoal" : "text-quiet"}`}>{s.label}</span>
               {i < STEPS.length - 1 ? (
                 <span aria-hidden className="relative h-1 flex-1 overflow-hidden rounded-full bg-shell">
                   <motion.span className="absolute inset-y-0 left-0 rounded-full bg-electric" animate={{ width: done ? "100%" : "0%" }} transition={{ duration: 0.5, ease: EASE }} />

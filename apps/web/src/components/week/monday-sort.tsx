@@ -230,7 +230,11 @@ export function MondaySort({
   const moved = useRef(false);
 
   const model = modelName ?? "the AI model";
-  const modelOn = modelName && aiProvider ? `${modelName} on ${aiProvider}` : model;
+  // "GPT-OSS 120B on Groq", but just "Gemini 3.8 Flash": never the provider twice.
+  const modelOn =
+    modelName && aiProvider && !modelName.toLowerCase().startsWith(aiProvider.toLowerCase())
+      ? `${modelName} on ${aiProvider}`
+      : (modelName ?? model);
   const aiOff = aiConfigured === false;
   const tasks = filled(rows);
   const missing = tasks.filter((r) => r.hours.trim() === "");
@@ -246,6 +250,15 @@ export function MondaySort({
       moved.current = false;
       el.focus({ preventScroll: true });
       el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    },
+    [reduce],
+  );
+
+  // The running panel opens below the buttons, often below the fold: bring it into view
+  // once, when it mounts, so the founder sees the agents at work.
+  const showThinking = useCallback(
+    (el: HTMLDivElement | null) => {
+      el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
     },
     [reduce],
   );
@@ -474,7 +487,11 @@ export function MondaySort({
                     I&apos;ll sort it myself
                   </button>
                 </div>
-                {sorting ? <SortThinking modelOn={modelOn} elapsed={elapsed} /> : null}
+                {sorting ? (
+                  <div ref={showThinking}>
+                    <SortThinking modelOn={modelOn} elapsed={elapsed} />
+                  </div>
+                ) : null}
                 <SlowNote show={sorting && elapsed >= SLOW_AFTER_S * 4} seconds={180} />
                 {sortBlock ? (
                   <p
@@ -503,10 +520,6 @@ export function MondaySort({
               {sort ? (
                 <>
                   <SortVerdict sort={sort} modelOn={modelName ? modelOn : sort.model} />
-                  <a href="#team-title" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-electric-ink underline-offset-4 hover:underline">
-                    <Icon name="users" className="size-4" />
-                    See how your 4 AI agents got here
-                  </a>
                 </>
               ) : (
                 <p className="mt-2 text-lg text-slate">Move what doesn&apos;t fit.</p>
@@ -569,6 +582,28 @@ export function MondaySort({
                   </li>
                 ))}
               </ol>
+
+              {sort ? (
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 sm:items-start">
+                  <div className="rounded-2xl bg-electric-soft/60 p-4 ring-1 ring-go/15">
+                    <p className="kicker text-electric-ink">What your agents said it is for</p>
+                    <p className="mt-1.5 font-semibold leading-snug text-charcoal">{sort.team.strategist.focus}</p>
+                  </div>
+                  {sort.watch_for.length ? (
+                    <div className="rounded-2xl bg-cut-soft/50 p-4 ring-1 ring-cut/15">
+                      <p className="kicker text-cut">Change the plan if</p>
+                      <ul className="mt-1.5 space-y-1.5">
+                        {sort.watch_for.map((w) => (
+                          <li key={w} className="flex gap-2 text-sm leading-snug text-charcoal">
+                            <Icon name="arrow" className="mt-0.5 size-3.5 shrink-0 text-cut" />
+                            <span>{w}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
                 <p className="font-display text-2xl font-bold tracking-[-0.015em]">Something new came up?</p>
@@ -731,13 +766,13 @@ function PileSection({
     <section aria-labelledby={`pile-${pile}`} className={`rounded-[24px] p-3 ring-1 sm:p-4 ${look.panel}`}>
       <div className="flex items-center justify-between gap-3 px-1">
         <h3 id={`pile-${pile}`} className="flex items-center gap-2.5 text-lg">
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em] ${look.badge}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em] ${look.badge}`}>
             <Icon name={look.icon} className="size-3.5" />
             {PILE_LABEL[pile]}
           </span>
-          <span className="text-sm font-normal text-slate">{PILE_HELP[pile]}</span>
+          <span className="hidden text-sm font-normal text-slate sm:inline">{PILE_HELP[pile]}</span>
         </h3>
-        {total ? <span className="font-mono text-sm font-semibold text-charcoal">{total}</span> : null}
+        {total ? <span className="shrink-0 whitespace-nowrap font-mono text-sm font-semibold text-charcoal">{total}</span> : null}
       </div>
       <ul className="mt-3 space-y-2">
         <AnimatePresence initial={false}>

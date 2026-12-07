@@ -17,15 +17,15 @@ import type { GoalImpact, WeekSort } from "@/lib/week-plan/types";
  */
 
 export const IMPACT_LOOK: Record<GoalImpact, { label: string; className: string; icon: IconName }> = {
-  direct: { label: "Moves the goal", className: "bg-go-soft text-go ring-go/20", icon: "target" },
-  indirect: { label: "Helps indirectly", className: "bg-lavender-soft text-[#0f7f6e] ring-lavender/40", icon: "layers" },
-  none: { label: "Doesn't move the goal now", className: "bg-shell text-quiet ring-charcoal/10", icon: "minus" },
+  direct: { label: "Moves the goal", className: "bg-go-soft text-[#0f6a32] ring-go/20", icon: "target" },
+  indirect: { label: "Helps indirectly", className: "bg-lavender-soft text-[#0a6658] ring-lavender/40", icon: "layers" },
+  none: { label: "Not the goal now", className: "bg-shell text-quiet ring-charcoal/10", icon: "minus" },
 };
 
 export function ImpactChip({ impact }: { impact: GoalImpact }) {
   const look = IMPACT_LOOK[impact];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${look.className}`}>
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${look.className}`}>
       <Icon name={look.icon} className="size-3" />
       {look.label}
     </span>
@@ -53,7 +53,7 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
           {elapsed}s
         </span>
       </div>
-      <p className="relative mt-1 text-sm text-white/60">Each reads what the last one wrote. About a minute, on {modelOn}.</p>
+      <p className="relative mt-1 text-sm text-white/60">Each reads what the last one wrote. Usually under a minute, on {modelOn}.</p>
       <ol className="relative mt-6 grid gap-2.5 sm:grid-cols-4">
         {AGENT_ORDER.map((role, i) => (
           <li key={role} className="rounded-2xl bg-white/[0.06] p-3.5 ring-1 ring-white/10">
@@ -90,10 +90,11 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
   return (
     <div className="relative mt-5 overflow-hidden rounded-[32px] bg-white/70 p-6 shadow-[0_30px_60px_-40px_rgba(28,207,106,0.6)] ring-1 ring-go/20 backdrop-blur-xl sm:p-8">
       <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-electric/20 blur-[70px]" />
-      <p className="relative flex items-center gap-2 text-sm font-medium text-electric-ink">
+      <p className="relative flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-electric-ink">
         <Icon name="spark" className="size-4" />
-        Proposed by your 4 AI agents <span className="text-charcoal/25">·</span>
-        <span className="text-quiet">{modelOn}</span>
+        <span className="whitespace-nowrap">Proposed by your 4 AI agents</span>
+        <span className="text-charcoal/25">·</span>
+        <span className="whitespace-nowrap text-quiet">{modelOn}</span>
       </p>
 
       <div className="relative mt-6 rounded-2xl bg-charcoal p-5 text-white sm:p-6">
@@ -140,16 +141,39 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
             </span>
             <div>
               <Label className="text-cut">Change the plan if</Label>
-              <ul className="mt-1 space-y-1.5">
+              <ul className="mt-1 divide-y divide-cut/10">
                 {sort.watch_for.map((w) => (
-                  <li key={w} className="text-[15px] leading-relaxed text-charcoal">
-                    {w}
+                  <li key={w} className="flex gap-2 py-2 text-[15px] leading-relaxed text-charcoal first:pt-1 last:pb-0">
+                    <Icon name="arrow" className="mt-1.5 size-3.5 shrink-0 text-cut" />
+                    <span>{w}</span>
                   </li>
                 ))}
               </ul>
             </div>
           </div>
         ) : null}
+      </div>
+
+      <div className="relative mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-charcoal/[0.06] pt-5 text-sm text-slate">
+        <span className="inline-flex items-center gap-2">
+          <AgentIcon role="verifier" className="size-6 rounded-full" />
+          <span>
+            <strong className="font-semibold text-charcoal">{REVIEWERS.verifier.name}</strong>{" "}
+            {sort.team.verifier.verdict_supported ? "checked every reason against your data" : "flagged something to check"}
+          </span>
+        </span>
+        <span aria-hidden className="hidden text-charcoal/20 sm:inline">·</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Icon name="lock" className="size-3.5 text-electric-ink" />
+          {sort.checks.length} code checks passed, hours included
+        </span>
+        <a
+          href="#team-title"
+          className="ml-auto inline-flex items-center gap-1.5 font-semibold text-electric-ink underline-offset-4 hover:underline"
+        >
+          <Icon name="users" className="size-4" />
+          See how your 4 AI agents got here
+        </a>
       </div>
     </div>
   );

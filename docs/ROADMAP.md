@@ -305,6 +305,19 @@ Presentation only; no new features and no change to the API.
   what should change the plan.
 - Gemini can be chosen as the AI provider (`AI_PROVIDER=gemini`). Groq stays the default.
 
+### Four connected setup steps 🔍 (built locally, awaiting review; ADR-032)
+
+- Setup is four steps (company, goal, this week, putting off), each opening with a line
+  built from the previous answers and a "Why we ask" note; the thread of answers shows
+  beside the form.
+- The goal's deadline, other goals and what is ruled out move to the draft editor.
+- Agents refer to the founder's entries naturally; Hufflepuff must engage Gryffindor's
+  strongest objection. Gemini's default model is `gemini-3.5-flash-lite` (a live
+  test sort took 26 s; `gemini-3.8-flash` timed out).
+- Each named agent follows its own rules file, `orchestration/agents/<agent>/structure.md`
+  (its place in the team, working rules, limits and output for each job); the prompts
+  are built from it (ADR-033).
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

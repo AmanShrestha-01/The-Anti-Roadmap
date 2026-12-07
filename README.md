@@ -30,9 +30,11 @@ and the one goal that matters slips.
 
 It's a skeptical, constructive cofounder you can open on a Monday morning.
 
-1. **Set up your company in a few minutes.** One question per card: what you make, your
-   stage, the one result you need next, where you are today, why it matters now, what's
-   in the way, and how many hours you really have each week.
+1. **Set up your company in four connected steps.** The company, the one result it needs
+   next and where it is today, this week (focused hours, what is already booked, hard
+   deadlines), then what you keep putting off. Each question is built from your last
+   answer ("Getting from 6 paying walkers to 20 takes time. How much of this week can you
+   really give it?") and says why it is asked.
 2. **Pour in everything (the Monday Sort).** List every task competing for your week.
    A 3D box fills up with your hours and turns red when you're over. The AI can guess
    missing hours. Then the four AI agents sort it into *This week*, *Later* or *Drop*:
@@ -80,9 +82,11 @@ always labels them as AI agents.
 
 ## A look inside
 
-| Set up, one card at a time | Monday Sort: see the overload |
+| Setup: each answer sets up the next question | Monday Sort: see the overload |
 | --- | --- |
-| ![Setup step 2 of 6 asking who has the problem and how they handle it today, with the AI agent that reads it highlighted](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+
+![A sorted week for the sample company Pawtrail: the bottleneck, what the week is for, and the numbered steps the four agents took, beside the 3D week box at 7 of 15 hours](docs/images/sorted.png)
 
 ## How the AI review works
 
@@ -145,7 +149,7 @@ docs/                       Product, architecture, roadmap, 29 decision records,
 
 Built and working:
 
-- Week-first setup in six steps: goal, focused hours, what is booked, deadlines and what you keep putting off
+- Week-first setup in four connected steps: company, goal, this week (focused hours, what is booked, deadlines) and what you keep putting off. Each question builds on the last answer and says why it is asked
 - Monday Sort
 - Four-agent AI review
 - Founder challenge with reconsideration
@@ -210,8 +214,8 @@ without a key. The AI features run on Groq by default:
    says so and nothing is saved.
 
 To use Gemini instead, create a key at https://aistudio.google.com/apikey and set
-`AI_PROVIDER=gemini` and `GEMINI_API_KEY` (default model `gemini-2.5-flash`; choose another
-with `AI_MODEL`). To use OpenAI, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
+`AI_PROVIDER=gemini` and `GEMINI_API_KEY` (default model `gemini-3.5-flash-lite`, which sorts a week in
+about half a minute; choose another with `AI_MODEL`). To use OpenAI, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
 separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
 called: if its key is missing or it fails, the app never switches to another one.
 Without a key, the app says the AI is switched off and everything else still works.

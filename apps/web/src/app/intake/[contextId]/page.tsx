@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ContextSummary, formatUtc } from "@/components/intake/context-summary";
 import { Icon, type IconName } from "@/components/demo/ui";
 import { DraftWorkspace } from "@/components/intake/draft-workspace";
-import { modelDisplayName } from "@/lib/review/present";
+import { modelWithProvider } from "@/lib/review/present";
 import { getAiStatus, getStrategicContext } from "@/lib/strategic-context/api-client";
 import { isContextId, type StrategicContext } from "@/lib/strategic-context/types";
 
@@ -55,9 +55,7 @@ function Heading({ step, title, intro }: { step: string; title: string; intro: s
 
 async function Confirmed({ context }: { context: StrategicContext }) {
   const ai = await getAiStatus();
-  const model = ai.ok && ai.data.model
-    ? `${modelDisplayName(ai.data.model)}${ai.data.provider ? ` on ${ai.data.provider}` : ""}`
-    : null;
+  const model = ai.ok && ai.data.model ? modelWithProvider(ai.data.model, ai.data.provider) : null;
   return (
     <>
       <Heading
@@ -82,7 +80,12 @@ async function Confirmed({ context }: { context: StrategicContext }) {
             className="pointer-events-none absolute inset-0 -z-10 rounded-[28px] bg-[radial-gradient(circle_at_90%_0%,rgba(28,207,106,0.16),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(110,231,210,0.16),transparent_45%)]"
           />
           <NextStep href={`/week/${context.id}`} icon="calendar" title="Plan my week (Monday Sort)" body="Pour it all in. 4 AI agents help you cut it down." primary />
-          <NextStep href={`/review/${context.id}`} icon="spark" title={`Check a new idea${model ? ` with ${model}` : ""}`} body="Your 4 AI agents (Analyst, Strategist, Skeptic, Verifier) say DO, DEFER or DROP." />
+          <NextStep
+            href={`/review/${context.id}`}
+            icon="spark"
+            title="Check a new idea before it takes your week"
+            body={`Ravenclaw, Slytherin, Gryffindor and Hufflepuff say DO, DEFER or DROP${model ? `, on ${model}` : ""}.`}
+          />
           <NextStep href={`/intake/${context.id}/capacity`} icon="clock" title="Just check my hours (no AI)" body="Does one more thing fit?" />
           <NextStep href="/intake" icon="plus" title="Set up another company" body="Start again with new answers." />
           <p className="px-1 pt-2 text-sm text-quiet">The AI suggests. You decide. Kept until the server restarts.</p>

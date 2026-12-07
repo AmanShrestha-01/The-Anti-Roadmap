@@ -20,9 +20,10 @@ AiProvider = Literal["openai", "groq", "gemini"]
 DEFAULT_REVIEW_MODEL = "gpt-6-luna"
 # An open-weight model Groq serves with strict, schema-constrained JSON (ADR-028).
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
-# A stable Gemini model with JSON schema output and a free tier (ADR-031). Newer models can
-# be chosen with AI_MODEL.
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+# Fast enough for the five-call sort: each call takes seconds, where gemini-3.8-flash
+# missed a 90-second deadline on one call (ADR-032). A larger model can be chosen with
+# AI_MODEL.
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 
 class Settings(BaseSettings):

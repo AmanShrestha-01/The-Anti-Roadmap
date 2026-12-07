@@ -123,11 +123,11 @@ export function planFailureMessage(kind: string, code: string | null, apiMessage
     case "ai_not_configured":
       return "The AI is not set up on this server yet, so it can't guess or sort. You can still type hours and sort the tasks yourself.";
     case "ai_timeout":
-      return "The AI took too long and was stopped. Nothing was changed. Try again.";
+      return "The AI took too long and was stopped. Nothing was changed. Try again, or sort the week yourself.";
     case "ai_unavailable":
-      return `${apiMessage} Nothing was changed.`;
+      return `${apiMessage} Nothing was changed. You can still sort the week yourself.`;
     case "ai_output_invalid":
-      return "The AI's answer failed our checks (for example, a week that did not fit, or figures that did not match), so it is not shown. Nothing was changed. Try again.";
+      return "The AI's answer failed our checks (for example, a week that did not fit, or figures that did not match), so it is not shown. Nothing was changed. Try again, or sort the week yourself.";
     default:
       return apiMessage;
   }

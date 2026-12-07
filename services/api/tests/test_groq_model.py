@@ -156,6 +156,7 @@ def test_an_empty_key_is_not_configured() -> None:
             "expected schema",
         ),
         (status_error(openai.InternalServerError, 500), ModelUnavailableError, "error"),
+        (status_error(openai.APIStatusError, 413), ModelUnavailableError, "per minute"),
         (openai.APIConnectionError(request=REQUEST), ModelUnavailableError, "reached"),
     ],
 )

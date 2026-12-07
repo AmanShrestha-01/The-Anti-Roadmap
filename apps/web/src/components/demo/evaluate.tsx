@@ -5,11 +5,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
+import { AgentIcon } from "@/components/agents/agents";
 import { AGENT_FOCUS, AGENT_ROLES, HOURS, SAMPLE_INITIATIVE, type InitiativeValues } from "@/lib/demo/scenario";
 import { FIELD_ORDER, validateInitiative, type InitiativeErrors, type InitiativeField } from "@/lib/demo/simulate";
 
 import { useDemo } from "./demo-state";
-import { btnPrimary, card, DemoLabel, EASE, Eyebrow, field, FIELD_LABELS, Icon, ROLE_ICON, surface } from "./ui";
+import { btnPrimary, card, DemoLabel, EASE, Eyebrow, field, FIELD_LABELS, Icon, surface } from "./ui";
 
 const EMPTY: InitiativeValues = { title: "", description: "", whyNow: "", benefit: "", effort: "", evidence: "" };
 
@@ -244,11 +245,16 @@ export function Evaluate() {
                 return (
                   <li key={role} className="flex items-center gap-3 rounded-xl px-1 py-1.5">
                     <motion.span
-                      animate={done ? { scale: [1, 1.15, 1], backgroundColor: "#15803d", color: "#ffffff" } : { scale: 1, backgroundColor: "#dcfae8", color: "#1ccf6a" }}
+                      animate={done ? { scale: [1, 1.12, 1] } : { scale: 1 }}
                       transition={{ duration: 0.4 }}
-                      className="grid size-9 shrink-0 place-items-center rounded-lg"
+                      className="relative shrink-0"
                     >
-                      <Icon name={done ? "check" : ROLE_ICON[role]} className="size-4" />
+                      <AgentIcon role={role.toLowerCase() as ReviewerRole} className="size-9 rounded-lg" />
+                      {done ? (
+                        <span className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-go text-white ring-2 ring-white">
+                          <Icon name="check" className="size-2.5" />
+                        </span>
+                      ) : null}
                     </motion.span>
                     <span className="min-w-0 text-sm">
                       <span className="font-semibold">

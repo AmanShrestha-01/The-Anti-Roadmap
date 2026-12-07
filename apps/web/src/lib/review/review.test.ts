@@ -14,7 +14,7 @@ import {
   requestFromValues,
   reviewFailureMessage,
 } from "./form.ts";
-import { commitmentName, modelDisplayName, reviewAnnouncement, traceLabel } from "./present.ts";
+import { commitmentName, modelDisplayName, modelWithProvider, reviewAnnouncement, traceLabel } from "./present.ts";
 import { isAiStatus, isInitiativeReview } from "./types.ts";
 
 describe("isInitiativeReview", () => {
@@ -150,6 +150,13 @@ describe("model name", () => {
     assert.equal(modelDisplayName("fake-model"), "Fake Model");
     assert.equal(modelDisplayName("openai/gpt-oss-120b"), "GPT-OSS 120B");
     assert.equal(modelDisplayName("openai/gpt-oss-20b"), "GPT-OSS 20B");
+  });
+
+  test("the provider is named once", () => {
+    assert.equal(modelWithProvider("openai/gpt-oss-120b", "Groq"), "GPT-OSS 120B · Groq");
+    assert.equal(modelWithProvider("gemini-3.8-flash", "Gemini"), "Gemini 3.8 Flash");
+    assert.equal(modelWithProvider("gemini/gemini-3.8-flash", "Gemini"), "Gemini 3.8 Flash");
+    assert.equal(modelWithProvider("gpt-6-luna", null), "GPT-6 Luna");
   });
 
   test("AI status shape", () => {

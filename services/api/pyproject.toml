@@ -33,6 +33,10 @@ dev = [
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Each named agent's rules ship with the package: the prompts are built from them.
+[tool.setuptools.package-data]
+"anti_roadmap_api.orchestration.agents" = ["*/structure.md", "README.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"

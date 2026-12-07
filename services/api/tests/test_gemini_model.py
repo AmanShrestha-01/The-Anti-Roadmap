@@ -41,7 +41,7 @@ def reply(text: str | None, finish: types.FinishReason = types.FinishReason.STOP
         usage_metadata=SimpleNamespace(
             prompt_token_count=150, candidates_token_count=70, thoughts_token_count=30
         ),
-        model_version="gemini-2.5-flash-001",
+        model_version="gemini-3.8-flash-001",
     )
 
 
@@ -49,7 +49,7 @@ def adapter(result: Any) -> tuple[GeminiStructuredModel, StubModels]:
     stub = StubModels(result)
     model = GeminiStructuredModel(
         api_key=FAKE_GEMINI_KEY,
-        model="gemini-2.5-flash",
+        model="gemini-3.8-flash",
         reasoning_effort="medium",
         max_output_tokens=2345,
         max_retries=1,
@@ -73,7 +73,7 @@ def test_sends_instructions_schema_and_limits() -> None:
     model, stub = adapter(reply(expected.model_dump_json()))
 
     assert generate(model) == expected
-    assert stub.kwargs["model"] == "gemini-2.5-flash"
+    assert stub.kwargs["model"] == "gemini-3.8-flash"
     # Founder data travels as the content; our instructions as the system instruction.
     assert stub.kwargs["contents"] == '{"x": 1}'
     config: types.GenerateContentConfig = stub.kwargs["config"]
@@ -85,13 +85,62 @@ def test_sends_instructions_schema_and_limits() -> None:
     assert config.http_options.timeout == 12500
     assert config.http_options.retry_options is not None
     assert config.http_options.retry_options.attempts == 2
+    # A missed deadline (504) is not retried: the same deadline would only be missed again.
+    assert 504 not in (config.http_options.retry_options.http_status_codes or [])
+    assert 503 in (config.http_options.retry_options.http_status_codes or [])
+    # The effort setting reaches Gemini as its thinking level.
+    assert config.thinking_config is not None
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.MEDIUM
+
+
+@pytest.mark.parametrize(
+    ("model_id", "effort", "level"),
+    [
+        ("gemini-3.8-flash", "high", types.ThinkingLevel.HIGH),
+        ("gemini-3.5-flash-lite", "low", types.ThinkingLevel.LOW),
+        ("gemini-3.8-flash", "none", types.ThinkingLevel.MINIMAL),
+        ("gemini-2.5-flash", "high", None),
+    ],
+)
+def test_effort_becomes_a_thinking_level(model_id: str, effort: Any, level: Any) -> None:
+    stub = StubModels(reply(fx.verifier().model_dump_json()))
+    model = GeminiStructuredModel(
+        api_key=FAKE_GEMINI_KEY,
+        model=model_id,
+        reasoning_effort=effort,
+        max_output_tokens=1000,
+        max_retries=0,
+        client=SimpleNamespace(models=stub),
+    )
+    generate(model)
+    config: types.GenerateContentConfig = stub.kwargs["config"]
+    if level is None:
+        assert config.thinking_config is None
+    else:
+        assert config.thinking_config is not None
+        assert config.thinking_config.thinking_level == level
+
+
+def test_a_gemini_prefix_on_the_model_id_is_dropped() -> None:
+    stub = StubModels(reply(fx.verifier().model_dump_json()))
+    model = GeminiStructuredModel(
+        api_key=FAKE_GEMINI_KEY,
+        model="gemini/gemini-3.8-flash",
+        reasoning_effort="medium",
+        max_output_tokens=1000,
+        max_retries=0,
+        client=SimpleNamespace(models=stub),
+    )
+    generate(model)
+    assert model.name == "gemini-3.8-flash"
+    assert stub.kwargs["model"] == "gemini-3.8-flash"
 
 
 def test_an_empty_key_is_not_configured() -> None:
     with pytest.raises(ModelNotConfiguredError):
         GeminiStructuredModel(
             api_key="",
-            model="gemini-2.5-flash",
+            model="gemini-3.8-flash",
             reasoning_effort="medium",
             max_output_tokens=1000,
             max_retries=1,
@@ -115,7 +164,13 @@ class TransportTimeoutError(Exception):
         (client_error(404), ModelUnavailableError, "AI_MODEL"),
         (client_error(400), ModelUnavailableError, "JSON schema"),
         (client_error(408), ModelTimeoutError, "timed out"),
-        (errors.ServerError(503, {"error": {"message": "down"}}), ModelUnavailableError, "server"),
+        (
+            errors.ServerError(503, {"error": {"message": "down"}}),
+            ModelUnavailableError,
+            "overloaded",
+        ),
+        (errors.ServerError(500, {"error": {"message": "down"}}), ModelUnavailableError, "server"),
+        (errors.ServerError(504, {"error": {"message": "late"}}), ModelTimeoutError, "13 seconds"),
         (TransportTimeoutError(), ModelTimeoutError, "timed out"),
         (ConnectionError(), ModelUnavailableError, "reached"),
     ],
@@ -153,7 +208,7 @@ def test_logs_carry_no_prompt_or_output(caplog: pytest.LogCaptureFixture) -> Non
 
     logged = caplog.text
     assert "role=verifier provider=gemini" in logged
-    assert "provider_model=gemini-2.5-flash-001" in logged
+    assert "provider_model=gemini-3.8-flash-001" in logged
     # Thinking tokens are billed as output, so they are counted with it.
     assert "input_tokens=150 output_tokens=100" in logged
     assert "Be careful" not in logged
@@ -171,7 +226,7 @@ def test_gemini_is_selected_explicitly(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert (settings.provider, settings.model, settings.ai_configured) == (
         "gemini",
-        "gemini-2.5-flash",
+        "gemini-3.5-flash-lite",
         True,
     )
     assert FAKE_GEMINI_KEY not in repr(settings)
@@ -189,10 +244,10 @@ def test_gemini_without_its_key_never_falls_back(monkeypatch: pytest.MonkeyPatch
     assert _model_from_settings(settings) is None
 
 
-def test_ai_model_chooses_a_newer_gemini(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_ai_model_chooses_another_gemini(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AI_PROVIDER", "gemini")
-    monkeypatch.setenv("AI_MODEL", "gemini-3-flash-preview")
-    assert Settings().model == "gemini-3-flash-preview"
+    monkeypatch.setenv("AI_MODEL", "gemini-3.8-flash")
+    assert Settings().model == "gemini-3.8-flash"
 
 
 def test_ai_status_names_gemini() -> None:
@@ -203,6 +258,6 @@ def test_ai_status_names_gemini() -> None:
 
     assert response.json() == {
         "configured": True,
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.8-flash",
         "provider": "Gemini",
     }

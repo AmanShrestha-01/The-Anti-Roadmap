@@ -69,7 +69,10 @@ export const reviewerTitle = (role: ReviewerRole) => `${REVIEWERS[role].name}, y
 /** "GPT-OSS 120B · Groq": the model and who runs it, for the live-AI labels. */
 export function modelWithProvider(id: string, provider: string | null): string {
   const name = modelDisplayName(id);
-  return provider ? `${name} · ${provider}` : name;
+  // "Gemini 3.8 Flash · Gemini" says the same thing twice: name the provider only when
+  // the model's own name does not.
+  if (!provider || name.toLowerCase().startsWith(provider.toLowerCase())) return name;
+  return `${name} · ${provider}`;
 }
 
 export function modelDisplayName(id: string): string {

@@ -5,10 +5,20 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
 import { FLAT_TONE, WeekCube, type CubeBlock, type CubePlace } from "@/components/cube/week-cube";
-import { AgentCard, AGENT_ORDER } from "@/components/agents/agents";
+import { AgentCard, AgentIcon, AGENT_ORDER } from "@/components/agents/agents";
 import { MaskLine } from "@/components/demo/landing";
 import { btnHero, btnPrimary, btnSecondary, EASE, Eyebrow, Icon, Reveal, type IconName, VerdictGlyph } from "@/components/demo/ui";
-import { comingNext, homeBox, howItWorks, mondayExample, PILE_LABEL, workingToday, type MondayPile } from "@/content/home";
+import {
+  comingNext,
+  guarantees,
+  homeBox,
+  howItWorks,
+  mondayExample,
+  PILE_LABEL,
+  pipeline,
+  workingToday,
+  type MondayPile,
+} from "@/content/home";
 import { DotField } from "@/components/visual/dot-field";
 
 import { SectionLink, SiteShell } from "./shell";
@@ -218,10 +228,10 @@ function Team() {
         </Reveal>
         <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {AGENT_ORDER.map((role, i) => (
-            <Reveal key={role} delay={i * 0.08}>
-              <li className="h-full">
+            <Reveal as="li" key={role} delay={i * 0.08} className="h-full">
+              <div className="h-full">
                 <AgentCard role={role} />
-              </li>
+              </div>
             </Reveal>
           ))}
         </ul>
@@ -241,14 +251,14 @@ function Answers() {
     <section className="px-5 pb-24 sm:pb-32">
       <ul className="mx-auto grid max-w-[1320px] gap-4 md:grid-cols-3">
         {ANSWERS.map((a, i) => (
-          <Reveal key={a.v} delay={i * 0.08}>
-            <motion.li whileHover={{ scale: 1.02 }} className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 sm:p-10 ${a.tone}`}>
+          <Reveal as="li" key={a.v} delay={i * 0.08} className="h-full">
+            <motion.div whileHover={{ scale: 1.02 }} className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 sm:p-10 ${a.tone}`}>
               <VerdictGlyph verdict={a.v} className="size-10" />
               <div>
                 <p className="font-display text-5xl font-bold tracking-[-0.022em] sm:text-6xl">{a.v}</p>
-                <p className="mt-2 text-lg opacity-85">{a.line}</p>
+                <p className="mt-2 text-lg">{a.line}</p>
               </div>
-            </motion.li>
+            </motion.div>
           </Reveal>
         ))}
       </ul>
@@ -277,8 +287,8 @@ function HowItWorks() {
         </Reveal>
         <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {howItWorks.map((item, i) => (
-            <Reveal key={item.step} delay={i * 0.08}>
-              <motion.li whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
+            <Reveal as="li" key={item.step} delay={i * 0.08} className="h-full">
+              <motion.div whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
                 <div className="flex items-center justify-between">
                   <span className={`grid size-12 place-items-center rounded-2xl ${STEP_LOOK[item.step].tone}`}>
                     <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
@@ -287,11 +297,82 @@ function HowItWorks() {
                 </div>
                 <h2 className="mt-8 text-2xl font-bold tracking-tight">{item.title}</h2>
                 <p className="mt-2 text-slate">{item.body}</p>
-              </motion.li>
+              </motion.div>
             </Reveal>
           ))}
         </ol>
       </div>
+    </section>
+  );
+}
+
+const NODE_ICON: Partial<Record<(typeof pipeline)[number]["who"], IconName>> = {
+  thread: "pen",
+  team: "users",
+  code: "lock",
+  you: "check",
+};
+
+/** The Sort, under the hood: the order the API runs it, as one line of linked nodes. */
+function UnderTheHood() {
+  return (
+    <section id="under-the-hood" className="scroll-mt-24 px-5 pb-20 sm:pb-28">
+      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-[#07090b] px-6 py-12 text-white sm:px-12 sm:py-16">
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
+        <div aria-hidden className="absolute -left-32 -top-32 size-96 rounded-full bg-electric/10 blur-[110px]" />
+        <div className="relative max-w-2xl">
+          <Eyebrow className="text-electric">Under the hood</Eyebrow>
+          <h2 className="mt-4 text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1] tracking-[-0.015em]">
+            One press of Sort. <span className="text-white/45">Eight steps, in order.</span>
+          </h2>
+          <p className="mt-4 text-lg text-white/60">Each agent reads what the one before it wrote, so the argument builds instead of repeating.</p>
+        </div>
+
+        <ol className="relative mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {pipeline.map((node, i) => {
+            const agent = node.who === "analyst" || node.who === "strategist" || node.who === "skeptic" || node.who === "verifier";
+            const icon = NODE_ICON[node.who];
+            return (
+              <motion.li
+                key={node.who}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.5, ease: EASE, delay: i * 0.06 }}
+                className={`relative flex flex-col rounded-[24px] p-5 ring-1 ${
+                  node.who === "you" ? "bg-electric text-charcoal ring-electric" : "bg-white/[0.05] ring-white/10"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  {agent ? (
+                    <AgentIcon role={node.who} className="size-10 rounded-xl" />
+                  ) : (
+                    <span
+                      className={`grid size-10 place-items-center rounded-xl ${node.who === "you" ? "bg-charcoal text-electric" : "bg-white/10 text-electric"}`}
+                    >
+                      {icon ? <Icon name={icon} className="size-5" /> : null}
+                    </span>
+                  )}
+                  <span className={`font-mono text-xs ${node.who === "you" ? "text-charcoal" : "text-white/50"}`}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </div>
+                <h3 className="mt-6 text-xl font-bold tracking-[-0.015em]">{node.name}</h3>
+                <p className={`mt-1.5 text-[15px] leading-relaxed ${node.who === "you" ? "text-charcoal/75" : "text-white/60"}`}>{node.does}</p>
+              </motion.li>
+            );
+          })}
+        </ol>
+
+        <ul className="relative mt-10 grid gap-4 border-t border-white/10 pt-8 md:grid-cols-3">
+          {guarantees.map((g) => (
+            <li key={g} className="flex gap-3 text-sm leading-relaxed text-white/70">
+              <Icon name="check" className="mt-0.5 size-4 shrink-0 text-electric" />
+              {g}
+            </li>
+          ))}
+        </ul>
+      </Reveal>
     </section>
   );
 }
@@ -312,7 +393,7 @@ function Today() {
           </ul>
         </Reveal>
         <Reveal className="rounded-[32px] bg-sun p-8 sm:p-10" delay={0.1}>
-          <Eyebrow className="text-charcoal/60">Coming next</Eyebrow>
+          <Eyebrow className="!text-charcoal">Coming next</Eyebrow>
           <ul className="mt-6 flex flex-wrap gap-2">
             {comingNext.map((title) => (
               <li key={title} className="rounded-full bg-charcoal/10 px-4 py-2 font-medium">
@@ -374,6 +455,7 @@ export function HowItWorksPage() {
   return (
     <SiteShell>
       <HowItWorks />
+      <UnderTheHood />
       <Today />
       <Closing
         secondary={
