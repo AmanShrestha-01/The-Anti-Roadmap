@@ -62,7 +62,10 @@ It's a skeptical, constructive cofounder you can open on a Monday morning.
 | **Hufflepuff** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
 
 All four are roles played by one language model, orchestrated with LangGraph. The UI
-always labels them as AI agents.
+always labels them as AI agents. Each one follows its own rule file,
+[`orchestration/agents/<agent>/structure.md`](services/api/src/anti_roadmap_api/orchestration/agents/README.md):
+its place in the team, how it reasons, what it must never do and what it writes. The
+prompts are built from those files, so the rules you read are the rules the agent gets.
 
 ## Why it's different
 
@@ -124,9 +127,9 @@ flowchart LR
 | **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
 | **Motion and visuals** | Motion (Framer Motion) for transitions; a custom Canvas 2D ray-marched dot-matrix renderer; an interactive CSS 3D capacity cube |
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
-| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
+| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface. Gemini (`gemini-3.5-flash-lite`, a week sorted in about 25 s), Groq (`openai/gpt-oss-120b`) or OpenAI, chosen by environment variables, with no automatic fallback between them |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (434 tests, with fake models), `node --test` (98 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (462 tests, with fake models), `node --test` (102 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -140,9 +143,10 @@ services/api
   api/                      HTTP routing and request/response mapping (thin)
   schemas/                  Pydantic contracts at the boundary
   orchestration/            LangGraph workflows; calls the domain and never does maths
+    agents/                 One rule file per agent (structure.md); the prompts are built from them
   domain/                   Business logic and calculations: pure, deterministic, tested
   infrastructure/           Storage (in memory today) and model clients, injected
-docs/                       Product, architecture, roadmap, 29 decision records, testing
+docs/                       Product, architecture, roadmap, 33 decision records, testing
 ```
 
 ## Status
@@ -151,7 +155,8 @@ Built and working:
 
 - Week-first setup in four connected steps: company, goal, this week (focused hours, what is booked, deadlines) and what you keep putting off. Each question builds on the last answer and says why it is asked
 - Monday Sort
-- Four-agent AI review
+- Four-agent AI review, each agent following its own rule file
+- A choice of AI provider: Gemini, Groq or OpenAI
 - Founder challenge with reconsideration
 - Founder final decision
 - AI run metrics
@@ -174,7 +179,7 @@ optionally `make`.
 ```bash
 git clone https://github.com/AmanShrestha-01/The-Anti-Roadmap.git
 cd The-Anti-Roadmap
-cp .env.example .env     # then add your own Groq key (see below)
+cp .env.example .env     # then add your own Gemini key (see below)
 make install             # installs the web app and the API
 make dev-api             # http://localhost:8000
 make dev-web             # http://localhost:3000 (in a second terminal)
@@ -203,21 +208,21 @@ exports the root `.env` for you. The web app reads `API_BASE_URL` (default
 </details>
 
 **Turning on the AI.** The setup, the Monday Sort totals and the capacity check work
-without a key. The AI features run on Groq by default:
+without a key. For the AI features we recommend Gemini, which has a free tier:
 
-1. Create a key at https://console.groq.com/keys.
-2. In the root `.env` (git-ignored), set `AI_PROVIDER=groq`,
-   `AI_MODEL=openai/gpt-oss-120b` and `GROQ_API_KEY`. See `.env.example` for timeouts
-   and token caps.
+1. Create a key at https://aistudio.google.com/apikey.
+2. In the root `.env` (git-ignored), set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. The
+   default model is `gemini-3.5-flash-lite`, which sorts a week in about 25 seconds;
+   choose another with `AI_MODEL`. See `.env.example` for timeouts and token caps.
 3. Restart `make dev-api`. One review or Monday Sort makes five to seven model calls, and
-   one challenge makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
-   says so and nothing is saved.
+   one challenge makes three to five. If a free-tier limit is hit, the app says so and
+   nothing is saved.
 
-To use Gemini instead, create a key at https://aistudio.google.com/apikey and set
-`AI_PROVIDER=gemini` and `GEMINI_API_KEY` (default model `gemini-3.5-flash-lite`, which sorts a week in
-about half a minute; choose another with `AI_MODEL`). To use OpenAI, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
-separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
-called: if its key is missing or it fails, the app never switches to another one.
+Groq (`AI_PROVIDER=groq`, `GROQ_API_KEY`, model `openai/gpt-oss-120b`) also works, but
+its free tier allows too few tokens per minute for a full Monday Sort; use a paid Groq
+plan. OpenAI (`AI_PROVIDER=openai`, `OPENAI_API_KEY`) is billed by OpenAI, separately
+from ChatGPT or Claude subscriptions. Only the selected provider is ever called: if its
+key is missing or it fails, the app never switches to another one.
 Without a key, the app says the AI is switched off and everything else still works.
 Interactive API docs are at http://localhost:8000/docs (not served when
 `API_ENV=production`).
