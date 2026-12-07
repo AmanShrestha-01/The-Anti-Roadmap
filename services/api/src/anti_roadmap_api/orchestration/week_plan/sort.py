@@ -121,8 +121,16 @@ def _context(context: StrategicContext) -> dict[str, Any]:
 
 
 def _tasks(items: Sequence[PlanItem]) -> list[dict[str, Any]]:
+    """Each task as the founder gave it: their title, their hours, their note on what it
+    is or why it matters, and whether they marked it must-do this week."""
     return [
-        {"id": i.id, "title": i.title, "estimated_hours": _hours(i.estimated_minutes)}
+        {
+            "id": i.id,
+            "title": i.title,
+            "estimated_hours": _hours(i.estimated_minutes),
+            "founder_note": i.note or None,
+            "must_do_this_week": i.must,
+        }
         for i in items
     ]
 
@@ -142,6 +150,7 @@ def _founder_texts(context: StrategicContext, items: Sequence[PlanItem]) -> list
         *d.constraints,
         *deadline,
         *(i.title for i in items),
+        *(i.note for i in items if i.note),
     ]
 
 
@@ -390,6 +399,10 @@ def build_sort_graph(
     ids = [i.id for i in items]
     founder = _founder_texts(context, items)
     quoted = review_rules.hour_figures_in(founder)
+    # What is booked and due this week, with the founder's weekdays: the schedule check
+    # compares "before" and "after" claims against it.
+    schedule = [*context.details.booked, *context.details.week_deadlines]
+    must = {i.id.casefold() for i in items if i.must}
 
     def call(
         role: str,
@@ -411,7 +424,22 @@ def build_sort_graph(
         return answer
 
     def text_problems(texts: list[str], allowed: frozenset[Decimal]) -> list[str]:
-        return review_rules.check_text(texts, allowed) + review_rules.check_dates(texts, founder)
+        return (
+            review_rules.check_text(texts, allowed)
+            + review_rules.check_dates(texts, founder)
+            + review_rules.check_schedule(texts, schedule)
+        )
+
+    def assess_draft(draft: WeekSortDraft) -> WeekPlanAssessment | None:
+        """The engine's totals for the draft's piles, or None if its ids are wrong."""
+        if _ids_problems([p.id for p in draft.placements], ids, "placements"):
+            return None
+        piles = {p.id.casefold(): Pile(p.pile) for p in draft.placements}
+        return assess_week_plan(
+            context,
+            expected_context_version=expected_context_version,
+            items=with_piles(items, piles),
+        )
 
     def base(state: SortState) -> dict[str, Any]:
         f = state["before"].figures
@@ -448,10 +476,16 @@ def build_sort_graph(
         def check(out: WeekAnalystFindings) -> list[str]:
             given = [t.id for t in out.tasks]
             texts = _strings(
-                [out.headline, out.load_reading], out.pressure_points, (t.note for t in out.tasks)
+                [out.headline, out.load_reading],
+                out.pressure_points,
+                (t.note for t in out.tasks),
+                (r.meaning for r in out.readings),
+                (r.question for r in out.readings if r.question),
             )
-            return _ids_problems(given, ids, "tasks", all_required=False) + text_problems(
-                texts, allowed
+            return (
+                _ids_problems(given, ids, "tasks", all_required=False)
+                + _ids_problems([r.id for r in out.readings], ids, "readings")
+                + text_problems(texts, allowed)
             )
 
         found = call("analyst", prompts.ANALYST, base(state), WeekAnalystFindings, check)
@@ -511,7 +545,15 @@ def build_sort_graph(
 
     def verifier(state: SortState) -> SortState:
         data = {**roles(state), "draft_sort": _findings(state["draft"])}
-        verification = call("verifier", prompts.VERIFIER, data, VerifierFindings)
+        # The summary is shown to the founder in Hufflepuff's voice, so it is held to the
+        # same figure, date and schedule rules. Findings may quote a claim to object to
+        # it, so they are not.
+        allowed = _allowed(assess_draft(state["draft"]) or state["before"], items, quoted)
+
+        def check(out: VerifierFindings) -> list[str]:
+            return text_problems([out.summary], allowed)
+
+        verification = call("verifier", prompts.VERIFIER, data, VerifierFindings, check)
         return {"verification": verification, "trace": ["verifier"]}
 
     def validate(state: SortState) -> SortState:
@@ -519,15 +561,18 @@ def build_sort_graph(
         verification = state["verification"]
         problems = _ids_problems([p.id for p in draft.placements], ids, "placements")
         update: SortState = {"trace": ["validate"]}
-        if not problems:
-            piles = {p.id.casefold(): Pile(p.pile) for p in draft.placements}
-            proposed = assess_week_plan(
-                context,
-                expected_context_version=expected_context_version,
-                items=with_piles(items, piles),
-            )
+        proposed = assess_draft(draft)
+        if proposed is not None:
             update["proposed"] = proposed
             f = proposed.figures
+            moved = [
+                p.id for p in draft.placements if p.pile != "this_week" and p.id.casefold() in must
+            ]
+            if moved:
+                problems.append(
+                    f"The founder marked {', '.join(sorted(moved))} must-do this week; keep "
+                    "them in this_week and make room elsewhere."
+                )
             if f.this_week_over.minutes > 0:
                 problems.append(
                     f"This week plans {_figure_hours(f.this_week)} h, more than the "

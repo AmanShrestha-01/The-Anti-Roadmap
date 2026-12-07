@@ -21,6 +21,9 @@ from anti_roadmap_api.orchestration.review.contracts import (
 
 PileName = Literal["this_week", "later", "drop"]
 Impact = Literal["direct", "indirect", "none"]
+# What a task is for the founder: company work, their own life (health, sport, family),
+# a promise to someone else, or too vague to tell from the words given.
+TaskKind = Literal["company", "personal", "promise", "unclear"]
 
 MAX_ITEMS = 20
 
@@ -48,6 +51,24 @@ class TaskLoad(Contract):
     note: Text
 
 
+def _question(value: str) -> str:
+    value = value.strip()
+    if len(value) > 200:
+        raise ValueError("must be at most 200 characters")
+    return value
+
+
+class TaskReading(Contract):
+    """Ravenclaw's reading of one task, from the founder's words: what it most likely is
+    ("gym" is a gym session), what kind of thing it is, and, when the words are too vague
+    to judge ("go"), the one question that would settle it. Empty when it is clear."""
+
+    id: str
+    meaning: Short
+    kind: TaskKind
+    question: Annotated[str, AfterValidator(_question)]
+
+
 class WeekAnalystFindings(Contract):
     """Ravenclaw: how heavy the week is, which tasks weigh the most, where it breaks."""
 
@@ -58,6 +79,8 @@ class WeekAnalystFindings(Contract):
     pressure_points: Items
     # Notes on the tasks that shape the load; light tasks may be left out.
     tasks: Annotated[list[TaskLoad], AfterValidator(_at_most(MAX_ITEMS))]
+    # Exactly one reading per task, so every agent works from what the task is.
+    readings: Annotated[list[TaskReading], AfterValidator(_at_most(MAX_ITEMS))]
 
 
 class GoalLink(Contract):

@@ -140,3 +140,23 @@ for (const width of [375, 1440]) {
     expect(await horizontalOverflow(page), "sorted").toBeLessThanOrEqual(0);
   });
 }
+
+test("a task carries the founder's own words and a must-do pin into the sort", async ({ page, request }) => {
+  const context = await createConfirmedContext(request);
+  await page.goto(`/week/${context.id}`);
+
+  await addTask(page, 1, "Julie's task", "3");
+  await page.getByLabel("Your note on task 1", { exact: true }).fill("Her launch is Friday and I promised to help");
+  const pin = page.getByRole("button", { name: "Must do task 1 this week" });
+  await expect(pin).toHaveAttribute("aria-pressed", "false");
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await addTask(page, 2, "Gym", "2");
+
+  await page.getByRole("button", { name: "I'll sort it myself" }).click();
+  const julie = page.getByRole("listitem").filter({ hasText: "Julie's task" });
+  await expect(julie.getByText("Must do", { exact: true })).toBeVisible();
+  await expect(julie.getByText("Her launch is Friday and I promised to help")).toBeVisible();
+  // Gym has no note and no pin: nothing is shown for it.
+  await expect(page.getByRole("listitem").filter({ hasText: "Gym" }).getByText("Your note:")).toHaveCount(0);
+});

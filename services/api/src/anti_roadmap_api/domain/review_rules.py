@@ -6,9 +6,10 @@ and otherwise rejected, never shown. They take plain values, so the domain does 
 depend on any model schema.
 """
 
+import itertools
 import re
 from collections.abc import Iterable, Sequence
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from typing import Literal
 
 from anti_roadmap_api.domain.capacity import (
@@ -37,15 +38,53 @@ _DATE = re.compile(
 )
 
 
+# The same figures written as words: "twelve hours", "an eight-hour rebuild", "fifteen
+# capacity hours", "two and a half hours". Models switch to words in prose, and a figure
+# in words is still a figure the founder will read as fact.
+_ONES = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18,
+    "nineteen": 19,
+}  # fmt: skip
+_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60}
+_ONES_ALT = "|".join(sorted(_ONES, key=len, reverse=True))
+_TENS_ALT = "|".join(_TENS)
+_HOUR_WORDS = re.compile(
+    rf"\b((?:{_TENS_ALT})(?:[\s-](?:{_ONES_ALT}))?|{_ONES_ALT})(\s+and\s+a\s+half)?"
+    r"\s*-?\s*(?:(?:capacity|focused|focus|working|work|free|spare|available|planned"
+    r"|extra|more|full|total|solid)\s+)?(?:hours?|hrs?)\b",
+    re.IGNORECASE,
+)
+
+
+def _word_value(words: str, half: str | None) -> Decimal:
+    value = 0
+    for part in re.split(r"[\s-]+", words.casefold()):
+        value += _TENS.get(part, 0) + _ONES.get(part, 0)
+    return (Decimal(value) + (Decimal("0.5") if half else 0)).normalize()
+
+
+def _hour_claims(text: str) -> list[tuple[Decimal, str]]:
+    """Every hour figure in the text, in digits or in words, with how it was written."""
+    claims = [
+        (Decimal(m.group(1)).normalize(), f"{m.group(1)} h") for m in _HOUR_FIGURE.finditer(text)
+    ]
+    for m in _HOUR_WORDS.finditer(text):
+        value = _word_value(m.group(1), m.group(2))
+        # normalize() writes 10 as 1E+1; the message shows plain digits.
+        claims.append((value, f'{value:f} h (written "{m.group(0)}")'))
+    return claims
+
+
 def _hours(minutes: int) -> Decimal:
     return hours_from_minutes(minutes).normalize()
 
 
 def hour_figures_in(texts: Iterable[str]) -> frozenset[Decimal]:
-    """Hour figures the founder wrote themselves, which a role may quote back."""
-    return frozenset(
-        Decimal(m.group(1)).normalize() for text in texts for m in _HOUR_FIGURE.finditer(text)
-    )
+    """Hour figures the founder wrote themselves, in digits or words, which a role may
+    quote back."""
+    return frozenset(value for text in texts for value, _ in _hour_claims(text))
 
 
 def allowed_hour_figures(
@@ -100,13 +139,9 @@ def check_text(texts: Iterable[str], allowed: frozenset[Decimal]) -> list[str]:
     problems: list[str] = []
     unknown: list[str] = []
     for text in texts:
-        for match in _HOUR_FIGURE.finditer(text):
-            try:
-                value = Decimal(match.group(1)).normalize()
-            except InvalidOperation:  # pragma: no cover - the pattern only matches numbers
-                continue
+        for value, written in _hour_claims(text):
             if value not in allowed:
-                unknown.append(f"{match.group(1)} h")
+                unknown.append(written)
         if _PERCENT.search(text):
             problems.append("Uses a percentage; no figure here is a measured rate or a confidence.")
         if _LINK.search(text):
@@ -166,6 +201,79 @@ def check_recommendation(
             "are bounds or unknown."
         )
     return problems
+
+
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_DAY_ALT = "|".join(_WEEKDAYS)
+_DAY_RANGE = re.compile(
+    rf"\b({_DAY_ALT})s?\s*(?:to|through|until|-|\u2013)\s*({_DAY_ALT})s?\b", re.IGNORECASE
+)
+_DAY_NAME = re.compile(rf"\b({_DAY_ALT})s?\b", re.IGNORECASE)
+_ORDER_WORD = re.compile(r"\b(before|ahead of|prior to|after|following)\b", re.IGNORECASE)
+_SENTENCE_END = re.compile(r"(?<=[.!?;])\s+")
+_COMMON_WORDS = frozenset(
+    {"with", "this", "that", "week", "from", "into", "your", "their", "have", "will", "about",
+     "each", "every", "some", "time", "hours", "days", "morning", "afternoon", "evening"}
+)  # fmt: skip
+
+
+def _days_named(text: str) -> frozenset[int]:
+    """Weekdays a schedule line names, 1 = Monday; "Monday to Wednesday" is all three."""
+    days = {_WEEKDAYS.index(m.group(1).casefold()) + 1 for m in _DAY_NAME.finditer(text)}
+    for m in _DAY_RANGE.finditer(text):
+        first, last = (_WEEKDAYS.index(m.group(i).casefold()) + 1 for i in (1, 2))
+        days.update(range(first, last + 1))
+    return frozenset(days)
+
+
+def _marks(text: str) -> set[str]:
+    """Words that identify a schedule line when a model refers back to it."""
+    words = re.findall(r"[a-z]+(?:-[a-z]+)*", text.casefold())
+    return {
+        w
+        for w in words
+        if (len(w) >= 4 or "-" in w) and w not in _WEEKDAYS and w not in _COMMON_WORDS
+    }
+
+
+def check_schedule(texts: Iterable[str], schedule: Iterable[str]) -> list[str]:
+    """Catch "A before B" or "A after B" when the founder's own weekdays rule it out.
+
+    Only lines the founder wrote with weekdays count (what is booked, deadlines this week).
+    A sentence is flagged only if it names two of those lines, puts "before" or "after"
+    between them, and the days make that order impossible: the demo on Friday is not
+    "before" a job on Thursday and Friday. Two things on the same single day are never
+    flagged, since their order within the day is unknown.
+    """
+    lines = [(line, _days_named(line), _marks(line)) for line in schedule]
+    lines = [entry for entry in lines if entry[1] and entry[2]]
+    if len(lines) < 2:
+        return []
+    shared = {w for a, b in itertools.combinations(lines, 2) for w in a[2] & b[2]}
+    marked = [(line, days, marks - shared) for line, days, marks in lines if marks - shared]
+    problems: list[str] = []
+    for text in texts:
+        for sentence in _SENTENCE_END.split(text):
+            low = sentence.casefold()
+            found: list[tuple[int, str, frozenset[int]]] = []
+            for line, days, marks in marked:
+                hits = [m.start() for w in marks for m in re.finditer(rf"\b{re.escape(w)}\b", low)]
+                if hits:
+                    found.append((min(hits), line, days))
+            found.sort()
+            for (start_a, line_a, days_a), (start_b, line_b, days_b) in itertools.combinations(
+                found, 2
+            ):
+                for word in _ORDER_WORD.finditer(low, start_a, start_b):
+                    before = word.group(1).casefold() in ("before", "ahead of", "prior to")
+                    impossible = max(days_a) > min(days_b) if before else min(days_a) < max(days_b)
+                    if impossible:
+                        problems.append(
+                            f'Says "{line_a}" comes {word.group(1).casefold()} "{line_b}", but '
+                            "the founder's days make that impossible. Check the days before "
+                            "comparing them."
+                        )
+    return list(dict.fromkeys(problems))
 
 
 def check_dates(texts: Iterable[str], founder_texts: Iterable[str]) -> list[str]:

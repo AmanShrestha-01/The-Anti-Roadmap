@@ -6,7 +6,7 @@ is *unsorted*. Nothing is stored; the founder's placements are inputs, never cha
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from uuid import UUID
 
@@ -27,6 +27,8 @@ from anti_roadmap_api.domain.strategic_context import ContextStatus, StrategicCo
 
 MAX_PLAN_ITEMS = 20
 MAX_TITLE_LENGTH = MAX_COMMITMENT_DESCRIPTION_LENGTH
+# A line in the founder's words: what the task is, or why it matters to them.
+MAX_NOTE_LENGTH = 200
 
 
 class Pile(StrEnum):
@@ -42,6 +44,12 @@ class PlanItem:
     # Founder-confirmed hours, in minutes. An AI guess never arrives here unconfirmed.
     estimated_minutes: int | None
     pile: Pile | None
+    # The founder's own words on what the task is or why it matters ("Julie's launch, I
+    # promised her"). The agents weigh it before hours or goal fit.
+    note: str = ""
+    # The founder says this has to happen this week. The sort must keep it in This week;
+    # code checks that, not the model.
+    must: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,8 +163,28 @@ def assess_week_plan(
 
 
 def with_piles(items: Sequence[PlanItem], piles: dict[str, Pile]) -> tuple[PlanItem, ...]:
-    """The same tasks with proposed piles; the founder's hours are untouched."""
-    return tuple(
-        PlanItem(i.id, i.title, i.estimated_minutes, piles.get(i.id.casefold(), i.pile))
-        for i in items
-    )
+    """The same tasks with proposed piles; the founder's hours and words are untouched."""
+    return tuple(replace(i, pile=piles.get(i.id.casefold(), i.pile)) for i in items)
+
+
+def check_must_fit(context: StrategicContext, items: Sequence[PlanItem]) -> None:
+    """Must-do tasks have to fit the week on their own, or no sort can keep them all.
+
+    Said before any model call, in the founder's terms, so they can unpin one or change an
+    estimate instead of waiting for a sort that cannot succeed.
+    """
+    must = [i for i in items if i.must and i.estimated_minutes is not None]
+    needed = sum(i.estimated_minutes or 0 for i in must)
+    capacity = context.details.weekly_capacity_hours * MINUTES_PER_HOUR
+    if needed > capacity:
+        hours = needed / MINUTES_PER_HOUR
+        raise CommitmentValidationError(
+            (
+                FieldProblem(
+                    "items",
+                    f"Your must-do tasks alone need {hours:g} h, more than the "
+                    f"{context.details.weekly_capacity_hours} h you have this week. Unpin one "
+                    "or change an estimate, then sort again.",
+                ),
+            )
+        )

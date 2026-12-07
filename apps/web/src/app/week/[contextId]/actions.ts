@@ -2,7 +2,7 @@
 
 import { assessWeekPlan, guessWeekEstimates, sortWeekPlan } from "@/lib/strategic-context/api-client";
 import { isContextId } from "@/lib/strategic-context/types";
-import { MAX_TASKS, placeErrors, planFailureMessage, planRequest, type TaskRow } from "@/lib/week-plan/form";
+import { MAX_NOTE, MAX_TASKS, placeErrors, planFailureMessage, planRequest, type TaskRow } from "@/lib/week-plan/form";
 import { PILES, type EstimateGuesses, type WeekPlanAssessment, type WeekSort } from "@/lib/week-plan/types";
 
 /**
@@ -29,7 +29,9 @@ function isRows(v: unknown): v is TaskRow[] {
         /^task-\d{1,4}$/.test(row.id) &&
         isText(row.title, 400) &&
         isText(row.hours, 20) &&
-        (row.pile === null || PILES.includes(row.pile as never))
+        (row.pile === null || PILES.includes(row.pile as never)) &&
+        isText(row.note, MAX_NOTE) &&
+        typeof row.must === "boolean"
       );
     })
   );

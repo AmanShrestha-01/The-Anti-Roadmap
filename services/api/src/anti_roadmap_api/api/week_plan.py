@@ -131,13 +131,15 @@ def sort_week_plan(context_id: UUID, body: WeekPlanRequest, services: ServicesDe
     context = _context(services, context_id)
     model = _ready_model(services, context, body.context_version)
     items = body.domain_items()
-    # Missing estimates are a 422 before any model call.
+    # Missing estimates, and must-do tasks that cannot all fit, are a 422 before any
+    # model call.
     domain.assess_week_plan(
         context,
         expected_context_version=body.context_version,
         items=items,
         require_estimates=True,
     )
+    domain.check_must_fit(context, items)
     with metered_run("week_sort", model.name) as run:
         result = sort_week(
             context,

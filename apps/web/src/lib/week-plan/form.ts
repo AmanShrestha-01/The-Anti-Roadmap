@@ -9,6 +9,8 @@ import { hoursValue } from "../capacity/form.ts";
 import type { EstimateGuess, Pile, PlanItemIn, WeekPlanRequest, WeekSort } from "./types";
 
 export const MAX_TASKS = 20;
+/** Matches the API's limit: a note is a line, not an essay. */
+export const MAX_NOTE = 200;
 
 /** One task on the page. `hours` is the founder's own text; a guess is kept apart. */
 export type TaskRow = {
@@ -21,6 +23,10 @@ export type TaskRow = {
   /** Where the AI suggested it, and why, if the week has been sorted. */
   suggested: Pile | null;
   reason: string | null;
+  /** The founder's own words on why it matters or what it is ("her launch is Friday"). */
+  note: string;
+  /** Pinned: the founder must do this this week, whatever the AI thinks. */
+  must: boolean;
   /** The question this row was started from, shown as its placeholder. */
   prompt?: string;
 };
@@ -52,7 +58,7 @@ export function listPrompts(goal: string, puttingOff: string): ListPrompt[] {
 }
 
 export function newTask(n: number, title = ""): TaskRow {
-  return { id: `task-${n}`, title, hours: "", pile: null, guess: null, suggested: null, reason: null };
+  return { id: `task-${n}`, title, hours: "", pile: null, guess: null, suggested: null, reason: null, note: "", must: false };
 }
 
 /** Rows the API should see: a title is required; a blank row is still being typed. */
@@ -67,9 +73,20 @@ export function planRequest(rows: readonly TaskRow[], contextVersion: number, wi
         title: r.title.trim(),
         estimated_hours: hoursValue(r.hours),
         pile: withPiles ? r.pile : null,
+        note: r.note.trim().slice(0, MAX_NOTE),
+        must: r.must,
       }),
     ),
   };
+}
+
+/** The founder's answer to Ravenclaw's question, kept with the task's note for the next sort. */
+export function withAnswer(note: string, answer: string): string {
+  const a = answer.trim();
+  const n = note.trim();
+  if (!a) return n;
+  const joined = n ? `${n.replace(/[.\s]+$/, "")}. ${a}` : a;
+  return joined.slice(0, MAX_NOTE);
 }
 
 /** True when every task has hours the founder typed or confirmed (the sort needs them). */
@@ -93,6 +110,8 @@ export function applySort(rows: readonly TaskRow[], sort: WeekSort): TaskRow[] {
   });
 }
 
+const FIELD_ON_PAGE: Record<string, string> = { estimated_hours: "hours", note: "note", must: "must" };
+
 /** API field paths (items.N.field) → the row id and field on the page. */
 export function placeErrors(
   fields: readonly { field: string; message: string }[],
@@ -104,7 +123,7 @@ export function placeErrors(
   for (const f of fields) {
     const m = /^items\.(\d+)\.(\w+)$/.exec(f.field);
     const row = m ? sent[Number(m[1])] : undefined;
-    if (row && m) byRow[`${row.id}.${m[2] === "estimated_hours" ? "hours" : "title"}`] = f.message;
+    if (row && m) byRow[`${row.id}.${FIELD_ON_PAGE[m[2]] ?? "title"}`] = f.message;
     else unplaced.push(f.message);
   }
   return { byRow, unplaced };

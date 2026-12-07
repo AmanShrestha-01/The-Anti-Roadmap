@@ -9,10 +9,25 @@ import type { Figure } from "../capacity/types";
 export type Pile = "this_week" | "later" | "drop";
 export const PILES: readonly Pile[] = ["this_week", "later", "drop"];
 
-export type PlanItemIn = { id: string; title: string; estimated_hours: number | string | null; pile: Pile | null };
+/** `note` is the founder's own words on a task; `must` pins it to This week (ADR-035). */
+export type PlanItemIn = {
+  id: string;
+  title: string;
+  estimated_hours: number | string | null;
+  pile: Pile | null;
+  note: string;
+  must: boolean;
+};
 export type WeekPlanRequest = { context_version: number; items: PlanItemIn[] };
 
-export type PlanItemOut = { id: string; title: string; estimated_hours: number | null; pile: Pile | null };
+export type PlanItemOut = {
+  id: string;
+  title: string;
+  estimated_hours: number | null;
+  pile: Pile | null;
+  note: string;
+  must: boolean;
+};
 
 export type WeekPlanFigures = {
   unit: "hours_per_week";
@@ -51,13 +66,23 @@ export type Placement = { id: string; pile: Pile; reason: string };
 
 export type GoalImpact = "direct" | "indirect" | "none";
 type TaskNote = { id: string; note: string };
+export type TaskKind = "company" | "personal" | "promise" | "unclear";
+export const TASK_KINDS: readonly string[] = ["company", "personal", "promise", "unclear"];
+/** Ravenclaw's plain reading of a task, and the question it would ask if it is too vague. */
+export type TaskReading = { id: string; meaning: string; kind: TaskKind; question: string };
 type GoalLink = { id: string; impact: GoalImpact; why: string };
 type CutCase = { id: string; case: string; risk_if_wrong: string };
 type VerifierFinding = { concern: string; severity: "info" | "warning" | "blocking"; detail: string };
 
 /** What each AI agent found, in the order they ran (ADR-029). */
 export type WeekSortTeam = {
-  analyst: { headline: string; load_reading: string; pressure_points: string[]; tasks: TaskNote[] };
+  analyst: {
+    headline: string;
+    load_reading: string;
+    pressure_points: string[];
+    tasks: TaskNote[];
+    readings: TaskReading[];
+  };
   strategist: { headline: string; bottleneck: string; focus: string; reasoning: string; links: GoalLink[] };
   skeptic: { headline: string; hard_question: string; challenge: string; cuts: CutCase[] };
   verifier: { verdict_supported: boolean; summary: string; findings: VerifierFinding[] };
@@ -96,7 +121,9 @@ function isItem(v: unknown): v is PlanItemOut {
     isString(v.id) &&
     isString(v.title) &&
     (v.estimated_hours === null || isHours(v.estimated_hours)) &&
-    (v.pile === null || isPile(v.pile))
+    (v.pile === null || isPile(v.pile)) &&
+    isString(v.note) &&
+    typeof v.must === "boolean"
   );
 }
 
@@ -158,6 +185,8 @@ function hasStrings(v: unknown, keys: readonly string[]): v is Record<string, un
 
 const isTaskNote = (v: unknown): v is TaskNote => hasStrings(v, ["id", "note"]);
 const isGoalLink = (v: unknown): v is GoalLink => hasStrings(v, ["id", "why"]) && IMPACTS.includes(String(v.impact));
+const isReading = (v: unknown): v is TaskReading =>
+  hasStrings(v, ["id", "meaning", "question"]) && TASK_KINDS.includes(String(v.kind));
 const isCutCase = (v: unknown): v is CutCase => hasStrings(v, ["id", "case", "risk_if_wrong"]);
 const isFinding = (v: unknown): v is VerifierFinding =>
   hasStrings(v, ["concern", "detail"]) && SEVERITIES.includes(String(v.severity));
@@ -169,6 +198,7 @@ function isTeam(v: unknown): boolean {
     hasStrings(a, ["headline", "load_reading"]) &&
     isStringList(a.pressure_points) &&
     isListOf(a.tasks, isTaskNote) &&
+    isListOf(a.readings, isReading) &&
     hasStrings(st, ["headline", "bottleneck", "focus", "reasoning"]) &&
     isListOf(st.links, isGoalLink) &&
     hasStrings(sk, ["headline", "hard_question", "challenge"]) &&

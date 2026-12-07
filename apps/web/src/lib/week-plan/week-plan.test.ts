@@ -14,6 +14,8 @@ import {
   placeErrors,
   planFailureMessage,
   planRequest,
+  withAnswer,
+  MAX_NOTE,
   reviewLink,
   type TaskRow,
 } from "./form.ts";
@@ -24,7 +26,7 @@ const row = (n: number, title: string, hours = "", pile: TaskRow["pile"] = null)
 const figure = (hours: number) => ({ hours, bound: "exact" });
 const assessment = {
   context: { id: "c", version: 2 },
-  items: [{ id: "task-1", title: "Calls", estimated_hours: 4, pile: "this_week" }],
+  items: [{ id: "task-1", title: "Calls", estimated_hours: 4, pile: "this_week", note: "", must: false }],
   figures: {
     unit: "hours_per_week",
     capacity: figure(15),
@@ -60,6 +62,10 @@ const sort: WeekSort = {
       load_reading: "More work than hours.",
       pressure_points: ["Task 1 fills most of the week."],
       tasks: [{ id: "task-1", note: "The big one." }],
+      readings: [
+        { id: "task-1", meaning: "Calls to walkers who left.", kind: "company", question: "" },
+        { id: "task-2", meaning: "Unclear.", kind: "unclear", question: "Go where?" },
+      ],
     },
     strategist: {
       headline: "Users first.",
@@ -92,12 +98,27 @@ test("requests skip blank rows, keep the founder's text and send piles only when
   assert.deepEqual(planRequest(rows, 2, true), {
     context_version: 2,
     items: [
-      { id: "task-1", title: "Calls", estimated_hours: 4, pile: "this_week" },
-      { id: "task-3", title: "Logo", estimated_hours: null, pile: "drop" },
-      { id: "task-4", title: "Odd", estimated_hours: 1.3, pile: null },
+      { id: "task-1", title: "Calls", estimated_hours: 4, pile: "this_week", note: "", must: false },
+      { id: "task-3", title: "Logo", estimated_hours: null, pile: "drop", note: "", must: false },
+      { id: "task-4", title: "Odd", estimated_hours: 1.3, pile: null, note: "", must: false },
     ],
   });
   assert.equal(planRequest(rows, 2, false).items[0].pile, null);
+});
+
+test("the founder's note and must-do pin travel with each task", () => {
+  const julie = { ...row(1, "Julie's task", "3"), note: "  Her launch is Friday  ", must: true };
+  const [item] = planRequest([julie], 2, false).items;
+  assert.equal(item.note, "Her launch is Friday");
+  assert.equal(item.must, true);
+  assert.equal(planRequest([{ ...julie, note: "x".repeat(300) }], 2, false).items[0].note.length, MAX_NOTE);
+});
+
+test("an answer to Ravenclaw's question becomes part of the task's note", () => {
+  assert.equal(withAnswer("", "  The gym, 2 sessions "), "The gym, 2 sessions");
+  assert.equal(withAnswer("For my health", "Twice"), "For my health. Twice");
+  assert.equal(withAnswer("For my health", "  "), "For my health");
+  assert.equal(withAnswer("x".repeat(190), "y".repeat(40)).length, MAX_NOTE);
 });
 
 test("unknown hours block the sort until the founder fills them", () => {
@@ -161,6 +182,9 @@ test("answers are accepted only when labelled as suggestions or proposals", () =
   assert.equal(isWeekSort({ ...sort, status: "approved" }), false);
   assert.equal(isWeekSort({ ...sort, placements: [{ id: "x", pile: "someday", reason: "" }] }), false);
   assert.equal(isWeekSort({ ...sort, team: undefined }), false);
+  const oddReading = { id: "task-1", meaning: "?", kind: "hobby", question: "" };
+  assert.equal(isWeekSort({ ...sort, team: { ...sort.team, analyst: { ...sort.team.analyst, readings: [oddReading] } } }), false);
+  assert.equal(isWeekPlanAssessment({ ...assessment, items: [{ ...assessment.items[0], must: "yes" }] }), false);
   assert.equal(
     isWeekSort({ ...sort, team: { ...sort.team, strategist: { ...sort.team.strategist, links: [{ id: "x", impact: "huge", why: "" }] } } }),
     false,

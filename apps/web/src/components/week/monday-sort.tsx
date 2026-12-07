@@ -23,10 +23,20 @@ import {
   PILE_LABEL,
   reviewLink,
   type TaskRow,
+  MAX_NOTE,
+  withAnswer,
 } from "@/lib/week-plan/form";
 import { REVIEWERS } from "@/lib/review/present";
 import { saveHandoff } from "@/lib/review/prefill";
-import { PILES, type GoalImpact, type Pile, type WeekPlanAssessment, type WeekSort } from "@/lib/week-plan/types";
+import {
+  PILES,
+  type GoalImpact,
+  type Pile,
+  type TaskKind,
+  type TaskReading,
+  type WeekPlanAssessment,
+  type WeekSort,
+} from "@/lib/week-plan/types";
 import { ImpactChip, SortStory, SortThinking, SortVerdict } from "./sort-team";
 
 /**
@@ -219,6 +229,7 @@ export function MondaySort({
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<Phase>("list");
   const [rows, setRows] = useState<TaskRow[]>([newTask(1)]);
+  const [answered, setAnswered] = useState<ReadonlySet<string>>(new Set());
   const nextId = useRef(2);
   const [sort, setSort] = useState<WeekSort | null>(null);
   const [failure, setFailure] = useState<PlanFailure | null>(null);
@@ -336,6 +347,7 @@ export function MondaySort({
         return;
       }
       setSort(outcome.result);
+      setAnswered(new Set());
       setRows((rs) => applySort(rs, outcome.result));
       go("sorted");
     });
@@ -352,6 +364,11 @@ export function MondaySort({
   const thisWeek = tasks.filter((r) => r.pile === "this_week");
   const titles = Object.fromEntries(rows.map((r) => [r.id, r.title]));
   const impacts: Record<string, GoalImpact> = Object.fromEntries((sort?.team.strategist.links ?? []).map((l) => [l.id, l.impact]));
+  const readings: Record<string, TaskReading> = Object.fromEntries((sort?.team.analyst.readings ?? []).map((r) => [r.id, r]));
+  const answer = (id: string, text: string) => {
+    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, note: withAnswer(r.note, text) } : r)));
+    setAnswered((a) => new Set(a).add(id));
+  };
 
   return (
     <div className="mx-auto grid w-full max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
@@ -525,6 +542,19 @@ export function MondaySort({
                 <p className="mt-2 text-lg text-slate">Move what doesn&apos;t fit.</p>
               )}
 
+              {answered.size > 0 && !aiOff ? (
+                <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-sun bg-sun-soft px-4 py-3">
+                  <p className="min-w-0 flex-1 text-sm text-charcoal">
+                    <strong>Your {answered.size === 1 ? "answer is" : "answers are"} saved on the task.</strong> Sort again so the agents use {answered.size === 1 ? "it" : "them"}.
+                  </p>
+                  <button type="button" onClick={runSort} disabled={sorting} className={`${btnSecondary} !py-2`}>
+                    <Icon name="spark" className="size-4" />
+                    {sorting ? `Sorting again… ${elapsed}s` : "Sort again with my answers"}
+                  </button>
+                </div>
+              ) : null}
+              {sorting ? <SortThinking modelOn={modelOn} elapsed={elapsed} /> : null}
+
               <div className="mt-6 space-y-4">
                 {PILES.map((pile) => (
                   <PileSection
@@ -533,6 +563,9 @@ export function MondaySort({
                     rows={tasks.filter((r) => r.pile === pile)}
                     total={totals ? figureText(totals.figures[pile]) : null}
                     impacts={impacts}
+                    readings={readings}
+                    answered={answered}
+                    onAnswer={answer}
                     errors={byRow}
                     onMove={(id, to) => update(id, { pile: to })}
                     onNudge={nudge}
@@ -663,6 +696,7 @@ function TaskEditor({
   const n = index + 1;
   const hoursError = errors[`${row.id}.hours`];
   const titleError = errors[`${row.id}.title`];
+  const noteError = errors[`${row.id}.note`];
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
@@ -705,6 +739,22 @@ function TaskEditor({
         </div>
       </div>
       {titleError || hoursError ? <p className="mt-1.5 text-sm text-cut">{titleError ?? hoursError}</p> : null}
+      <div className="mt-2 flex flex-wrap items-center gap-2 pl-3.5">
+        <label className="min-w-0 flex-1 basis-56">
+          <span className="sr-only">Your note on task {n}</span>
+          <input
+            data-task-input={`${row.id}-note`}
+            className={`${field} !py-2 text-sm`}
+            value={row.note}
+            placeholder="In your words: what it is, or why it matters (optional)"
+            maxLength={MAX_NOTE}
+            aria-invalid={noteError ? true : undefined}
+            onChange={(e) => onChange({ note: e.target.value })}
+          />
+        </label>
+        <MustToggle on={row.must} label={`Must do task ${n} this week`} onClick={() => onChange({ must: !row.must })} />
+      </div>
+      {noteError ? <p className="mt-1.5 text-sm text-cut">{noteError}</p> : null}
       <AnimatePresence initial={false}>
         {row.guess ? (
           <motion.div
@@ -742,10 +792,13 @@ function PileSection({
   rows,
   total,
   impacts,
+  readings,
+  answered,
   errors,
   onMove,
   onNudge,
   onHours,
+  onAnswer,
   contextId,
   thisWeek,
 }: {
@@ -754,6 +807,11 @@ function PileSection({
   total: string | null;
   /** Slytherin's reading of each task, from the last AI sort. */
   impacts: Record<string, GoalImpact>;
+  /** Ravenclaw's plain reading of each task, and its question if the title is too vague. */
+  readings: Record<string, TaskReading>;
+  /** Tasks whose question the founder has answered since the last sort. */
+  answered: ReadonlySet<string>;
+  onAnswer: (id: string, answer: string) => void;
   errors: Record<string, string>;
   onMove: (id: string, to: Pile) => void;
   onNudge: (row: TaskRow, delta: number) => void;
@@ -805,10 +863,33 @@ function PileSection({
                   <Stepper label={`More hours for ${row.title}`} icon="plus" onClick={() => onNudge(row, 1)} small />
                 </div>
               </div>
-              {impacts[row.id] ? (
-                <p className="mt-1.5">
-                  <ImpactChip impact={impacts[row.id]} />
+              {impacts[row.id] || row.must || readings[row.id] ? (
+                <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {row.must ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-charcoal px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      <Icon name="flag" className="size-3" />
+                      Must do
+                    </span>
+                  ) : null}
+                  {readings[row.id] ? <KindChip kind={readings[row.id].kind} /> : null}
+                  {impacts[row.id] ? <ImpactChip impact={impacts[row.id]} /> : null}
                 </p>
+              ) : null}
+              {readings[row.id] ? (
+                <p className="mt-1.5 text-sm text-slate">
+                  <span className="font-semibold text-charcoal">Read as:</span> {readings[row.id].meaning}
+                </p>
+              ) : null}
+              {row.note ? (
+                <p className="mt-1 text-sm text-slate">
+                  <span className="font-semibold text-charcoal">Your note:</span> {row.note}
+                </p>
+              ) : null}
+              {readings[row.id]?.question && !answered.has(row.id) ? (
+                <AnswerBox title={row.title} question={readings[row.id].question} onAnswer={(a) => onAnswer(row.id, a)} />
+              ) : null}
+              {answered.has(row.id) ? (
+                <p className="mt-1 text-xs font-semibold text-go">Added to your note. Sort again to use it.</p>
               ) : null}
               {row.reason ? (
                 <p className="mt-1.5 text-sm text-slate">
@@ -849,6 +930,72 @@ function PileSection({
         {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-charcoal/15 bg-white/50 px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
       </ul>
     </section>
+  );
+}
+
+const KIND_LABEL: Record<TaskKind, string> = {
+  company: "Company work",
+  personal: "Your own life",
+  promise: "A promise",
+  unclear: "Unclear",
+};
+
+function KindChip({ kind }: { kind: TaskKind }) {
+  const look = kind === "unclear" ? "bg-sun-soft text-charcoal ring-sun" : "bg-shell text-slate ring-charcoal/10";
+  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 ${look}`}>{KIND_LABEL[kind]}</span>;
+}
+
+function MustToggle({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      title="Pinned tasks stay in This week, whatever the AI thinks"
+      onClick={onClick}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold ring-1 transition-colors ${
+        on ? "bg-charcoal text-white ring-charcoal" : "bg-white text-slate ring-charcoal/10 hover:text-charcoal hover:ring-charcoal/25"
+      }`}
+    >
+      <Icon name="flag" className="size-3.5" />
+      Must do this week
+    </button>
+  );
+}
+
+/** Ravenclaw's question about a vague task, with a one-line answer that joins the task's note. */
+function AnswerBox({ title, question, onAnswer }: { title: string; question: string; onAnswer: (answer: string) => void }) {
+  const [answer, setAnswer] = useState("");
+  return (
+    <form
+      className="mt-2 rounded-xl border border-sun bg-sun-soft p-2.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (answer.trim()) onAnswer(answer);
+      }}
+    >
+      <p className="flex items-start gap-1.5 text-sm text-charcoal">
+        <Icon name="question" className="mt-0.5 size-4 shrink-0" />
+        <span>
+          <span className="font-semibold">Ravenclaw asks:</span> {question}
+        </span>
+      </p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <label className="min-w-0 flex-1 basis-48">
+          <span className="sr-only">Your answer about {title}</span>
+          <input
+            className={`${field} !py-1.5 text-sm`}
+            value={answer}
+            maxLength={MAX_NOTE}
+            placeholder="A few words is enough"
+            onChange={(e) => setAnswer(e.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={!answer.trim()} className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal disabled:opacity-40">
+          Answer
+        </button>
+      </div>
+    </form>
   );
 }
 

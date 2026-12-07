@@ -317,6 +317,21 @@ Presentation only; no new features and no change to the API.
 - Each named agent follows its own rules file, `orchestration/agents/<agent>/structure.md`
   (its place in the team, working rules, limits and output for each job); the prompts
   are built from it (ADR-033).
+- Claim discipline after the first live run (ADR-034): agents keep founder facts, code
+  facts, inferences and unknowns apart and never report what customers said unless the
+  data does; Hufflepuff audits every agent's claims; hour figures in words and
+  impossible before/after claims about the founder's days are caught by code.
+
+### Founder priorities and free-tier default ✅ (ADR-035)
+
+- Each task takes an optional note in the founder's words and a "Must do this week" pin.
+- Ravenclaw reads every task (company work, the founder's own life, a promise, or
+  unclear) and asks when a title is too vague; the answer joins the note for a re-sort.
+- The agents weigh the founder's words, deadlines and promises, and the goal before
+  hours. Code refuses pins that cannot fit and sends back any sort that moves a pin.
+- A Gemini key alone now selects Gemini's free tier.
+- [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) and a rewritten [HACKATHON.md](HACKATHON.md)
+  for the submission.
 
 ### Next in Milestone 3 (not started; needs approval)
 
