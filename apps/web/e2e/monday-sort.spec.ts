@@ -151,7 +151,12 @@ test("a task carries the founder's own words and a must-do pin into the sort", a
   await expect(pin).toHaveAttribute("aria-pressed", "false");
   await pin.click();
   await expect(pin).toHaveAttribute("aria-pressed", "true");
-  await addTask(page, 2, "Gym", "2");
+  // Typed in lowercase; every answer starts with a capital letter.
+  await addTask(page, 2, "gym", "2");
+  await expect(page.getByLabel("Task 2", { exact: true })).toHaveValue("Gym");
+  await page.getByLabel("Your note on task 2", { exact: true }).fill("twice, with Sam");
+  await expect(page.getByLabel("Your note on task 2", { exact: true })).toHaveValue("Twice, with Sam");
+  await page.getByLabel("Your note on task 2", { exact: true }).fill("");
 
   await page.getByRole("button", { name: "I'll sort it myself" }).click();
   const julie = page.getByRole("listitem").filter({ hasText: "Julie's task" });

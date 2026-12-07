@@ -29,6 +29,7 @@ import {
 
 import { FormAlert } from "./form-alert";
 import { SetupVisual } from "./setup-visual";
+import { capitalizeField } from "@/lib/text";
 
 /**
  * Company setup in four short steps, each built on the answers before it, then a summary
@@ -460,7 +461,7 @@ function CardInput({
             {...common}
             rows={2}
             placeholder={card.placeholder}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange(capitalizeField(e.target))}
             className={`${big ? fieldBig : fieldSmall} min-h-24 resize-none leading-snug [field-sizing:content] ${big ? "!text-xl sm:!text-2xl" : ""}`}
           />
         ) : (
@@ -470,7 +471,7 @@ function CardInput({
             inputMode={card.kind === "number" ? "numeric" : undefined}
             placeholder={card.placeholder ?? (card.kind === "number" ? "0" : undefined)}
             autoComplete={card.name === "company_name" ? "organization" : "off"}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onChange(card.kind === "text" ? capitalizeField(e.target) : e.target.value)}
             className={big ? fieldBig : fieldSmall}
           />
         )}

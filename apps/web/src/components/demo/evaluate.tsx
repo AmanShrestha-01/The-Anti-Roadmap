@@ -11,6 +11,7 @@ import { FIELD_ORDER, validateInitiative, type InitiativeErrors, type Initiative
 
 import { useDemo } from "./demo-state";
 import { btnPrimary, card, DemoLabel, EASE, Eyebrow, field, FIELD_LABELS, Icon, surface } from "./ui";
+import { capitalizeField } from "@/lib/text";
 
 const EMPTY: InitiativeValues = { title: "", description: "", whyNow: "", benefit: "", effort: "", evidence: "" };
 
@@ -89,7 +90,7 @@ export function Evaluate() {
       name={key}
       rows={rows}
       value={values[key]}
-      onChange={(e) => set(key, e.target.value)}
+      onChange={(e) => set(key, capitalizeField(e.target))}
       placeholder={placeholder}
       className={`${field} resize-none [field-sizing:content] min-h-20`}
       {...invalid(key)}
@@ -146,7 +147,7 @@ export function Evaluate() {
                 id="ev-title"
                 name="title"
                 value={values.title}
-                onChange={(e) => set("title", e.target.value)}
+                onChange={(e) => set("title", capitalizeField(e.target))}
                 placeholder="e.g. Backend migration"
                 className={field}
                 {...invalid("title")}

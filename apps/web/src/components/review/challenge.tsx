@@ -11,6 +11,7 @@ import type { Reconsideration, ReviewSession } from "@/lib/review/types";
 
 import { LiveLabel } from "./live-label";
 import { useElapsed } from "./use-elapsed";
+import { capitalizeField } from "@/lib/text";
 
 /**
  * Milestone 3.2: the founder challenges the AI's proposal with counterevidence or an
@@ -94,7 +95,7 @@ export function ChallengePanel({
       <textarea
         id={`${id}-text`}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => setText(capitalizeField(e.target))}
         onBlur={() => setTouched(text !== "")}
         rows={4}
         maxLength={CHALLENGE_MAX + 100}
