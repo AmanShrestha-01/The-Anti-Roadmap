@@ -85,6 +85,9 @@ def test_sends_instructions_schema_and_limits() -> None:
     assert config.http_options.timeout == 12500
     assert config.http_options.retry_options is not None
     assert config.http_options.retry_options.attempts == 2
+    # Overloads are waited out: the first retry comes about 2 s later, growing to 10 s.
+    assert config.http_options.retry_options.initial_delay == 2.0
+    assert config.http_options.retry_options.max_delay == 10.0
     # A missed deadline (504) is not retried: the same deadline would only be missed again.
     assert 504 not in (config.http_options.retry_options.http_status_codes or [])
     assert 503 in (config.http_options.retry_options.http_status_codes or [])

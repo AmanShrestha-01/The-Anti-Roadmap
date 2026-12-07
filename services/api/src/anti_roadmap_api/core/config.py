@@ -60,8 +60,9 @@ class Settings(BaseSettings):
     review_call_timeout_seconds: float = Field(default=60.0, gt=0, le=120)
     # The whole review must finish within this budget; later calls get what is left.
     review_deadline_seconds: float = Field(default=240.0, gt=0, le=300)
-    # SDK-level retries for rate limits, connection errors and 5xx responses.
-    review_max_retries: int = Field(default=1, ge=0, le=3)
+    # SDK-level retries for rate limits, connection errors and 5xx responses. Three, with
+    # growing waits: a short provider overload should not end a five-call sort.
+    review_max_retries: int = Field(default=3, ge=0, le=3)
     # Includes reasoning tokens for reasoning models.
     review_max_output_tokens: int = Field(default=8000, ge=500, le=16000)
 

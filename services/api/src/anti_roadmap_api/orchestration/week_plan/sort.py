@@ -19,7 +19,9 @@
 
 import itertools
 import json
+import logging
 import operator
+import re
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -27,7 +29,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Annotated, Any, Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from anti_roadmap_api.core.ai_metrics import note_revision, note_role_retry
 from anti_roadmap_api.domain import review_rules
@@ -195,10 +197,15 @@ def _checked_call(
     output_type: type[OutputT],
     check: Callable[[OutputT], list[str]] | None,
     budget: Callable[[], float],
+    keep: Callable[[str], bool] | None = None,
 ) -> tuple[OutputT, bool]:
     """Call once; on rule problems, retry once with them as feedback, if time is left.
     Returns the answer and whether it took a retry. ``budget`` is shared by every call
-    in one step, so the step as a whole keeps to its deadline."""
+    in one step, so the step as a whole keeps to its deadline.
+
+    ``keep`` says whether one sentence passes the text rules. With it, a second failure
+    is repaired by removing the sentences that break a rule, if what is left still
+    passes every check and the contract; otherwise the answer is rejected as before."""
 
     def ask(payload: dict[str, Any]) -> OutputT:
         return model.generate(
@@ -218,9 +225,49 @@ def _checked_call(
     note_role_retry()
     answer = ask({**data, "revision_feedback": problems})
     problems = check(answer)
+    if problems and keep is not None:
+        trimmed = _without_failing_sentences(answer, output_type, keep)
+        if trimmed is not None and not check(trimmed):
+            # Counts only: the log never holds model or founder text.
+            _log.info("ai trimmed role=%s problems=%d", role, len(problems))
+            return trimmed, True
     if problems:
         raise WeekPlanRejectedError(what, problems)
     return answer, True
+
+
+_log = logging.getLogger("anti_roadmap_api.ai")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+
+
+def _trimmed(value: Any, keep: Callable[[str], bool]) -> Any:
+    """``value`` without the sentences ``keep`` refuses; None when nothing is left.
+
+    A text left empty is None; a list drops such items; an object with a text left empty
+    is dropped whole, so a cut never stays without its case."""
+    if isinstance(value, str):
+        if keep(value):
+            return value
+        text = " ".join(s for s in _SENTENCE_END.split(value.strip()) if keep(s))
+        return text or None
+    if isinstance(value, list):
+        return [v for v in (_trimmed(item, keep) for item in value) if v is not None]
+    if isinstance(value, dict):
+        fields = {k: _trimmed(v, keep) for k, v in value.items()}
+        return None if any(v is None for v in fields.values()) else fields
+    return value
+
+
+def _without_failing_sentences(
+    answer: OutputT, output_type: type[OutputT], keep: Callable[[str], bool]
+) -> OutputT | None:
+    trimmed = _trimmed(answer.model_dump(), keep)
+    if trimmed is None:
+        return None
+    try:
+        return output_type.model_validate(trimmed)
+    except ValidationError:
+        return None
 
 
 def _ids_problems(
@@ -410,6 +457,7 @@ def build_sort_graph(
         data: dict[str, Any],
         output_type: type[OutputT],
         check: Callable[[OutputT], list[str]] | None = None,
+        keep: Callable[[str], bool] | None = None,
     ) -> OutputT:
         answer, _ = _checked_call(
             model,
@@ -420,8 +468,13 @@ def build_sort_graph(
             output_type=output_type,
             check=check,
             budget=budget,
+            keep=keep,
         )
         return answer
+
+    def passes(allowed: frozenset[Decimal]) -> Callable[[str], bool]:
+        """One sentence keeps to the figure, date and schedule rules."""
+        return lambda sentence: not text_problems([sentence], allowed)
 
     def text_problems(texts: list[str], allowed: frozenset[Decimal]) -> list[str]:
         return (
@@ -488,7 +541,9 @@ def build_sort_graph(
                 + text_problems(texts, allowed)
             )
 
-        found = call("analyst", prompts.ANALYST, base(state), WeekAnalystFindings, check)
+        found = call(
+            "analyst", prompts.ANALYST, base(state), WeekAnalystFindings, check, passes(allowed)
+        )
         return {"analyst": found, "trace": ["analyst"]}
 
     def strategist(state: SortState) -> SortState:
@@ -503,7 +558,9 @@ def build_sort_graph(
             return _ids_problems(given, ids, "links") + text_problems(texts, allowed)
 
         data = {**base(state), "analyst": _findings(state["analyst"])}
-        found = call("strategist", prompts.STRATEGIST, data, WeekStrategistFindings, check)
+        found = call(
+            "strategist", prompts.STRATEGIST, data, WeekStrategistFindings, check, passes(allowed)
+        )
         return {"strategist": found, "trace": ["strategist"]}
 
     def skeptic(state: SortState) -> SortState:
@@ -525,7 +582,7 @@ def build_sort_graph(
             "analyst": _findings(state["analyst"]),
             "strategist": _findings(state["strategist"]),
         }
-        found = call("skeptic", prompts.SKEPTIC, data, WeekSkepticFindings, check)
+        found = call("skeptic", prompts.SKEPTIC, data, WeekSkepticFindings, check, passes(allowed))
         return {"skeptic": found, "trace": ["skeptic"]}
 
     def sorter(state: SortState) -> SortState:

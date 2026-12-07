@@ -637,5 +637,5 @@ class TestTimeLimits:
         res = post(client, confirmed_context(client), "estimate-guesses", [item("logo", None)])
         assert res.status_code == 504
         assert res.json()["error"]["code"] == "ai_timeout"
-        # Default limits: 40 s per call, 80 s per step shared by the client's 2 attempts.
-        assert [c.timeout_seconds for c in model.calls] == [pytest.approx(40, abs=0.5)]
+        # Default limits: 80 s per step shared by the client's 4 attempts, so 20 s a call.
+        assert [c.timeout_seconds for c in model.calls] == [pytest.approx(20, abs=0.5)]
