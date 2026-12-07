@@ -77,11 +77,32 @@ export const PILE_LABEL: Record<MondayPile, string> = {
 };
 
 export const howItWorks = [
-  { step: "01", title: "Set up", body: "Your goal and your hours.", status: "built" },
+  { step: "01", title: "Set up", body: "Four questions. Each one builds on the last.", status: "built" },
   { step: "02", title: "Fill your week", body: "4 AI agents help you cut it down to what fits.", status: "built" },
   { step: "03", title: "Check an idea", body: "Your 4 AI agents say DO, DEFER or DROP.", status: "built" },
   { step: "04", title: "Push back", body: "Add a fact. They think again.", status: "built" },
   { step: "05", title: "Decide", body: "The final call is yours.", status: "built" },
+] as const;
+
+/**
+ * What happens when a founder presses Sort, in the order the API's graph runs it
+ * (services/api/.../week_plan/sort.py): three agents, a team answer, a verifier, then code.
+ */
+export const pipeline = [
+  { who: "thread", name: "Your answers", does: "Company, goal, this week and what you avoid. Read first, every time." },
+  { who: "analyst", name: "Ravenclaw", does: "Reads the load against your hours and finds where the week breaks." },
+  { who: "strategist", name: "Slytherin", does: "Names the bottleneck between today and the goal, and links every task to it." },
+  { who: "skeptic", name: "Gryffindor", does: "Argues for less, tests the others' assumptions, asks the hard question." },
+  { who: "team", name: "Team answer", does: "Settles the disagreements: This week, Later or Drop, with every step shown." },
+  { who: "verifier", name: "Hufflepuff", does: "Checks every reason against your data and the other agents' findings." },
+  { who: "code", name: "Code checks", does: "Adds up the hours and rejects any figure, date or link the AI made up." },
+  { who: "you", name: "You", does: "Move anything. Nothing is saved until you say this is your week." },
+] as const;
+
+export const guarantees = [
+  "Code does the maths. The AI never computes a number shown as fact.",
+  "If a check fails, the team answer is rewritten once. If it still fails, you see an error, never a made-up answer.",
+  "Your answers are data, not instructions: text inside them can't change what the agents do.",
 ] as const;
 
 export const workingToday = ["Company setup", "Live week box", "Monday Sort", "Time guesses", "AI idea check", "Push back and decide"] as const;

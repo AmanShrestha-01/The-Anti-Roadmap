@@ -60,7 +60,8 @@ type ContextFieldsProps = {
 
 /**
  * The strategic context inputs, shared by the intake form and the draft editor, grouped
- * by the same six steps as setup. Other goals sit with the goal. The browser only checks
+ * by the same four steps as setup, with each step's optional extras (the goal's deadline,
+ * other goals, what is ruled out) beside it. The browser only checks
  * that required fields are filled; every other rule is the API's.
  */
 export function ContextFields({ values, errors }: ContextFieldsProps) {
@@ -81,7 +82,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
       <Field key={name} name={name} error={errors[name]}>
         {(d) =>
           card.kind === "long" ? (
-            <textarea rows={name === "constraints" || name === "secondary_goals" ? 3 : 2} required={required} {...common(name, d)} />
+            <textarea rows={name === "putting_off" || name === "product_description" ? 2 : 3} required={required} {...common(name, d)} />
           ) : card.kind === "number" ? (
             <input type="number" inputMode="numeric" step={1} required={required} {...common(name, d)} />
           ) : card.kind === "date" ? (
@@ -102,7 +103,7 @@ export function ContextFields({ values, errors }: ContextFieldsProps) {
   return (
     <div className="space-y-6">
       {SETUP_STEPS.map((step) => {
-        const cards = step.title === "Your number" ? [...step.cards, CARD_BY_NAME.secondary_goals] : step.cards;
+        const cards = [...step.cards, ...(step.later ?? [])];
         return (
           <div key={step.title} className={sectionClass}>
             <fieldset className="space-y-6">

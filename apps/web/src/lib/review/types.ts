@@ -430,7 +430,7 @@ export function isReviewSession(v: unknown): v is ReviewSession {
 }
 
 /** GET /ai/status: whether reviews can run, and with which model. */
-export type AiProvider = "OpenAI" | "Groq";
+export type AiProvider = "OpenAI" | "Groq" | "Gemini";
 export type AiStatus = { configured: boolean; model: string | null; provider: AiProvider | null };
 
 export function isAiStatus(v: unknown): v is AiStatus {
@@ -438,6 +438,6 @@ export function isAiStatus(v: unknown): v is AiStatus {
     isRecord(v) &&
     typeof v.configured === "boolean" &&
     (v.model === null || isString(v.model)) &&
-    (v.provider === null || v.provider === "OpenAI" || v.provider === "Groq")
+    (v.provider === null || v.provider === "OpenAI" || v.provider === "Groq" || v.provider === "Gemini")
   );
 }

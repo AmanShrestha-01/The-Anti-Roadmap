@@ -13,6 +13,7 @@ from pydantic import AfterValidator
 
 from anti_roadmap_api.orchestration.review.contracts import (
     Contract,
+    Items,
     Short,
     Text,
     _at_most,
@@ -44,14 +45,17 @@ class EstimateGuesses(Contract):
 
 class TaskLoad(Contract):
     id: str
-    note: Short
+    note: Text
 
 
 class WeekAnalystFindings(Contract):
-    """Ravenclaw: how heavy the week is and which tasks weigh the most."""
+    """Ravenclaw: how heavy the week is, which tasks weigh the most, where it breaks."""
 
     headline: Short
     load_reading: Text
+    # Where the week is most likely to break: booked time, deadlines, heavy or
+    # under-estimated tasks.
+    pressure_points: Items
     # Notes on the tasks that shape the load; light tasks may be left out.
     tasks: Annotated[list[TaskLoad], AfterValidator(_at_most(MAX_ITEMS))]
 
@@ -59,28 +63,36 @@ class WeekAnalystFindings(Contract):
 class GoalLink(Contract):
     id: str
     impact: Impact
-    why: Short
+    why: Text
 
 
 class WeekStrategistFindings(Contract):
-    """Slytherin: what the week is for, and how each task moves the goal."""
+    """Slytherin: the company's bottleneck, what the week is for, how each task moves it."""
 
     headline: Short
+    # The one thing limiting the company's progress toward the goal right now.
+    bottleneck: Short
     focus: Short
+    # The chain from this week's work to the goal: what must happen, in what order.
+    reasoning: Text
     # Exactly one link per task.
     links: Annotated[list[GoalLink], AfterValidator(_at_most(MAX_ITEMS))]
 
 
 class CutCase(Contract):
     id: str
-    case: Short
+    case: Text
+    # What it would cost if letting this task go turns out to be wrong.
+    risk_if_wrong: Short
 
 
 class WeekSkepticFindings(Contract):
-    """Gryffindor: the case for doing less."""
+    """Gryffindor: the case for doing less, and where the others are wrong."""
 
     headline: Short
     hard_question: Short
+    # Where Gryffindor disagrees with Ravenclaw or Slytherin, and why.
+    challenge: Text
     # The tasks with the strongest case to wait or go; may be empty.
     cuts: Annotated[list[CutCase], AfterValidator(_at_most(MAX_ITEMS))]
 
@@ -88,12 +100,16 @@ class WeekSkepticFindings(Contract):
 class Placement(Contract):
     id: str
     pile: PileName
-    reason: Short
+    reason: Text
 
 
 class WeekSortDraft(Contract):
     placements: Annotated[list[Placement], AfterValidator(_at_most(MAX_ITEMS))]
-    # One or two sentences on the shape of the week, for the founder.
-    summary: Short
+    # The shape of the week, for the founder.
+    summary: Text
+    # How the team reached the sort, step by step, in order.
+    reasoning: Items
     # Permission to let go: what deferring or dropping protects. No guilt.
     letting_go: Short
+    # Signals during the week that should change the plan.
+    watch_for: Items

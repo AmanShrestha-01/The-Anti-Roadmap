@@ -215,13 +215,13 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
             <Chapter id="reasoning" index={1} onActive={setChapter}>
               <Eyebrow>02 · The reasoning</Eyebrow>
               <h3 className="mt-4 text-4xl font-bold leading-[1.02] tracking-[-0.022em] sm:text-5xl">
-                Four reviewers argue it out. <span className="text-quiet">Out loud.</span>
+                Four AI agents argue it out. <span className="text-quiet">Out loud.</span>
               </h3>
               <p className="mt-6 max-w-md text-lg leading-relaxed text-slate">
                 Making room would stop {HOURS.displacement} hours of beta work.{" "}
                 {live
-                  ? `${live.model ?? "The AI"} plays four reviewers who ask whether that trade is worth it. The words below are an example.`
-                  : "The planned product asks four reviewers whether that trade is worth it. Here, their words are scripted."}
+                  ? `${live.model ?? "The AI"} plays four AI agents who ask whether that trade is worth it. The words below are an example.`
+                  : "In the real product, four AI agents argue whether that trade is worth it. Here, their words are scripted."}
               </p>
               <ul className="mt-8 grid max-w-lg grid-cols-1 gap-2.5">
                 {AGENT_ROLES.map((role, i) => {
@@ -326,7 +326,7 @@ function RealVersusSample() {
           </ul>
         </Reveal>
         <Reveal className="rounded-[32px] bg-sun p-8 sm:p-12" delay={0.1}>
-          <Eyebrow className="text-charcoal/70">Scripted in this prototype</Eyebrow>
+          <Eyebrow className="!text-charcoal">Scripted in this prototype</Eyebrow>
           <ul className="mt-8 space-y-6">
             {sample.map(([title, body]) => (
               <li key={title} className="flex gap-4">
@@ -355,7 +355,7 @@ function Closing() {
         <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.012em]">
           Most roadmaps only grow. <span className="font-display font-bold tracking-[-0.02em]">Yours gets shorter.</span>
         </h2>
-        <p className="relative mx-auto mt-6 max-w-lg text-lg text-white/80">
+        <p className="relative mx-auto mt-6 max-w-lg text-lg text-charcoal/75">
           Walk through a full review with the sample startup: dashboard, initiative, recommendation, challenge and decision.
         </p>
         <div className="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -366,8 +366,11 @@ function Closing() {
             Open the prototype
             <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
-          <Link href="/intake" className="rounded-full px-6 py-4 text-sm font-semibold text-white/90 ring-1 ring-white/40 transition-colors hover:bg-white/10">
-            Try the live founder intake
+          <Link
+            href="/intake"
+            className="rounded-full px-7 py-4 text-[12px] caps text-charcoal ring-2 ring-charcoal/25 transition-colors hover:bg-charcoal hover:text-white"
+          >
+            Try it with your company
           </Link>
         </div>
       </Reveal>
@@ -387,7 +390,7 @@ export function Landing() {
         <div className="mx-auto flex max-w-[1320px] flex-col items-center justify-between gap-5 text-sm text-quiet sm:flex-row">
           <div className="flex items-center gap-2.5">
             <Mark className="size-6 text-charcoal" />
-            <span>Prototype. Recommendations are scripted; the AI review is planned for Milestone 3.</span>
+            <span>Scripted demo with a sample startup. The real product runs 4 live AI agents on your own week.</span>
           </div>
           <Link href="/" className="transition-colors hover:text-charcoal">
             Product overview

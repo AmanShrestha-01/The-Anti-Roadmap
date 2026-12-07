@@ -23,14 +23,13 @@ export const LAUNCHPAD = {
   team_size: 2,
   primary_goal: "20 beta users",
   goal_baseline: "6 beta users",
-  customer_problem: "Small B2B teams; today they onboard trial users by hand.",
-  evidence: "Three pilot teams asked to keep using it after the trial.",
-  runway: "About nine months of savings.",
-  main_blocker: "Trial users drop off before they finish setup.",
+  putting_off: "Calling the trial users who dropped off; it feels awkward.",
   goal_deadline: null,
   secondary_goals: ["Publish a public changelog"],
   weekly_capacity_hours: 15,
   constraints: ["No paid acquisition before the beta"],
+  booked: ["Investor call on Tuesday"],
+  week_deadlines: ["Demo for the pilot team on Friday"],
 } as const;
 
 export async function createDraft(request: APIRequestContext): Promise<StrategicContext> {
@@ -54,21 +53,19 @@ export async function getContext(request: APIRequestContext, id: string): Promis
   return (await response.json()) as StrategicContext;
 }
 
-/** Answer the six setup steps, ending on the summary. */
+/** Answer the four setup steps, ending on the summary. */
 export async function fillIntake(page: Page, overrides: Partial<Record<string, string>> = {}) {
   const v = {
     company: "LaunchPad AI",
     building: "An onboarding assistant for B2B SaaS trials.",
     stage: "Pre-seed",
     team: "2",
-    customer: "Small B2B teams; today they onboard trial users by hand.",
-    evidence: "Three pilot teams asked to keep using it after the trial.",
     goal: "20 beta users",
     baseline: "6 beta users",
-    runway: "About nine months of savings.",
     capacity: "15",
-    blocker: "Trial users drop off before they finish setup.",
-    constraints: "No paid acquisition before the beta",
+    booked: "Investor call on Tuesday",
+    deadlines: "Demo for the pilot team on Friday",
+    puttingOff: "Calling the trial users who dropped off; it feels awkward.",
     ...overrides,
   };
   const label = (text: string) => page.getByLabel(text, { exact: true });
@@ -79,22 +76,17 @@ export async function fillIntake(page: Page, overrides: Partial<Record<string, s
   await page.getByRole("radio", { name: new RegExp(`^${v.stage}`) }).check();
   await label("How many people work on it, you included?").fill(v.team);
   await next();
-  // 2. Your customer, 3. Your proof
-  await label("Who has the problem, and how do they handle it today?").fill(v.customer);
-  await next();
-  await label("What have people actually done to show they want it?").fill(v.evidence);
-  await next();
-  // 4. Your number
-  await label("What is the one result you need next?").fill(v.goal);
+  // 2. Your goal
+  await label("What is the one result the company needs next?").fill(v.goal);
   await label("Where are you today on that?").fill(v.baseline);
   await next();
-  // 5. Your fuel
-  await label("How long can you keep going as you are?").fill(v.runway);
-  await label("How many hours a week do you really have for it?").fill(v.capacity);
+  // 3. Your week: hours, bookings and deadlines together
+  await label("How many focused hours do you really have this week?").fill(v.capacity);
+  await page.getByLabel(/^What is already booked this week\?/).fill(v.booked);
+  await page.getByLabel(/^What has a hard deadline this week\?/).fill(v.deadlines);
   await next();
-  // 6. Your risk
-  await label("What is most likely to stop you?").fill(v.blocker);
-  await page.getByLabel(/^What have you decided not to do yet\?/).fill(v.constraints);
+  // 4. Putting off
+  await label("What do you keep putting off, and why?").fill(v.puttingOff);
   await next();
   await expect(page.getByRole("heading", { name: "Check your answers." })).toBeVisible();
 }

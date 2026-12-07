@@ -41,13 +41,13 @@ const clip = (text: string, max = 70) => (text.length > max ? `${text.slice(0, m
  * Questions that help the founder empty their head, built from their own setup answers.
  * They suggest no tasks: each one opens a blank row with the question as its placeholder.
  */
-export function listPrompts(goal: string, blocker: string): ListPrompt[] {
+export function listPrompts(goal: string, puttingOff: string): ListPrompt[] {
   return [
     { key: "goal", label: "Moves the goal", placeholder: `Something that gets you to ${clip(goal, 50)}` },
-    { key: "blocker", label: "Clears the blocker", placeholder: `Something that tackles: ${clip(blocker)}` },
+    { key: "put-off", label: "Faces what you avoid", placeholder: `A step on: ${clip(puttingOff)}` },
+    { key: "deadline", label: "A deadline", placeholder: "What has to be done by a date this week?" },
     { key: "promise", label: "A promise", placeholder: "Who is waiting on you, and for what?" },
     { key: "should", label: "A should-do", placeholder: "Something you feel you should do" },
-    { key: "put-off", label: "Putting off", placeholder: "Something you keep pushing back" },
   ];
 }
 
@@ -123,11 +123,11 @@ export function planFailureMessage(kind: string, code: string | null, apiMessage
     case "ai_not_configured":
       return "The AI is not set up on this server yet, so it can't guess or sort. You can still type hours and sort the tasks yourself.";
     case "ai_timeout":
-      return "The AI took too long and was stopped. Nothing was changed. Try again.";
+      return "The AI took too long and was stopped. Nothing was changed. Try again, or sort the week yourself.";
     case "ai_unavailable":
-      return `${apiMessage} Nothing was changed.`;
+      return `${apiMessage} Nothing was changed. You can still sort the week yourself.`;
     case "ai_output_invalid":
-      return "The AI's answer failed our checks (for example, a week that did not fit, or figures that did not match), so it is not shown. Nothing was changed. Try again.";
+      return "The AI's answer failed our checks (for example, a week that did not fit, or figures that did not match), so it is not shown. Nothing was changed. Try again, or sort the week yourself.";
     default:
       return apiMessage;
   }

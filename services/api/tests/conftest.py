@@ -13,7 +13,14 @@ from anti_roadmap_api.main import create_app
 
 # Every variable that selects or unlocks a model. Cleared for each test, so a key or
 # provider in the developer's shell can never change a result or reach a real model.
-AI_ENV = ("AI_PROVIDER", "AI_MODEL", "GROQ_API_KEY", "OPENAI_API_KEY", "API_REVIEW_MODEL")
+AI_ENV = (
+    "AI_PROVIDER",
+    "AI_MODEL",
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "OPENAI_API_KEY",
+    "API_REVIEW_MODEL",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -66,10 +73,9 @@ def launchpad_details(**overrides: Any) -> dict[str, Any]:
         "team_size": 2,
         "primary_goal": "20 beta users",
         "goal_baseline": "6 beta users",
-        "customer_problem": "Small B2B teams; today they onboard trial users by hand.",
-        "evidence": "Three pilot teams asked to keep using it after the trial.",
-        "runway": "About nine months of savings.",
-        "main_blocker": "Trial users drop off before they finish setup.",
+        "putting_off": "Calling the trial users who dropped off; it feels awkward.",
+        "booked": ["Investor call on Tuesday", "Part-time job Thursday and Friday"],
+        "week_deadlines": ["Demo for the pilot team on Friday"],
         "goal_deadline": "2027-03-31",
         "secondary_goals": ["Publish a public changelog"],
         "weekly_capacity_hours": 15,

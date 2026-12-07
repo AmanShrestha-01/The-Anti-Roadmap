@@ -29,14 +29,13 @@ export type StrategicContextDetails = {
   team_size: number;
   primary_goal: string;
   goal_baseline: string;
-  customer_problem: string;
-  evidence: string;
-  runway: string;
-  main_blocker: string;
+  putting_off: string;
   goal_deadline: string | null;
   secondary_goals: string[];
   weekly_capacity_hours: number;
   constraints: string[];
+  booked: string[];
+  week_deadlines: string[];
 };
 
 export type StrategicContext = {
@@ -60,14 +59,13 @@ export type DetailsInput = {
   team_size: number | string;
   primary_goal: string;
   goal_baseline: string;
-  customer_problem: string;
-  evidence: string;
-  runway: string;
-  main_blocker: string;
+  putting_off: string;
   goal_deadline: string | null;
   secondary_goals: string[];
   weekly_capacity_hours: number | string;
   constraints: string[];
+  booked: string[];
+  week_deadlines: string[];
 };
 
 export const FIELD_NAMES = [
@@ -75,14 +73,13 @@ export const FIELD_NAMES = [
   "product_description",
   "stage",
   "team_size",
-  "customer_problem",
-  "evidence",
   "primary_goal",
   "goal_baseline",
   "goal_deadline",
-  "runway",
   "weekly_capacity_hours",
-  "main_blocker",
+  "booked",
+  "week_deadlines",
+  "putting_off",
   "constraints",
   "secondary_goals",
 ] as const;
@@ -100,13 +97,12 @@ export const EMPTY_FORM_VALUES: FormValues = {
   primary_goal: "",
   goal_baseline: "",
   goal_deadline: "",
-  customer_problem: "",
-  evidence: "",
-  runway: "",
-  main_blocker: "",
+  putting_off: "",
   secondary_goals: "",
   weekly_capacity_hours: "",
   constraints: "",
+  booked: "",
+  week_deadlines: "",
 };
 
 export function formValuesFromDetails(details: StrategicContextDetails): FormValues {
@@ -118,13 +114,12 @@ export function formValuesFromDetails(details: StrategicContextDetails): FormVal
     primary_goal: details.primary_goal,
     goal_baseline: details.goal_baseline,
     goal_deadline: details.goal_deadline ?? "",
-    customer_problem: details.customer_problem,
-    evidence: details.evidence,
-    runway: details.runway,
-    main_blocker: details.main_blocker,
+    putting_off: details.putting_off,
     secondary_goals: details.secondary_goals.join("\n"),
     weekly_capacity_hours: String(details.weekly_capacity_hours),
     constraints: details.constraints.join("\n"),
+    booked: details.booked.join("\n"),
+    week_deadlines: details.week_deadlines.join("\n"),
   };
 }
 

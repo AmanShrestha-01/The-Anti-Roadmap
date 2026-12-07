@@ -3,7 +3,7 @@
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import type { AgentRole, InitiativeValues, Verdict } from "@/lib/demo/scenario";
+import type { InitiativeValues, Verdict } from "@/lib/demo/scenario";
 
 /** Shared easing: a long, soft settle that reads as "premium" rather than "bouncy". */
 export const EASE = [0.16, 1, 0.3, 1] as const;
@@ -140,13 +140,6 @@ export function Icon({ name, className = "size-4" }: { name: IconName; className
   );
 }
 
-export const ROLE_ICON: Record<AgentRole, IconName> = {
-  Strategist: "compass",
-  Analyst: "chart",
-  Skeptic: "question",
-  Verifier: "shield",
-};
-
 export const FIELD_LABELS: Record<keyof InitiativeValues, string> = {
   title: "Initiative name",
   description: "What does it involve?",
@@ -220,9 +213,21 @@ export function VerdictBadge({ verdict, size = "sm" }: { verdict: Verdict; size?
 }
 
 /** Fades content up once, the first time it scrolls into view. */
-export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Reveal({
+  children,
+  className = "",
+  delay = 0,
+  as = "div",
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  /** "li" when the reveal sits directly inside a list, so the list stays valid. */
+  as?: "div" | "li";
+}) {
+  const Tag = as === "li" ? motion.li : motion.div;
   return (
-    <motion.div
+    <Tag
       className={className}
       initial={{ opacity: 0, y: 28 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -230,7 +235,7 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
       transition={{ duration: 0.9, ease: EASE, delay }}
     >
       {children}
-    </motion.div>
+    </Tag>
   );
 }
 

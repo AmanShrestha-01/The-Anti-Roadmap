@@ -70,7 +70,13 @@ def good_sort() -> WeekSortDraft:
             Placement(id="logo", pile="drop", reason="It will not bring beta users now."),
         ],
         summary="Three tasks fit this week; the rest can wait or go.",
+        reasoning=[
+            "The bottleneck is users dropping off before setup.",
+            "Calls and the signup bug attack it directly.",
+            "The backend can wait until the first users arrive.",
+        ],
         letting_go="Letting the logo go keeps the week on getting users in.",
+        watch_for=["If the calls show a different problem, move onboarding later."],
     )
 
 
@@ -282,7 +288,7 @@ class TestEstimateGuesses:
             EstimateGuesses(guesses=[guess("logo"), guess("calls")]),  # an id not asked for
             EstimateGuesses(guesses=[]),  # leaves one out
             EstimateGuesses(guesses=[guess("logo", basis="Like the 12 h redesign last time.")]),
-            EstimateGuesses(guesses=[guess("logo", basis="Due by Friday.")]),
+            EstimateGuesses(guesses=[guess("logo", basis="Due by Wednesday.")]),
         ],
     )
     def test_a_bad_guess_is_retried_once_with_feedback(
@@ -355,8 +361,16 @@ class TestSort:
         assert body["revisions"] == 0
         assert body["retried"] is False
         assert body["letting_go"].startswith("Letting the logo go")
+        assert body["reasoning"][0] == "The bottleneck is users dropping off before setup."
+        assert body["watch_for"] == [
+            "If the calls show a different problem, move onboarding later."
+        ]
         team = body["team"]
         assert team["analyst"]["headline"]
+        assert team["analyst"]["pressure_points"]
+        assert team["strategist"]["bottleneck"].startswith("New users drop off")
+        assert team["skeptic"]["challenge"]
+        assert team["skeptic"]["cuts"][0]["risk_if_wrong"]
         assert [link["id"] for link in team["strategist"]["links"]] == [i["id"] for i in MONDAY]
         assert team["skeptic"]["cuts"][0]["id"] == "logo"
         assert team["verifier"]["verdict_supported"] is True
@@ -496,7 +510,9 @@ class TestSort:
         client, model = week_ai
         partial = WeekStrategistFindings(
             headline="Users first.",
+            bottleneck="Users drop off before setup.",
             focus="Get users in.",
+            reasoning="Users first, then everything else.",
             links=[GoalLink(id="calls", impact="direct", why="Talking to users moves it.")],
         )
         use(model, WeekStrategistFindings, [partial, model.replies[WeekStrategistFindings][0]])
@@ -507,7 +523,7 @@ class TestSort:
         feedback = [c for c in model.calls if c.role == "strategist"][1].data["revision_feedback"]
         assert any("leaves out task ids" in p for p in feedback)
 
-    def test_every_role_gets_the_founders_goal_answers(
+    def test_every_role_gets_the_founders_week_answers(
         self, week_ai: tuple[TestClient, FakeModel]
     ) -> None:
         client, model = week_ai
@@ -515,9 +531,12 @@ class TestSort:
         for role in ("analyst", "strategist", "skeptic", "sorter", "verifier"):
             context = model.data_for(role)["context"]
             assert context["goal_baseline"] == "6 beta users"
-            assert context["main_blocker"].startswith("Trial users drop off")
-            assert context["evidence"].startswith("Three pilot teams")
-            assert context["runway"]
+            assert context["putting_off"].startswith("Calling the trial users")
+            assert context["booked_this_week"] == [
+                "Investor call on Tuesday",
+                "Part-time job Thursday and Friday",
+            ]
+            assert context["deadlines_this_week"] == ["Demo for the pilot team on Friday"]
 
 
 class TestTimeLimits:
@@ -553,7 +572,9 @@ class TestTimeLimits:
             return WeekSortDraft(
                 placements=[Placement(id="a", pile="this_week", reason="Do it.")],
                 summary="Missing a task.",
+                reasoning=["One step."],
                 letting_go="Nothing to let go.",
+                watch_for=[],
             )
 
         fixed = WeekSortDraft(
@@ -562,7 +583,9 @@ class TestTimeLimits:
                 Placement(id="logo", pile="drop", reason="Not now."),
             ],
             summary="One task this week.",
+            reasoning=["Calls first, the logo can go."],
             letting_go="The logo can go.",
+            watch_for=[],
         )
         model = FakeModel({WeekSortDraft: [slow_bad_sort, fixed]})
         result = sort_week(

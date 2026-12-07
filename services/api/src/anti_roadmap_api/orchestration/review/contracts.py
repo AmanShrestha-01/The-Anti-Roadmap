@@ -26,8 +26,10 @@ Source = Literal[
     "founder_challenge",
 ]
 
-TEXT_LIMIT = 700
-SHORT_LIMIT = 300
+# Room for reasoning, not essays: a text field holds a short paragraph, a short field a
+# sentence or two (ADR-031).
+TEXT_LIMIT = 1200
+SHORT_LIMIT = 400
 MAX_ITEMS = 6
 
 

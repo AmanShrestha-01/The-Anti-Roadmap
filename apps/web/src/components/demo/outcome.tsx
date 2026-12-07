@@ -145,7 +145,7 @@ export function Outcome() {
       <div className="mt-8 flex flex-col gap-4 rounded-[28px] border border-dashed border-charcoal/20 p-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-start gap-2 text-sm text-slate">
           <Icon name="lock" className="mt-0.5 size-4 shrink-0" />
-          Nothing was saved. Reloading clears this decision. In the planned product, a decision is stored only after you approve it.
+          Nothing was saved. Reloading clears this decision. In the real product, nothing is final until you approve it either.
         </p>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <Link href="/demo/dashboard" className={btnPrimary}>

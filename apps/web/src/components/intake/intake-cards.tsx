@@ -11,7 +11,9 @@ import {
   firstStepWithError,
   SETUP_STEPS,
   stepProblem,
+  stepRecap,
   SUMMARY_STEP,
+  type Lead,
   type SetupCard,
   type SetupStep,
 } from "@/lib/strategic-context/cards";
@@ -29,8 +31,8 @@ import { FormAlert } from "./form-alert";
 import { SetupVisual } from "./setup-visual";
 
 /**
- * Company setup in six short steps, then a summary to check before the draft is created
- * (ADR-030). The answers travel in hidden fields of one form, so the server action and
+ * Company setup in four short steps, each built on the answers before it, then a summary
+ * to check before the draft is created (ADR-030, ADR-032). The answers travel in hidden fields of one form, so the server action and
  * the API's validation are unchanged; nothing here decides what is valid beyond "a
  * required answer is not blank".
  */
@@ -151,10 +153,11 @@ export function IntakeCards() {
           ))}
 
           <h1 className="text-4xl font-bold leading-[1.05] tracking-[-0.022em] text-charcoal sm:text-5xl">
-            Six questions.
-            <span className="block text-quiet/60">Then your agents get to work.</span>
+            Four steps.
+            <span className="block text-quiet/60">Each one builds on the last.</span>
           </h1>
           <Progress step={step} onJump={go} errors={errors} />
+          <MobileThread step={step} values={values} />
 
           <div id="intake-status" className="mt-6 empty:hidden">
             <FormAlert message={state.message} />
@@ -185,7 +188,7 @@ export function IntakeCards() {
 
         <div className="order-first hidden lg:order-none lg:block">
           <div className="lg:sticky lg:top-24">
-            <SetupVisual active={current?.agent ?? null} />
+            <SetupVisual step={step} values={values} onJump={go} />
           </div>
         </div>
       </div>
@@ -235,6 +238,9 @@ function StepBody({
       {single ? null : (
         <h2 className="mt-5 text-4xl font-bold tracking-[-0.022em] text-charcoal sm:text-5xl">{step.title}</h2>
       )}
+      <p className={`${single ? "mt-5" : "mt-3"} max-w-2xl text-lg leading-relaxed text-slate sm:text-xl`}>
+        <LeadText lead={step.lead(values)} />
+      </p>
       <div className={single ? "" : "mt-8 space-y-8"}>
         {step.cards.map((card) => (
           <CardInput
@@ -251,8 +257,8 @@ function StepBody({
       <p className="mt-8 flex items-start gap-2.5 border-t border-charcoal/[0.06] pt-5 text-sm text-slate">
         <Icon name="spark" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
         <span>
+          <span className="font-semibold text-charcoal">Why we ask: </span>
           {step.why}
-          {step.source ? <span className="text-quiet"> {step.source}</span> : null}
         </span>
       </p>
 
@@ -274,6 +280,44 @@ function StepBody({
 }
 
 /** How to move on by keyboard; Shift+Enter matters only where a new line is allowed. */
+/**
+ * On small screens the thread panel is hidden, so the answers so far ride above the card
+ * as one line of linked chips: each finished step, then the one being answered.
+ */
+function MobileThread({ step, values }: { step: number; values: FormValues }) {
+  const done = SETUP_STEPS.slice(0, step)
+    .map((s, i) => ({ title: s.title, recap: stepRecap(i, values) }))
+    .filter((d): d is { title: string; recap: string } => Boolean(d.recap));
+  if (done.length === 0) return null;
+  return (
+    <p className="mt-4 flex flex-wrap items-center gap-1.5 text-xs lg:hidden" aria-label="Your answers so far">
+      {done.map((d, i) => (
+        <span key={d.title} className="inline-flex items-center gap-1.5">
+          {i > 0 ? <span aria-hidden className="h-px w-3 bg-electric" /> : null}
+          <span className="max-w-[14rem] truncate rounded-full bg-charcoal px-2.5 py-1 font-semibold text-white">{d.recap}</span>
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** A lead line with its stressed words in the ink colour. Plain text only: no HTML is rendered. */
+export function LeadText({ lead }: { lead: Lead }) {
+  return (
+    <>
+      {lead.map((part, i) =>
+        typeof part === "string" ? (
+          <span key={i}>{part}</span>
+        ) : (
+          <strong key={i} className="font-semibold text-charcoal">
+            {part.em}
+          </strong>
+        ),
+      )}
+    </>
+  );
+}
+
 function KeyHint({ long }: { long: boolean }) {
   return (
     <p className="hidden items-center gap-2 text-xs text-quiet sm:flex" aria-hidden>
@@ -298,7 +342,7 @@ const kbd =
 function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) => void; errors: FormState["fieldErrors"] }) {
   return (
     <nav aria-label="Steps" className="mt-8">
-      <ol className="grid grid-cols-7 gap-1.5">
+      <ol className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${SETUP_STEPS.length + 1}, minmax(0, 1fr))` }}>
         {[...SETUP_STEPS, null].map((s, i) => {
           const label = s ? s.title : "Review";
           const bad = s ? s.cards.some((c) => Boolean(errors[c.name])) : false;
@@ -432,7 +476,7 @@ function CardInput({
         )}
       </div>
       {card.picks ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex gap-1.5 sm:flex-wrap sm:gap-2">
           {card.picks.map((pick) => (
             <motion.button
               key={pick}
@@ -440,7 +484,8 @@ function CardInput({
               whileTap={{ scale: 0.92 }}
               onClick={() => onChange(pick)}
               aria-pressed={value === pick}
-              className={`min-w-12 rounded-full px-4 py-2 text-sm font-semibold tabular-nums ring-1 transition-colors ${
+              // On phones the picks share one row; on wider screens they keep their own width.
+              className={`min-w-10 flex-1 rounded-full py-2 text-sm font-semibold tabular-nums ring-1 transition-colors sm:min-w-12 sm:flex-none sm:px-4 ${
                 value === pick ? "bg-charcoal text-white ring-charcoal" : "bg-white/70 text-charcoal ring-charcoal/10 hover:ring-charcoal/40"
               }`}
             >
@@ -478,10 +523,13 @@ function Summary({
   return (
     <div>
       <p className="kicker inline-flex items-center gap-2 text-electric-ink">
-        <Icon name="check" className="size-4" /> All six done
+        <Icon name="check" className="size-4" /> All four done
       </p>
       <h2 className="mt-4 text-4xl font-bold tracking-[-0.02em] sm:text-5xl">Check your answers.</h2>
-      <p className="mt-2 text-lg text-slate">Your AI agents read these first. Nothing is final until you confirm.</p>
+      <p className="mt-2 text-lg text-slate">
+        This is everything your agents will plan from. Nothing is final until you confirm, and you can add a deadline for the goal
+        or what you have ruled out on the next page.
+      </p>
       <div className="mt-8 divide-y divide-charcoal/[0.06] overflow-hidden rounded-3xl bg-shell/50 ring-1 ring-charcoal/[0.05]">
         {SETUP_STEPS.map((s, i) => {
           const bad = s.cards.some((c) => Boolean(errors[c.name]));

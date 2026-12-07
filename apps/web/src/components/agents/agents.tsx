@@ -1,31 +1,16 @@
 "use client";
 
-import { Icon, type IconName } from "@/components/demo/ui";
 import { DotField, type DotShape } from "@/components/visual/dot-field";
 import { REVIEWERS, type ReviewerRole } from "@/lib/review/present";
 
 /**
- * The four AI agents, the same everywhere: an icon, a colour and a dot-matrix form each.
+ * The four AI agents, the same everywhere: a name, a role and a dot-matrix form each. The
+ * icon is a small, still version of the agent's own turning form, in the same palette.
  * All four are roles played by one model; the UI says "AI agent" so nobody mistakes them
  * for people.
  */
 
 export const AGENT_ORDER: readonly ReviewerRole[] = ["analyst", "strategist", "skeptic", "verifier"];
-
-export const AGENT_ICON: Record<ReviewerRole, IconName> = {
-  analyst: "chart",
-  strategist: "compass",
-  skeptic: "question",
-  verifier: "shield",
-};
-
-/** One distinct colour per agent, so each is easy to tell apart. */
-export const AGENT_TONE: Record<ReviewerRole, string> = {
-  analyst: "bg-[#3d6fe6] text-white",
-  strategist: "bg-electric text-charcoal",
-  skeptic: "bg-[#d23b2f] text-white",
-  verifier: "bg-sun text-charcoal",
-};
 
 export const AGENT_SHAPE: Record<ReviewerRole, DotShape> = {
   analyst: "box",
@@ -37,10 +22,91 @@ export const AGENT_SHAPE: Record<ReviewerRole, DotShape> = {
 /** "AGENT 01" and so on. */
 export const agentTag = (role: ReviewerRole) => `Agent 0${AGENT_ORDER.indexOf(role) + 1}`;
 
+/** The motion graphics' palette, dark to light, without its pink accent. */
+const DOTS = ["#0f9f5a", "#1ccf6a", "#2fd6c1", "#8ef5d0", "#f2fffa"];
+const GRID = 11;
+
+type Dot = { x: number; y: number; light: number };
+
+/**
+ * How bright a dot is (0 to 1) at (x, y) in [-1, 1], for each agent's form, lit from the
+ * top left like the turning forms; null when the dot is outside the form.
+ */
+const FORM: Record<ReviewerRole, (x: number, y: number) => number | null> = {
+  // A cube seen from a corner: a bright top face, a mid left face, a dim right face.
+  analyst: (x, y) => {
+    const ax = Math.abs(x);
+    if (ax > 0.86 || Math.abs(y) + ax / Math.sqrt(3) > 1.0) return null;
+    if (y < -ax / Math.sqrt(3)) return 1;
+    return x < 0 ? 0.55 : 0.2;
+  },
+  // A ring, brighter on the side facing the light.
+  strategist: (x, y) => {
+    const r = Math.hypot(x, y);
+    if (r < 0.42 || r > 0.95) return null;
+    return 0.55 + 0.45 * ((-x - y) / (r * Math.SQRT2));
+  },
+  // A diamond whose four faces catch the light differently.
+  skeptic: (x, y) => {
+    if (Math.abs(x) + Math.abs(y) > 1.0) return null;
+    if (y <= 0) return x <= 0 ? 1 : 0.7;
+    return x <= 0 ? 0.45 : 0.2;
+  },
+  // A sphere with a highlight up and to the left.
+  verifier: (x, y) => {
+    if (Math.hypot(x, y) > 0.98) return null;
+    return Math.max(0.05, 1 - Math.hypot(x + 0.4, y + 0.4) / 1.35) ** 1.3;
+  },
+};
+
+function dotsFor(role: ReviewerRole): Dot[] {
+  const dots: Dot[] = [];
+  for (let row = 0; row < GRID; row++) {
+    for (let col = 0; col < GRID; col++) {
+      const x = (col / (GRID - 1)) * 2 - 1;
+      const y = (row / (GRID - 1)) * 2 - 1;
+      const light = FORM[role](x, y);
+      if (light !== null) dots.push({ x: col, y: row, light: Math.min(1, Math.max(0, light)) });
+    }
+  }
+  return dots;
+}
+
+const AGENT_DOTS = Object.fromEntries(AGENT_ORDER.map((role) => [role, dotsFor(role)])) as Record<ReviewerRole, Dot[]>;
+
+/**
+ * An agent's mark: its turning form as a small lit dot matrix on the dark tile the forms
+ * live on. The brightest dots twinkle slowly; reduced motion keeps them still.
+ */
 export function AgentIcon({ role, className = "size-10" }: { role: ReviewerRole; className?: string }) {
+  const step = 3.1;
+  const pad = (36 - step * (GRID - 1)) / 2;
   return (
-    <span className={`grid shrink-0 place-items-center rounded-xl ${AGENT_TONE[role]} ${className}`} aria-hidden>
-      <Icon name={AGENT_ICON[role]} className="size-[55%]" />
+    <span
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-[#07090b] ring-1 ring-white/10 ${className}`}
+      aria-hidden
+    >
+      <span className="absolute inset-0 bg-[radial-gradient(circle_at_35%_30%,rgba(28,207,106,0.28),transparent_65%)]" />
+      <svg viewBox="0 0 36 36" className="relative size-[82%]">
+        {Array.from({ length: GRID * GRID }, (_, i) => (
+          <circle key={`g${i}`} cx={pad + (i % GRID) * step} cy={pad + Math.floor(i / GRID) * step} r={0.35} fill="rgba(255,255,255,0.08)" />
+        ))}
+        {AGENT_DOTS[role].map((d) => {
+          const shade = DOTS[Math.round(d.light * (DOTS.length - 1))];
+          const bright = d.light > 0.8;
+          return (
+            <circle
+              key={`${d.x}-${d.y}`}
+              cx={pad + d.x * step}
+              cy={pad + d.y * step}
+              r={0.55 + d.light * 0.85}
+              fill={shade}
+              className={bright ? "animate-twinkle motion-reduce:animate-none" : undefined}
+              style={bright ? { animationDelay: `${((d.x + d.y) % 5) * 0.45}s` } : undefined}
+            />
+          );
+        })}
+      </svg>
     </span>
   );
 }

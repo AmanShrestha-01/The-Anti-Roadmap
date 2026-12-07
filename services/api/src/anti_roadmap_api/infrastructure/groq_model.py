@@ -210,6 +210,21 @@ class GroqStructuredModel:
                 f'Groq rejected the request for "{self._model}". Check that AI_MODEL '
                 "supports strict JSON Schema output."
             ) from None
+        except openai.APIStatusError as exc:
+            if exc.status_code == 413:
+                # Groq sizes a request against the per-minute token limit; the free tier's
+                # is small enough that one deep agent call can exceed it on its own.
+                logger.warning(
+                    "ai request too large role=%s provider=groq model=%s",
+                    role,
+                    self._model,
+                )
+                raise ModelUnavailableError(
+                    "The request is larger than Groq allows per minute on this plan. Use a "
+                    "provider or plan with a higher token limit, or lower "
+                    "API_REVIEW_MAX_OUTPUT_TOKENS."
+                ) from None
+            raise ModelUnavailableError("Groq returned an error.") from None
         except openai.APIConnectionError:
             raise ModelUnavailableError("Groq could not be reached.") from None
         except openai.OpenAIError:

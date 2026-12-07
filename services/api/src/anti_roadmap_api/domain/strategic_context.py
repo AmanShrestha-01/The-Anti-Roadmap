@@ -26,6 +26,10 @@ MAX_GOAL_NOTE_LENGTH = 300
 MAX_LIST_ITEM_LENGTH = 200
 MAX_SECONDARY_GOALS = 3
 MAX_CONSTRAINTS = 5
+# What already takes the founder's week (meetings, a job, promises) and this week's hard
+# deadlines: enough lines to describe a real week, few enough to stay a summary.
+MAX_BOOKED = 8
+MAX_WEEK_DEADLINES = 5
 MIN_TEAM_SIZE = 1
 MAX_TEAM_SIZE = 1000
 # Hours the founder can put into the company in a typical week. Whole hours keep the
@@ -69,14 +73,13 @@ class StrategicContextDetails:
     constraints: tuple[str, ...]
     # Where the founder stands on the goal today, in their words ("6 paying walkers").
     goal_baseline: str
-    # Who has the problem and how they cope today (no market need is a top failure cause).
-    customer_problem: str
-    # What people have actually done to show they want it, not what they said.
-    evidence: str
-    # How long the founder can keep going as they are (money, savings or time).
-    runway: str
-    # The biggest thing in the way of the goal.
-    main_blocker: str
+    # What the founder keeps putting off, and why: the work the week most needs to face.
+    putting_off: str
+    # What already takes this week's time outside focused work: meetings, a job, classes,
+    # promises to people. Context for the agents; the hours are in weekly_capacity_hours.
+    booked: tuple[str, ...] = ()
+    # Hard deadlines that land this week, in the founder's words.
+    week_deadlines: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -138,6 +141,8 @@ def normalise_details(
         details,
         secondary_goals=_unique(details.secondary_goals, exclude=details.primary_goal),
         constraints=_unique(details.constraints),
+        booked=_unique(details.booked),
+        week_deadlines=_unique(details.week_deadlines),
     )
 
 

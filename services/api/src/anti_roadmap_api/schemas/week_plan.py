@@ -201,7 +201,11 @@ class WeekSortOut(BaseModel):
     model: str
     placements: list[PlacementOut]
     summary: str
+    # How the team reached the sort, step by step.
+    reasoning: list[str]
     letting_go: str
+    # Signals during the week that should change the plan.
+    watch_for: list[str]
     team: WeekSortTeamOut
     # Node names in the order they ran, revisions included.
     trace: list[str]
@@ -221,7 +225,9 @@ class WeekSortOut(BaseModel):
                 for p in r.draft.placements
             ],
             summary=r.draft.summary,
+            reasoning=list(r.draft.reasoning),
             letting_go=r.draft.letting_go,
+            watch_for=list(r.draft.watch_for),
             team=WeekSortTeamOut(
                 analyst=r.analyst,
                 strategist=r.strategist,

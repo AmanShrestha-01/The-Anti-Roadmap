@@ -282,6 +282,7 @@ def week_analyst(data: dict[str, Any]) -> WeekAnalystFindings:
     return WeekAnalystFindings(
         headline="There is more work than hours this week.",
         load_reading="The list is bigger than the week. The heaviest task shapes it most.",
+        pressure_points=["The heaviest task leaves little room for anything else."],
         tasks=[TaskLoad(id=ids[0], note="The biggest single block of the week.")],
     )
 
@@ -290,7 +291,9 @@ def week_strategist(data: dict[str, Any]) -> WeekStrategistFindings:
     ids = _task_ids(data)
     return WeekStrategistFindings(
         headline="This week is for getting users in.",
+        bottleneck="New users drop off before they finish setup.",
         focus="Get the first users through signup.",
+        reasoning="Fix what stops users first; the rest only matters once they arrive.",
         links=[
             GoalLink(
                 id=i,
@@ -307,7 +310,14 @@ def week_skeptic(data: dict[str, Any]) -> WeekSkepticFindings:
     return WeekSkepticFindings(
         headline="Half of this list can wait.",
         hard_question="Which of these would you still do if nobody were watching?",
-        cuts=[CutCase(id=ids[-1], case="Nothing breaks if it waits.")],
+        challenge="The strategist assumes signup is the problem; the calls may show otherwise.",
+        cuts=[
+            CutCase(
+                id=ids[-1],
+                case="Nothing breaks if it waits.",
+                risk_if_wrong="A short delay, nothing more.",
+            )
+        ],
     )
 
 

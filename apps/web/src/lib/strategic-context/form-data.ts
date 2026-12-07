@@ -37,13 +37,12 @@ export function detailsFromFormValues(values: FormValues): DetailsInput {
     team_size: wholeNumberOrText(values.team_size),
     primary_goal: values.primary_goal,
     goal_baseline: values.goal_baseline,
-    customer_problem: values.customer_problem,
-    evidence: values.evidence,
-    runway: values.runway,
-    main_blocker: values.main_blocker,
+    putting_off: values.putting_off,
     goal_deadline: deadline === "" ? null : deadline,
     secondary_goals: lines(values.secondary_goals),
     weekly_capacity_hours: wholeNumberOrText(values.weekly_capacity_hours),
     constraints: lines(values.constraints),
+    booked: lines(values.booked),
+    week_deadlines: lines(values.week_deadlines),
   };
 }

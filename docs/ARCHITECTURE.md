@@ -117,9 +117,10 @@ services/api (FastAPI)
     (502). Role outputs are the Pydantic contracts in `orchestration/review/contracts.py`
     and the instructions are in `prompts.py`. The graph depends only on the
     `StructuredModel` protocol (`orchestration/llm.py`).
-    `infrastructure/groq_model.py` and `infrastructure/openai_model.py` implement it.
+    `infrastructure/groq_model.py`, `infrastructure/gemini_model.py` and
+    `infrastructure/openai_model.py` implement it.
     `create_app` builds only the provider `AI_PROVIDER` selects, and only when that
-    provider's key (`GROQ_API_KEY` or `OPENAI_API_KEY`) is set; otherwise 503
+    provider's key (`GROQ_API_KEY`, `GEMINI_API_KEY` or `OPENAI_API_KEY`) is set; otherwise 503
     `ai_not_configured`, with no fallback to the other provider (ADR-028). The finished review is
     kept in memory (`infrastructure/review_store.py`) under a `review_id`.
   - **Challenge and decision (M3.2, M3.3, ADR-027):** `orchestration/review/session.py`

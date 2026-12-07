@@ -30,9 +30,11 @@ and the one goal that matters slips.
 
 It's a skeptical, constructive cofounder you can open on a Monday morning.
 
-1. **Set up your company in a few minutes.** One question per card: what you make, your
-   stage, the one result you need next, where you are today, why it matters now, what's
-   in the way, and how many hours you really have each week.
+1. **Set up your company in four connected steps.** The company, the one result it needs
+   next and where it is today, this week (focused hours, what is already booked, hard
+   deadlines), then what you keep putting off. Each question is built from your last
+   answer ("Getting from 6 paying walkers to 20 takes time. How much of this week can you
+   really give it?") and says why it is asked.
 2. **Pour in everything (the Monday Sort).** List every task competing for your week.
    A 3D box fills up with your hours and turns red when you're over. The AI can guess
    missing hours. Then the four AI agents sort it into *This week*, *Later* or *Drop*:
@@ -60,7 +62,10 @@ It's a skeptical, constructive cofounder you can open on a Monday morning.
 | **Hufflepuff** | Verifier | Checks the facts: does the answer match the evidence and the numbers? |
 
 All four are roles played by one language model, orchestrated with LangGraph. The UI
-always labels them as AI agents.
+always labels them as AI agents. Each one follows its own rule file,
+[`orchestration/agents/<agent>/structure.md`](services/api/src/anti_roadmap_api/orchestration/agents/README.md):
+its place in the team, how it reasons, what it must never do and what it writes. The
+prompts are built from those files, so the rules you read are the rules the agent gets.
 
 ## Why it's different
 
@@ -80,9 +85,11 @@ always labels them as AI agents.
 
 ## A look inside
 
-| Set up, one card at a time | Monday Sort: see the overload |
+| Setup: each answer sets up the next question | Monday Sort: see the overload |
 | --- | --- |
-| ![Setup step 2 of 6 asking who has the problem and how they handle it today, with the AI agent that reads it highlighted](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+
+![A sorted week for the sample company Pawtrail: the bottleneck, what the week is for, and the numbered steps the four agents took, beside the 3D week box at 7 of 15 hours](docs/images/sorted.png)
 
 ## How the AI review works
 
@@ -120,9 +127,9 @@ flowchart LR
 | **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
 | **Motion and visuals** | Motion (Framer Motion) for transitions; a custom Canvas 2D ray-marched dot-matrix renderer; an interactive CSS 3D capacity cube |
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
-| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface: Groq (`openai/gpt-oss-120b`, strict JSON schema) by default, OpenAI optional; provider and model set by environment variables |
+| **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface. Gemini (`gemini-3.5-flash-lite`, a week sorted in about 25 s), Groq (`openai/gpt-oss-120b`) or OpenAI, chosen by environment variables, with no automatic fallback between them |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (412 tests, with a fake model), `node --test` (97 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (462 tests, with fake models), `node --test` (102 web unit tests), Playwright (26 browser tests against the real API and web app) |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -136,18 +143,20 @@ services/api
   api/                      HTTP routing and request/response mapping (thin)
   schemas/                  Pydantic contracts at the boundary
   orchestration/            LangGraph workflows; calls the domain and never does maths
+    agents/                 One rule file per agent (structure.md); the prompts are built from them
   domain/                   Business logic and calculations: pure, deterministic, tested
   infrastructure/           Storage (in memory today) and model clients, injected
-docs/                       Product, architecture, roadmap, 29 decision records, testing
+docs/                       Product, architecture, roadmap, 33 decision records, testing
 ```
 
 ## Status
 
 Built and working:
 
-- Company setup in six research-backed steps
+- Week-first setup in four connected steps: company, goal, this week (focused hours, what is booked, deadlines) and what you keep putting off. Each question builds on the last answer and says why it is asked
 - Monday Sort
-- Four-agent AI review
+- Four-agent AI review, each agent following its own rule file
+- A choice of AI provider: Gemini, Groq or OpenAI
 - Founder challenge with reconsideration
 - Founder final decision
 - AI run metrics
@@ -170,7 +179,7 @@ optionally `make`.
 ```bash
 git clone https://github.com/AmanShrestha-01/The-Anti-Roadmap.git
 cd The-Anti-Roadmap
-cp .env.example .env     # then add your own Groq key (see below)
+cp .env.example .env     # then add your own Gemini key (see below)
 make install             # installs the web app and the API
 make dev-api             # http://localhost:8000
 make dev-web             # http://localhost:3000 (in a second terminal)
@@ -191,26 +200,29 @@ python3.12 -m venv .venv
 .venv/bin/uvicorn anti_roadmap_api.main:app --reload
 ```
 
-The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY` and `OPENAI_API_KEY`
+The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY`, `GEMINI_API_KEY` and
+`OPENAI_API_KEY`
 from the process environment; `make dev-api`
 exports the root `.env` for you. The web app reads `API_BASE_URL` (default
 `http://127.0.0.1:8000`) on the server only.
 </details>
 
 **Turning on the AI.** The setup, the Monday Sort totals and the capacity check work
-without a key. The AI features run on Groq by default:
+without a key. For the AI features we recommend Gemini, which has a free tier:
 
-1. Create a key at https://console.groq.com/keys.
-2. In the root `.env` (git-ignored), set `AI_PROVIDER=groq`,
-   `AI_MODEL=openai/gpt-oss-120b` and `GROQ_API_KEY`. See `.env.example` for timeouts
-   and token caps.
+1. Create a key at https://aistudio.google.com/apikey.
+2. In the root `.env` (git-ignored), set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. The
+   default model is `gemini-3.5-flash-lite`, which sorts a week in about 25 seconds;
+   choose another with `AI_MODEL`. See `.env.example` for timeouts and token caps.
 3. Restart `make dev-api`. One review or Monday Sort makes five to seven model calls, and
-   one challenge makes three to five. Groq's free tier has per-minute limits; if one is hit, the app
-   says so and nothing is saved.
+   one challenge makes three to five. If a free-tier limit is hit, the app says so and
+   nothing is saved.
 
-To use OpenAI instead, set `AI_PROVIDER=openai` and `OPENAI_API_KEY` (billed by OpenAI,
-separately from ChatGPT or Claude subscriptions). Only the selected provider is ever
-called: if its key is missing or it fails, the app never switches to the other one.
+Groq (`AI_PROVIDER=groq`, `GROQ_API_KEY`, model `openai/gpt-oss-120b`) also works, but
+its free tier allows too few tokens per minute for a full Monday Sort; use a paid Groq
+plan. OpenAI (`AI_PROVIDER=openai`, `OPENAI_API_KEY`) is billed by OpenAI, separately
+from ChatGPT or Claude subscriptions. Only the selected provider is ever called: if its
+key is missing or it fails, the app never switches to another one.
 Without a key, the app says the AI is switched off and everything else still works.
 Interactive API docs are at http://localhost:8000/docs (not served when
 `API_ENV=production`).
