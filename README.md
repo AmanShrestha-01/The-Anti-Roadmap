@@ -14,7 +14,7 @@ An AI team that helps first-time founders decide what to **DO**, **DEFER** or **
 
 Built for the **HETIC AI Agents for Founders Challenge 2026**.
 
-![The Anti-Roadmap home page: "Every great company said no to almost everything", with a glowing dot-matrix form](docs/images/hero.png)
+![The Anti-Roadmap home page: "Every great company said no to almost everything", beside a 3D glass week box overflowing in red at "24 of 15 h · 9 h over"](docs/images/hero.png)
 
 </div>
 
@@ -95,9 +95,9 @@ prompts are built from those files, so the rules you read are the rules the agen
 
 | Setup: each answer sets up the next question | Monday Sort: see the overload |
 | --- | --- |
-| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort with four tasks totalling 25 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort for the sample company Pawtrail: six tasks, one with the founder's note and a must-do pin, totalling 19 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
 
-![A sorted week for the sample company Pawtrail: the bottleneck, what the week is for, and the numbered steps the four agents took, beside the 3D week box at 7 of 15 hours](docs/images/sorted.png)
+![A sorted week for the sample company Pawtrail: the bottleneck, what the week is for, and the numbered steps the four agents took, beside the 3D week box at 10 of 15 hours with two tasks moved to Later](docs/images/sorted.png)
 
 ## How the AI review works
 
