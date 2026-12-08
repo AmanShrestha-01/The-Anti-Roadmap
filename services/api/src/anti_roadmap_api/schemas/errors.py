@@ -19,6 +19,7 @@ ErrorCode = Literal[
     "challenge_limit",
     "review_busy",
     "decision_recorded",
+    "storage_unavailable",
 ]
 
 

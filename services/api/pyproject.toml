@@ -20,6 +20,8 @@ dependencies = [
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
   "uvicorn==0.55.0",
+  # Durable storage on Vercel (API_STORAGE=blob, ADR-036). Imported only when used.
+  "vercel-blob==0.6.2",
 ]
 
 [project.optional-dependencies]
@@ -36,6 +38,10 @@ where = ["src"]
 # Each named agent's rules ship with the package: the prompts are built from them.
 [tool.setuptools.package-data]
 "anti_roadmap_api.orchestration.agents" = ["*/structure.md", "README.md"]
+
+# Vercel's Python runtime loads the app from here (the package itself lives under src/).
+[tool.vercel]
+entrypoint = "vercel_app:app"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

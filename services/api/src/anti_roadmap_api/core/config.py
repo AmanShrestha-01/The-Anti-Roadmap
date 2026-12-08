@@ -14,6 +14,9 @@ Environment = Literal["development", "test", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR"]
 ReasoningEffort = Literal["none", "low", "medium", "high"]
 AiProvider = Literal["openai", "groq", "gemini"]
+# memory: one long-running process (local, a single container). blob: Vercel Blob, for
+# serverless hosts where requests may reach different instances (ADR-036).
+Storage = Literal["memory", "blob"]
 
 # A cost-efficient GPT model with Structured Outputs support (see ADR-023). Override with
 # AI_MODEL (or the older API_REVIEW_MODEL), for example "gpt-5.4-mini".
@@ -41,6 +44,8 @@ class Settings(BaseSettings):
     env: Environment = "development"
     # The app's own log lines, including per-call and per-run AI metrics at INFO.
     log_level: LogLevel = "INFO"
+
+    storage: Storage = "memory"
 
     # Unset: Groq when GROQ_API_KEY is set, otherwise OpenAI (the behaviour before Groq).
     ai_provider: AiProvider | None = Field(default=None, validation_alias="AI_PROVIDER")
