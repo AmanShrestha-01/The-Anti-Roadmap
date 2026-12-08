@@ -171,11 +171,13 @@ Built and working:
 
 Not built yet:
 
-- **Storage.** Everything is kept in the API's memory and is lost when it restarts.
-- **Accounts and login.** There are none yet.
+- **Accounts and login.** There are none yet: a setup's private link is its only key.
+- **A real database.** Locally everything is kept in the API's memory; the deployed app
+  keeps setups and reviews in a private Vercel Blob store (ADR-036).
 - **Document uploads.** Planned.
-- **Deployment.** Not deployed yet. The API has a production Dockerfile and
-  [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) lists the steps.
+
+**Live:** https://the-anti-roadmap.vercel.app, deployed on Vercel as one project (public
+web app, private API); see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 See [docs/ROADMAP.md](docs/ROADMAP.md) for the full built-vs-planned list.
 
@@ -252,7 +254,7 @@ Automated tests never call a paid API: they use a fake model. See
 - [Roadmap](docs/ROADMAP.md): milestones, built vs planned, known risks
 - [Decisions](docs/DECISIONS.md): architecture decision records
 - [Testing](docs/TESTING.md): strategy and commands
-- [Deployment](docs/DEPLOYMENT.md): how to deploy the web app and the API, when ready
+- [Deployment](docs/DEPLOYMENT.md): the Vercel deployment, its settings and limits
 - [Responsible AI](docs/RESPONSIBLE_AI.md): human checkpoints, data, limits and the use of AI in building it
 - [Hackathon](docs/HACKATHON.md): how it meets the challenge rules, and the demo script
 - [Learning notes](docs/LEARNING_NOTES.md): concepts explained for reviewers and learners

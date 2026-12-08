@@ -27,7 +27,7 @@ import { isContextId } from "@/lib/strategic-context/types";
  * Live AI review, challenge and decision. Public POST endpoints like every Server Action,
  * so everything they are given is re-checked. They call the API and return its answer:
  * nothing is approved here, no commitment is changed, and the model key never leaves the
- * API. The review session lives in the API's memory until it restarts.
+ * API. The review session lives on the server under the page's private link.
  */
 
 export type ReviewOutcome =

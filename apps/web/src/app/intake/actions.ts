@@ -36,7 +36,7 @@ export type DraftCheck =
   | { ok: false; message: string };
 
 const MISSING_DRAFT =
-  "This draft no longer exists. Drafts are kept in the API's memory and are lost when it restarts. Start a new intake.";
+  "This draft can't be found. The link may be wrong, or the server was reset. Start a new intake.";
 
 function isVersion(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= 1;

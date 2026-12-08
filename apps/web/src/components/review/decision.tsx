@@ -209,7 +209,7 @@ export function DecisionPanel({
         >
           <Icon name="check" /> {pending ? "Recording…" : override ? `Record my decision: ${verdict}` : `Accept the AI's ${verdict}`}
         </button>
-        <p className="text-xs text-white/60">Final for this review. Kept until the API restarts.</p>
+        <p className="text-xs text-white/60">Final for this review.</p>
       </div>
     </section>
   );

@@ -264,7 +264,7 @@ export function placeFieldErrors(
 /** What a failed review, challenge or decision means, by API error code. */
 export function reviewFailureMessage(kind: string, code: string | null, apiMessage: string): string {
   if (kind === "not_found" && code !== "review_not_found") {
-    return "This strategic context no longer exists. Contexts are kept in the API's memory and are lost when it restarts.";
+    return "This setup can't be found. The link may be wrong, or the server was reset.";
   }
   switch (code) {
     case "context_not_confirmed":
@@ -280,7 +280,7 @@ export function reviewFailureMessage(kind: string, code: string | null, apiMessa
     case "ai_output_invalid":
       return "The AI's answer failed our checks (for example, hour figures that did not match the capacity check), so it is not shown. Nothing was saved. Try again.";
     case "review_not_found":
-      return "This review is no longer available: reviews are kept only until the API restarts. Run the review again.";
+      return "This review can't be found. The link may be wrong, or the server was reset. Run the review again.";
     default:
       return apiMessage;
   }

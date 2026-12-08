@@ -62,7 +62,7 @@ export async function assessCapacityAction(
   let message = result.message;
   if (result.kind === "not_found") {
     message =
-      "This strategic context no longer exists. Contexts are kept in the API's memory and are lost when it restarts.";
+      "This setup can't be found. The link may be wrong, or the server was reset.";
   } else if (result.code === "context_not_confirmed") {
     message = "Confirm this strategic context before checking commitments against it.";
   } else if (result.code === "version_conflict") {

@@ -132,7 +132,7 @@ export function placeErrors(
 /** What a failed AI step means. Nothing is ever stored by the Monday Sort. */
 export function planFailureMessage(kind: string, code: string | null, apiMessage: string): string {
   if (kind === "not_found") {
-    return "This setup no longer exists. Setups are kept in the API's memory and are lost when it restarts. Set up again to continue.";
+    return "This setup can't be found. The link may be wrong, or the server was reset. Set up again to continue.";
   }
   switch (code) {
     case "context_not_confirmed":

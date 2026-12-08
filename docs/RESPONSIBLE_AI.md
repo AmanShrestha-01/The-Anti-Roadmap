@@ -40,9 +40,11 @@ company's goal. A large task is not treated as an important one. See ADR-035 in
 
 ## Data and privacy
 
-- **No accounts and no database yet.** A setup and its plans live in the API's memory and
-  are gone when it restarts. The link's random id is the only key to a setup, so the app
-  is for synthetic or non-sensitive data until accounts exist (Milestone 4).
+- **No accounts and no database yet.** Locally, a setup lives in the API's memory. On the
+  deployed site, setups and idea reviews are kept in a private Vercel Blob store that
+  only the API can read (ADR-036); Monday Sort results are never stored. The link's
+  random id is the only key to a setup, so the app is for synthetic or non-sensitive
+  data until accounts exist (Milestone 4).
 - **Only the selected provider is called**, and only with what the step needs: the
   setup answers, the task list and the code's figures. There is no automatic fallback to
   another provider.

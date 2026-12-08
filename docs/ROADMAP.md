@@ -336,6 +336,15 @@ Presentation only; no new features and no change to the API.
 - [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) and a rewritten [HACKATHON.md](HACKATHON.md)
   for the submission.
 
+### Deployment ✅ (ADR-036)
+
+- Live on Vercel at https://the-anti-roadmap.vercel.app: one project, a public Next.js
+  service and a private FastAPI service reached through a binding.
+- `API_STORAGE=blob` keeps setups and reviews in a private Vercel Blob store as
+  append-only versions, so several serverless instances behave as one API. Memory stays
+  the default locally.
+- A store outage answers 503 `storage_unavailable` ("nothing was changed").
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

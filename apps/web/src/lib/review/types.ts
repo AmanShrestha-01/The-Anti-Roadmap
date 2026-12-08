@@ -98,7 +98,7 @@ export type Recommendation = {
 };
 
 export type InitiativeReview = {
-  /** Where the API keeps this review (in memory, until it restarts). */
+  /** Where the API keeps this review: on the server, under the page's private link. */
   review_id: string;
   kind: "ai_recommendation";
   status: "proposal";
@@ -331,7 +331,7 @@ export type DecisionRequest = {
 
 export type ReviewSession = {
   review_id: string;
-  storage: "memory";
+  storage: "server";
   storage_note: string;
   review: InitiativeReview;
   reconsiderations: Reconsideration[];
@@ -418,7 +418,7 @@ export function isReviewSession(v: unknown): v is ReviewSession {
   return (
     isRecord(v) &&
     isString(v.review_id) &&
-    v.storage === "memory" &&
+    v.storage === "server" &&
     isString(v.storage_note) &&
     isInitiativeReview(v.review) &&
     v.review.review_id === v.review_id &&

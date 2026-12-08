@@ -160,8 +160,8 @@ export function sampleDecision(): Decision {
 export function sampleSession(): ReviewSession {
   return {
     review_id: SAMPLE_REVIEW_ID,
-    storage: "memory",
-    storage_note: "Kept in the API's memory for this session only.",
+    storage: "server",
+    storage_note: "Kept on this server under this page's private link, for this demo only. There are no accounts yet, so it is not saved to any account.",
     review: sampleReview(),
     reconsiderations: [],
     challenges_left: 2,

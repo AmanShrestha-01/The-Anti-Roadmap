@@ -104,7 +104,7 @@ describe("challenge and restore", () => {
   });
 
   test("a lost review is explained, not mistaken for a lost context", () => {
-    assert.match(reviewFailureMessage("not_found", "review_not_found", "x"), /until the API restarts/);
-    assert.match(reviewFailureMessage("not_found", "not_found", "x"), /strategic context no longer exists/);
+    assert.match(reviewFailureMessage("not_found", "review_not_found", "x"), /server was reset/);
+    assert.match(reviewFailureMessage("not_found", "not_found", "x"), /setup can.t be found/);
   });
 });

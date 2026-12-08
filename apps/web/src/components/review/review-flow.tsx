@@ -287,7 +287,7 @@ export function ReviewFlow({
       {restoreMissing && !session ? (
         <p role="status" className="mb-6 flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm text-charcoal">
           <Icon name="info" className="mt-0.5 size-4 shrink-0" />
-          That review is no longer available. Reviews, challenges and decisions are kept only until the API restarts. Run a new review below.
+          That review can&apos;t be found. The link may be wrong, or the server was reset. Run a new review below.
         </p>
       ) : null}
       <Progress step={step} />
