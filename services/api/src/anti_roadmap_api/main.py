@@ -109,6 +109,7 @@ def create_app(
     default_contexts, default_reviews = _stores_from_settings(resolved)
     app.state.services = Services(
         strategic_contexts=strategic_contexts or default_contexts,
+        reviews=reviews or default_reviews,
         clock=clock or _utc_now,
         reasoning_model=(
             _model_from_settings(resolved) if reasoning_model == FROM_SETTINGS else reasoning_model
@@ -118,7 +119,6 @@ def create_app(
             deadline_seconds=resolved.review_deadline_seconds,
             model_attempts=resolved.review_max_retries + 1,
         ),
-        reviews=reviews or default_reviews,
     )
     register_error_handlers(app)
     # Uvicorn configures logging before it imports the app, so the filter added here stays.

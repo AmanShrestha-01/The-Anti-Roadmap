@@ -133,11 +133,11 @@ flowchart LR
 | Layer | Technology |
 | --- | --- |
 | **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
-| **Motion and visuals** | Motion (Framer Motion) for transitions; a custom Canvas 2D ray-marched dot-matrix renderer; an interactive CSS 3D capacity cube |
+| **Motion and visuals** | Motion (Framer Motion) for transitions; three.js with React Three Fiber for the 3D week box (lazy-loaded, hardware WebGL only); a custom Canvas 2D ray-marched dot-matrix renderer as its fallback; 3D tilt cards |
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface. Gemini (`gemini-3.5-flash-lite`, a week sorted in about 25 s), Groq (`openai/gpt-oss-120b`) or OpenAI, chosen by environment variables, with no automatic fallback between them |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (462 tests, with fake models), `node --test` (102 web unit tests), Playwright (26 browser tests against the real API and web app) |
+| **Testing** | pytest (534 tests, with fake models), `node --test` (112 web unit tests), Playwright (27 browser tests against the real API and web app); `npm audit` and `pip-audit` in CI |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 

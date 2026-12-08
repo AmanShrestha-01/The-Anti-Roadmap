@@ -11,13 +11,29 @@ import type { ScenePhase } from "./week-scene";
 // three.js loads only in the browser, after the page is interactive, and only here.
 const WeekScene = dynamic(() => import("./week-scene"), { ssr: false, loading: () => null });
 
+// Software renderers draw the glass box on the CPU and freeze the page; the dot form is
+// the better experience there.
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+let cachedSupport: boolean | undefined;
+
+/** True only for hardware-accelerated WebGL. Checked once per page load. */
 function webglSupported(): boolean {
+  if (cachedSupport !== undefined) return cachedSupport;
+  cachedSupport = false;
   try {
     const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    const options = { failIfMajorPerformanceCaveat: true };
+    const gl = (canvas.getContext("webgl2", options) ?? canvas.getContext("webgl", options)) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    cachedSupport = !SOFTWARE_RENDERER.test(renderer);
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    cachedSupport = false;
   }
+  return cachedSupport;
 }
 
 const noop = () => () => {};

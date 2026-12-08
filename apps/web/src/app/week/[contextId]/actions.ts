@@ -1,5 +1,6 @@
 "use server";
 
+import { aiRunRefusal } from "@/lib/ai-guard";
 import { assessWeekPlan, guessWeekEstimates, sortWeekPlan } from "@/lib/strategic-context/api-client";
 import { isContextId } from "@/lib/strategic-context/types";
 import { MAX_NOTE, MAX_TASKS, placeErrors, planFailureMessage, planRequest, type TaskRow } from "@/lib/week-plan/form";
@@ -78,14 +79,24 @@ async function fail(
   return { ok: false, message: planFailureMessage(result.kind, result.code, result.message), code: result.code, byRow: {} };
 }
 
+/** Too many AI runs from this visitor just now: say so instead of calling the model. */
+async function limited(): Promise<PlanFailure | null> {
+  const refusal = await aiRunRefusal();
+  return refusal === null ? null : { ok: false, message: refusal, code: "rate_limited", byRow: {} };
+}
+
 export async function guessEstimatesAction(contextId: string, contextVersion: number, rows: TaskRow[]): Promise<GuessOutcome> {
   if (!validCall(contextId, contextVersion, rows)) return INVALID;
+  const refused = await limited();
+  if (refused) return refused;
   const result = await guessWeekEstimates(contextId, planRequest(rows, contextVersion, false));
   return result.ok ? { ok: true, result: result.data } : fail(result, rows);
 }
 
 export async function sortWeekAction(contextId: string, contextVersion: number, rows: TaskRow[]): Promise<SortOutcome> {
   if (!validCall(contextId, contextVersion, rows)) return INVALID;
+  const refused = await limited();
+  if (refused) return refused;
   const result = await sortWeekPlan(contextId, planRequest(rows, contextVersion, false));
   return result.ok ? { ok: true, result: result.data } : fail(result, rows);
 }
