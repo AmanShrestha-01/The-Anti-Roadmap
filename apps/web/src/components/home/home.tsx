@@ -149,14 +149,14 @@ function Hero({ model }: { model: string | null }) {
       <div className="relative mx-auto min-h-[min(880px,94svh)] max-w-[1400px] overflow-hidden rounded-[36px] bg-[#07090b] text-white">
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
         <div aria-hidden className="absolute -right-40 top-10 size-[560px] rounded-full bg-electric/10 blur-[120px]" />
-        <HeroVisual className="absolute inset-x-0 top-0 h-[60svh] lg:inset-y-0 lg:left-[50%] lg:right-0 lg:h-auto" />
+        <HeroVisual className="absolute inset-x-0 top-0 h-[48svh] sm:h-[60svh] lg:inset-y-0 lg:left-[50%] lg:right-0 lg:h-auto" />
 
         <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between text-sm font-semibold text-white/45 sm:inset-x-8">
           <span>The Anti-Roadmap</span>
           <span className="hidden sm:inline">4 AI agents · DO / DEFER / DROP</span>
         </div>
 
-        <div className="relative z-10 flex min-h-[min(880px,94svh)] flex-col justify-end px-6 pb-10 pt-[58svh] sm:px-10 sm:pb-14 md:pt-28 lg:w-[58%] lg:justify-center lg:px-14">
+        <div className="relative z-10 flex min-h-[min(880px,94svh)] flex-col justify-end px-6 pb-10 pt-[44svh] sm:px-10 sm:pt-[58svh] sm:pb-14 md:pt-28 lg:w-[58%] lg:justify-center lg:px-14">
           <h1 className="text-[clamp(2.6rem,5.6vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.012em]">
             <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
             <MaskLine delay={0.27}>

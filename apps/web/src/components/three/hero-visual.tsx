@@ -38,6 +38,16 @@ function webglSupported(): boolean {
 
 const noop = () => () => {};
 
+const NARROW = "(max-width: 640px)";
+function watchNarrow(change: () => void) {
+  const mq = window.matchMedia(NARROW);
+  mq.addEventListener("change", change);
+  return () => mq.removeEventListener("change", change);
+}
+// On a phone the canvas is tall and thin: step the camera back so the box sits small
+// above the headline instead of filling the screen.
+const NARROW_DISTANCE = 1.45;
+
 // Example copy only: the scene's five tasks are fixed, like the "Try it" box.
 const CAPTION: Record<ScenePhase, { text: string; tone: string }> = {
   filling: { text: "Your week · 15 h", tone: "bg-white/10 text-white ring-white/15" },
@@ -62,6 +72,7 @@ export function HeroVisual({
   const reduce = useReducedMotion() ?? false;
   // Server: false (render nothing heavy); client: the real answer.
   const webgl = useSyncExternalStore(noop, webglSupported, () => false);
+  const narrow = useSyncExternalStore(watchNarrow, () => window.matchMedia(NARROW).matches, () => false);
   const [phase, setPhase] = useState<ScenePhase>("filling");
 
   if (!webgl) {
@@ -71,9 +82,16 @@ export function HeroVisual({
   const caption = CAPTION[reduce ? "sorted" : phase];
   return (
     <div className={className} aria-hidden>
-      <WeekScene className="absolute inset-0" onPhase={setPhase} still={reduce} distance={distance} />
+      {/* Keyed so the camera is placed again when the screen crosses the phone width. */}
+      <WeekScene
+        key={narrow ? "narrow" : "wide"}
+        className="absolute inset-0"
+        onPhase={setPhase}
+        still={reduce}
+        distance={(distance ?? 1) * (narrow ? NARROW_DISTANCE : 1)}
+      />
       {showCaption ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[8%] flex justify-center lg:bottom-[14%]">
+        <div className="pointer-events-none absolute inset-x-0 bottom-[16%] flex justify-center sm:bottom-[8%] lg:bottom-[14%]">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={caption.text}
