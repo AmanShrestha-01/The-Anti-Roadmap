@@ -19,7 +19,9 @@ import {
   workingToday,
   type MondayPile,
 } from "@/content/home";
+import { HeroVisual } from "@/components/three/hero-visual";
 import { DotField } from "@/components/visual/dot-field";
+import { Depth, Tilt } from "@/components/visual/tilt";
 
 import { SectionLink, SiteShell } from "./shell";
 
@@ -147,7 +149,7 @@ function Hero({ model }: { model: string | null }) {
       <div className="relative mx-auto min-h-[min(880px,94svh)] max-w-[1400px] overflow-hidden rounded-[36px] bg-[#07090b] text-white">
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
         <div aria-hidden className="absolute -right-40 top-10 size-[560px] rounded-full bg-electric/10 blur-[120px]" />
-        <DotField shape="blob" center={[0.74, 0.5]} mobileCenter={[0.5, 0.27]} size={0.62} cell={5} className="absolute inset-0" />
+        <HeroVisual className="absolute inset-x-0 top-0 h-[60svh] lg:inset-y-0 lg:left-[50%] lg:right-0 lg:h-auto" />
 
         <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between text-sm font-semibold text-white/45 sm:inset-x-8">
           <span>The Anti-Roadmap</span>
@@ -229,9 +231,9 @@ function Team() {
         <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {AGENT_ORDER.map((role, i) => (
             <Reveal as="li" key={role} delay={i * 0.08} className="h-full">
-              <div className="h-full">
+              <Tilt className="h-full">
                 <AgentCard role={role} />
-              </div>
+              </Tilt>
             </Reveal>
           ))}
         </ul>
@@ -252,13 +254,19 @@ function Answers() {
       <ul className="mx-auto grid max-w-[1320px] gap-4 md:grid-cols-3">
         {ANSWERS.map((a, i) => (
           <Reveal as="li" key={a.v} delay={i * 0.08} className="h-full">
-            <motion.div whileHover={{ scale: 1.02 }} className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 sm:p-10 ${a.tone}`}>
-              <VerdictGlyph verdict={a.v} className="size-10" />
-              <div>
-                <p className="font-display text-5xl font-bold tracking-[-0.022em] sm:text-6xl">{a.v}</p>
-                <p className="mt-2 text-lg">{a.line}</p>
+            <Tilt className="h-full" rounded="rounded-[32px]" max={11}>
+              <div
+                className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 shadow-[0_30px_60px_-30px_rgba(23,25,35,0.45)] [transform-style:preserve-3d] sm:p-10 ${a.tone}`}
+              >
+                <Depth z={50}>
+                  <VerdictGlyph verdict={a.v} className="size-10 drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)]" />
+                </Depth>
+                <Depth z={30}>
+                  <p className="font-display text-5xl font-bold tracking-[-0.022em] sm:text-6xl">{a.v}</p>
+                  <p className="mt-2 text-lg">{a.line}</p>
+                </Depth>
               </div>
-            </motion.div>
+            </Tilt>
           </Reveal>
         ))}
       </ul>
@@ -288,16 +296,20 @@ function HowItWorks() {
         <ol className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {howItWorks.map((item, i) => (
             <Reveal as="li" key={item.step} delay={i * 0.08} className="h-full">
-              <motion.div whileHover={{ scale: 1.02 }} className="flex h-full flex-col rounded-[28px] bg-white p-7 ring-1 ring-charcoal/[0.06]">
-                <div className="flex items-center justify-between">
-                  <span className={`grid size-12 place-items-center rounded-2xl ${STEP_LOOK[item.step].tone}`}>
-                    <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
-                  </span>
-                  <span className="font-mono text-sm text-quiet">{item.step}</span>
+              <Tilt className="h-full">
+                <div className="flex h-full flex-col rounded-[28px] bg-white p-7 shadow-[0_24px_50px_-30px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] [transform-style:preserve-3d]">
+                  <Depth z={40} className="flex items-center justify-between">
+                    <span className={`grid size-12 place-items-center rounded-2xl shadow-[0_10px_20px_-10px_rgba(23,25,35,0.4)] ${STEP_LOOK[item.step].tone}`}>
+                      <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
+                    </span>
+                    <span className="font-mono text-sm text-quiet">{item.step}</span>
+                  </Depth>
+                  <Depth z={20}>
+                    <h2 className="mt-8 text-2xl font-bold tracking-tight">{item.title}</h2>
+                    <p className="mt-2 text-slate">{item.body}</p>
+                  </Depth>
                 </div>
-                <h2 className="mt-8 text-2xl font-bold tracking-tight">{item.title}</h2>
-                <p className="mt-2 text-slate">{item.body}</p>
-              </motion.div>
+              </Tilt>
             </Reveal>
           ))}
         </ol>
