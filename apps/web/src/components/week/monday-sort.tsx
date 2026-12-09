@@ -130,24 +130,24 @@ const PILE_STYLE: Record<Pile, { icon: IconName; panel: string; badge: string; o
   this_week: {
     icon: "calendar",
     panel: "bg-go-soft/60 ring-go/20",
-    badge: "bg-go text-white",
-    on: "bg-go text-white ring-go",
+    badge: "bg-go text-black",
+    on: "bg-go text-black ring-go",
     off: "hover:bg-go-soft hover:text-go hover:ring-go/40",
     bar: "border-l-go",
   },
   later: {
     icon: "clock",
     panel: "bg-sun-soft/70 ring-sun/50",
-    badge: "bg-sun text-charcoal",
-    on: "bg-sun text-charcoal ring-sun",
+    badge: "bg-sun text-black",
+    on: "bg-sun text-black ring-sun",
     off: "hover:bg-sun-soft hover:text-defer hover:ring-sun",
     bar: "border-l-sun",
   },
   drop: {
     icon: "x",
     panel: "bg-cut-soft/60 ring-cut/20",
-    badge: "bg-cut text-white",
-    on: "bg-cut text-white ring-cut",
+    badge: "bg-cut text-black",
+    on: "bg-cut text-black ring-cut",
     off: "hover:bg-cut-soft hover:text-cut hover:ring-cut/40",
     bar: "border-l-cut",
   },
@@ -374,9 +374,8 @@ export function MondaySort({
   return (
     <div className="mx-auto grid w-full max-w-[1320px] grid-cols-[minmax(0,1fr)] gap-8 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-12">
       <aside className="lg:order-2">
-        <div className="relative overflow-hidden rounded-[32px] bg-white p-5 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] lg:sticky lg:top-24">
-          <div aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-electric/15 blur-[70px]" />
-          <div aria-hidden className="absolute -bottom-24 -left-10 size-56 rounded-full bg-sun/25 blur-[70px]" />
+        <div className="relative overflow-hidden rounded-[32px] bg-surface p-5 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] lg:sticky lg:top-24">
+          <div aria-hidden className="absolute -right-16 -top-20 size-64 rounded-full bg-white/[0.07] blur-[70px]" />
           <p className="relative flex items-center justify-between text-sm font-semibold text-quiet">
             <span>Your {capacityHours} h week</span>
             <span className="flex items-center gap-3">
@@ -388,13 +387,13 @@ export function MondaySort({
               ))}
             </span>
           </p>
-          <WeekCube capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[240px] w-full sm:h-[380px]" sceneClassName="translate-y-2 scale-[0.42] min-[400px]:scale-[0.48] sm:translate-y-4 sm:scale-[0.78]" />
+          <WeekCube playful capacity={capacityHours} blocks={cube.blocks} status={cube.status} className="h-[240px] w-full sm:h-[380px]" sceneClassName="translate-y-2 scale-[0.42] min-[400px]:scale-[0.48] sm:translate-y-4 sm:scale-[0.78]" />
           <p className={`relative mt-2 text-base font-semibold ${(phase === "list" ? (totals?.figures.all_over.hours ?? 0) > 0 : fits === false) ? "text-cut" : "text-charcoal"}`} aria-live="polite">
             {words}
           </p>
           <p className="relative mt-1 flex items-center gap-1.5 text-xs text-quiet">
             <Icon name="lock" className="size-3.5" />
-            {phase !== "list" ? "Later sits beside the box, Drop floats away. " : ""}Code does the maths, not the AI.
+            {phase !== "list" ? "Later sits beside the box, Drop floats away. " : ""}Drag the box to turn it. Code does the maths, not the AI.
           </p>
         </div>
       </aside>
@@ -411,7 +410,7 @@ export function MondaySort({
                 Write it all down. Most of it won&apos;t make this week, and that&apos;s the point.
               </p>
 
-              <div className="mt-6 rounded-[22px] bg-white/60 p-4 ring-1 ring-charcoal/[0.06] backdrop-blur">
+              <div className="mt-6 rounded-[22px] bg-surface/60 p-4 ring-1 ring-charcoal/[0.06] backdrop-blur">
                 <p className="text-sm font-semibold text-quiet">Stuck? Think of</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {listPrompts(goal, puttingOff).map((p) => (
@@ -434,7 +433,7 @@ export function MondaySort({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.3, ease: EASE }}
-                        className="rounded-2xl border border-rule bg-white p-3 shadow-[0_1px_0_rgba(23,25,35,0.03)]"
+                        className="rounded-2xl border border-rule bg-surface p-3 shadow-[0_1px_0_rgba(23,25,35,0.03)]"
                       >
                         <TaskEditor
                           tone={toneColor(TONE_CYCLE[index % TONE_CYCLE.length])}
@@ -609,8 +608,8 @@ export function MondaySort({
               </p>
               <ol className="mt-5 space-y-2">
                 {thisWeek.map((r, i) => (
-                  <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-rule bg-white px-4 py-3">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-go text-xs font-bold text-white">{i + 1}</span>
+                  <li key={r.id} className="flex items-center gap-3 rounded-2xl border border-rule bg-surface px-4 py-3">
+                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-go text-xs font-bold text-black">{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate font-medium text-charcoal">{r.title}</span>
                     <span className="font-mono text-sm text-quiet">{r.hours} h</span>
                   </li>
@@ -639,7 +638,7 @@ export function MondaySort({
                 </div>
               ) : null}
 
-              <div className="mt-8 rounded-[24px] bg-charcoal p-6 text-white">
+              <div className="mt-8 rounded-[24px] bg-raised p-6 text-white">
                 <p className="font-display text-2xl font-bold tracking-[-0.015em]">Something new came up?</p>
                 <p className="mt-1 text-white/70">Check it against this week before you say yes.</p>
                 <ul className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -656,7 +655,7 @@ export function MondaySort({
                 <Link
                   href={reviewLink(contextId)}
                   onClick={() => handOff(contextId, thisWeek, null)}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-[12px] caps text-charcoal transition-transform"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-surface px-5 py-3 text-[12px] caps text-charcoal transition-transform"
                 >
                   Check a new idea against this week
                   <Icon name="arrow" className="size-4" />
@@ -766,7 +765,7 @@ function TaskEditor({
           >
             <div className="mt-2 rounded-xl border border-dashed border-lavender bg-lavender-soft px-3 py-2.5 text-sm">
               <p className="text-charcoal">
-                <span className="mr-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b54d6]">Guess</span>
+                <span className="mr-1.5 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6b54d6]">Guess</span>
                 {modelName} guesses <strong>{row.guess.low_hours}–{row.guess.high_hours} h</strong>, most likely {row.guess.likely_hours} h.{" "}
                 <span className="text-slate">{row.guess.basis}</span>
               </p>
@@ -774,7 +773,7 @@ function TaskEditor({
                 <button
                   type="button"
                   onClick={() => row.guess && onChange(confirmGuess(row, row.guess.likely_hours))}
-                  className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal"
+                  className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200 hover:text-black"
                 >
                   Use {row.guess.likely_hours} h
                 </button>
@@ -844,7 +843,7 @@ function PileSection({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.35, ease: EASE }}
-              className={`rounded-2xl border-l-4 bg-white p-3.5 shadow-[0_1px_2px_rgba(23,25,35,0.06)] ${look.bar}`}
+              className={`rounded-2xl border-l-4 bg-surface p-3.5 shadow-[0_1px_2px_rgba(23,25,35,0.06)] ${look.bar}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="min-w-0 flex-1 font-semibold text-charcoal">{row.title}</p>
@@ -867,7 +866,7 @@ function PileSection({
               {impacts[row.id] || row.must || readings[row.id] ? (
                 <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   {row.must ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-charcoal px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-bold text-white">
                       <Icon name="flag" className="size-3" />
                       Must do
                     </span>
@@ -908,7 +907,7 @@ function PileSection({
                     aria-pressed={row.pile === to}
                     onClick={() => onMove(row.id, to)}
                     className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em] ring-1 transition-colors ${
-                      row.pile === to ? PILE_STYLE[to].on : `bg-white text-charcoal ring-charcoal/10 ${PILE_STYLE[to].off}`
+                      row.pile === to ? PILE_STYLE[to].on : `bg-surface text-charcoal ring-charcoal/10 ${PILE_STYLE[to].off}`
                     }`}
                   >
                     <Icon name={PILE_STYLE[to].icon} className="size-3" />
@@ -928,7 +927,7 @@ function PileSection({
             </motion.li>
           ))}
         </AnimatePresence>
-        {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-charcoal/15 bg-white/50 px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
+        {rows.length === 0 ? <li className="rounded-2xl border border-dashed border-charcoal/15 bg-surface/50 px-4 py-3 text-sm text-quiet">Nothing here.</li> : null}
       </ul>
     </section>
   );
@@ -955,7 +954,7 @@ function MustToggle({ on, label, onClick }: { on: boolean; label: string; onClic
       title="Pinned tasks stay in This week, whatever the AI thinks"
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs font-bold ring-1 transition-colors ${
-        on ? "bg-charcoal text-white ring-charcoal" : "bg-white text-slate ring-charcoal/10 hover:text-charcoal hover:ring-charcoal/25"
+        on ? "bg-raised text-white ring-charcoal" : "bg-surface text-slate ring-charcoal/10 hover:text-charcoal hover:ring-charcoal/25"
       }`}
     >
       <Icon name="flag" className="size-3.5" />
@@ -992,7 +991,7 @@ function AnswerBox({ title, question, onAnswer }: { title: string; question: str
             onChange={(e) => setAnswer(capitalizeField(e.target))}
           />
         </label>
-        <button type="submit" disabled={!answer.trim()} className="rounded-full bg-charcoal px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-electric hover:text-charcoal disabled:opacity-40">
+        <button type="submit" disabled={!answer.trim()} className="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-neutral-200 hover:text-black disabled:opacity-40">
           Answer
         </button>
       </div>
@@ -1037,7 +1036,7 @@ function Chip({ children, onClick }: { children: ReactNode; onClick: () => void 
       type="button"
       whileTap={{ scale: 0.94 }}
       onClick={onClick}
-      className="inline-flex items-center gap-2 rounded-full border border-rule bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-charcoal shadow-[0_1px_2px_rgba(23,25,35,0.05)] transition-colors hover:border-charcoal/30"
+      className="inline-flex items-center gap-2 rounded-full border border-rule bg-surface py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-charcoal shadow-[0_1px_2px_rgba(23,25,35,0.05)] transition-colors hover:border-charcoal/30"
     >
       {children}
     </motion.button>
@@ -1051,7 +1050,7 @@ function Stepper({ label, icon, onClick, small = false }: { label: string; icon:
       whileTap={{ scale: 0.88 }}
       onClick={onClick}
       aria-label={label}
-      className={`grid shrink-0 place-items-center rounded-full bg-white text-charcoal ring-1 ring-rule transition-colors hover:ring-charcoal/30 ${small ? "size-8" : "size-10"}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-surface text-charcoal ring-1 ring-rule transition-colors hover:ring-charcoal/30 ${small ? "size-8" : "size-10"}`}
     >
       <Icon name={icon} className={small ? "size-3.5" : "size-4"} />
     </motion.button>

@@ -64,7 +64,7 @@ async function Confirmed({ context }: { context: StrategicContext }) {
         intro="Your goal and hours are locked in. Start with your week."
       />
       <div className="mt-10 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <div className="order-2 rounded-[28px] bg-white/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8 lg:order-1">
+        <div className="order-2 rounded-[28px] bg-surface/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_30px_60px_-36px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8 lg:order-1">
           <p className="inline-flex items-center gap-1.5 rounded-full bg-go-soft px-3 py-1 text-sm font-semibold text-go">
             <Icon name="check" className="size-3.5" />
             Confirmed {context.confirmed_at ? formatUtc(context.confirmed_at) : ""} · version {context.version}
@@ -77,7 +77,7 @@ async function Confirmed({ context }: { context: StrategicContext }) {
           {/* A soft colour field for the glass to sit on; it stays inside its box on phones. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10 rounded-[28px] bg-[radial-gradient(circle_at_90%_0%,rgba(28,207,106,0.16),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(110,231,210,0.16),transparent_45%)]"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[28px] bg-[radial-gradient(circle_at_90%_0%,rgba(255,255,255,0.08),transparent_45%),radial-gradient(circle_at_10%_100%,rgba(255,255,255,0.08),transparent_45%)]"
           />
           <NextStep href={`/week/${context.id}`} icon="calendar" title="Plan my week (Monday Sort)" body="Pour it all in. 4 AI agents help you cut it down." primary />
           <NextStep
@@ -102,13 +102,13 @@ function NextStep({ href, icon, title, body, primary = false }: { href: string; 
       href={href}
       className={`group flex items-center gap-4 rounded-[22px] p-4 pr-5 text-charcoal backdrop-blur-xl transition-[box-shadow,background-color] ${
         primary
-          ? "bg-white/55 shadow-[0_0_0_1.5px_rgba(28,207,106,0.7),0_0_0_6px_rgba(28,207,106,0.10),0_22px_44px_-26px_rgba(28,207,106,0.75)] hover:bg-white/75"
-          : "bg-white/50 shadow-[0_0_0_1px_rgba(23,25,35,0.07),0_16px_32px_-28px_rgba(23,25,35,0.4)] hover:bg-white/75 hover:shadow-[0_0_0_1px_rgba(23,25,35,0.18),0_16px_32px_-28px_rgba(23,25,35,0.4)]"
+          ? "bg-surface/55 shadow-[0_0_0_1.5px_rgba(255,255,255,0.7),0_0_0_6px_rgba(255,255,255,0.10),0_22px_44px_-26px_rgba(255,255,255,0.75)] hover:bg-surface/75"
+          : "bg-surface/50 shadow-[0_0_0_1px_rgba(23,25,35,0.07),0_16px_32px_-28px_rgba(23,25,35,0.4)] hover:bg-surface/75 hover:shadow-[0_0_0_1px_rgba(23,25,35,0.18),0_16px_32px_-28px_rgba(23,25,35,0.4)]"
       }`}
     >
       <span
         className={`grid size-11 shrink-0 place-items-center rounded-2xl ring-1 ${
-          primary ? "bg-electric/15 text-electric-ink ring-electric/35" : "bg-white/70 text-slate ring-charcoal/[0.07]"
+          primary ? "bg-electric/15 text-electric-ink ring-electric/35" : "bg-surface/70 text-slate ring-charcoal/[0.07]"
         }`}
       >
         <Icon name={icon} className="size-[18px]" />

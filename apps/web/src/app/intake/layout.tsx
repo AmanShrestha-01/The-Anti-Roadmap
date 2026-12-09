@@ -7,8 +7,8 @@ export default function IntakeLayout({ children }: LayoutProps<"/intake">) {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[620px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]"
       >
-        <div className="absolute -right-[10%] -top-[30%] size-[60vw] max-w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(110,231,210,0.4),transparent)] blur-2xl" />
-        <div className="absolute -left-[15%] top-[10%] size-[45vw] max-w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(249,214,107,0.3),transparent)] blur-2xl" />
+        <div className="absolute -right-[10%] -top-[30%] size-[60vw] max-w-[760px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.08),transparent)] blur-2xl" />
+        <div className="absolute -left-[15%] top-[10%] size-[45vw] max-w-[560px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.05),transparent)] blur-2xl" />
       </div>
       <SiteBar>
         <span className="rounded-full bg-electric-soft px-3 py-1.5 text-xs font-semibold text-electric-ink">Your company</span>

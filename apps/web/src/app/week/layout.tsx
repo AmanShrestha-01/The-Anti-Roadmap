@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { themeColor: "#fbfbfd", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 export default async function WeekLayout({ children }: LayoutProps<"/week">) {
   const ai = await getAiStatus();

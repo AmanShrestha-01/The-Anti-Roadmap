@@ -11,7 +11,7 @@ import { Wordmark } from "@/components/demo/frame";
 export function SiteBar({ children, nav }: { children?: ReactNode; nav?: ReactNode }) {
   return (
     <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-charcoal/[0.07] bg-white/75 pl-3 pr-2 shadow-[0_12px_40px_-20px_rgba(23,25,35,0.35)] backdrop-blur-xl sm:pl-4">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full border border-charcoal/[0.07] bg-surface/75 pl-3 pr-2 shadow-[0_12px_40px_-20px_rgba(23,25,35,0.35)] backdrop-blur-xl sm:pl-4">
         <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="The Anti-Roadmap home">
           <Mark className="size-7 text-charcoal" />
           <span className="hidden sm:inline">

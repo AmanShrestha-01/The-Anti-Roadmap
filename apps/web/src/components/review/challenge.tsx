@@ -157,7 +157,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, ease: EASE }}
       aria-label={`Reconsideration ${round.round}`}
-      className={`${card} border border-electric/20 bg-white p-6 sm:p-8`}
+      className={`${card} border border-electric/20 bg-surface p-6 sm:p-8`}
     >
       <div className="flex flex-wrap items-center gap-2">
         <LiveLabel model={modelDisplayName(round.model)} />
@@ -178,7 +178,7 @@ export function ReconsiderationCard({ round }: { round: Reconsideration }) {
         <VerdictBadge verdict={r.verdict} size="lg" />
         <span className="font-display text-2xl font-bold tracking-[-0.015em]">{VERDICT_PLAIN[r.verdict]}</span>
         <span
-          className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-charcoal" : "bg-charcoal/10 text-charcoal"}`}
+          className={`rounded-full px-3 py-1 text-xs font-semibold ${round.verdict_changed ? "bg-electric text-black" : "bg-white/10 text-charcoal"}`}
         >
           {round.verdict_changed ? `Changed from ${round.previous_verdict}` : `Unchanged: still ${r.verdict}`}
         </span>
@@ -265,7 +265,7 @@ function List({ items }: { items: readonly string[] }) {
     <ul className="mt-1 space-y-1.5">
       {items.map((item, i) => (
         <li key={i} className="flex gap-2.5">
-          <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-charcoal/30" />
+          <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-raised/30" />
           <span className="min-w-0">{item}</span>
         </li>
       ))}

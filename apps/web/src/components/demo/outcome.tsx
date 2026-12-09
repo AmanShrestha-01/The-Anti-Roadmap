@@ -41,7 +41,7 @@ export function Outcome() {
       : state === "over"
         ? { segments: OVER_WEEK, scale: HOURS.plannedWithProposal }
         : { segments: CURRENT_WEEK, scale: HOURS.capacity };
-  const stateTone = state === "over" ? "bg-cut text-white" : state === "fits" ? "bg-go text-white" : "bg-charcoal text-white";
+  const stateTone = state === "over" ? "bg-cut text-black" : state === "fits" ? "bg-go text-black" : "bg-raised text-white";
 
   return (
     <div className="mx-auto w-full max-w-6xl px-5 pb-24 pt-28 sm:pt-32">
@@ -119,7 +119,7 @@ export function Outcome() {
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.25 }}
-          className={`${card} bg-charcoal p-6 text-white sm:p-8`}
+          className={`${card} bg-raised p-6 text-white sm:p-8`}
           aria-labelledby="next-title"
         >
           <h2 id="next-title" className="kicker font-sans text-white/60">

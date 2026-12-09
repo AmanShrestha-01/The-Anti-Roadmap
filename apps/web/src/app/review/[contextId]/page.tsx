@@ -82,7 +82,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/r
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-baseline gap-2 rounded-full border border-rule bg-white px-3.5 py-1.5">
+    <div className="flex items-baseline gap-2 rounded-full border border-rule bg-surface px-3.5 py-1.5">
       <dt className="text-sm font-semibold text-quiet">{label}</dt>
       <dd className="font-medium text-charcoal">{children}</dd>
     </div>

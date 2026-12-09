@@ -26,7 +26,7 @@ export function SetupVisual({
   return (
     <aside className="relative overflow-hidden rounded-[32px] bg-[#07090b] p-6 text-white sm:p-8">
       <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
-      <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-electric/15 blur-[90px]" />
+      <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-white/[0.08] blur-[90px]" />
       <p className="relative inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1.5 text-xs font-medium text-white/70 ring-1 ring-white/10">
         <span className="size-1.5 animate-pulse rounded-full bg-electric" />
         {current ? `${REVIEWERS[current.agent].name} (${REVIEWERS[current.agent].role}) reads this step` : "Ready for your agents"}
@@ -57,7 +57,7 @@ export function SetupVisual({
               )}
               <span
                 className={`relative grid size-9 shrink-0 place-items-center rounded-full ring-1 transition-all duration-500 ${
-                  here ? "ring-electric shadow-[0_0_24px_rgba(28,207,106,0.45)]" : done ? "ring-electric/50" : "opacity-40 ring-white/15"
+                  here ? "ring-electric shadow-[0_0_24px_rgba(255,255,255,0.45)]" : done ? "ring-electric/50" : "opacity-40 ring-white/15"
                 }`}
               >
                 <AgentIcon role={s.agent} className="size-9 rounded-full" />

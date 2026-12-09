@@ -126,7 +126,7 @@ export function Evaluate() {
                 setValues({ ...SAMPLE_INITIATIVE });
                 setErrors({});
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-xs font-semibold text-charcoal transition-transform disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-xs font-semibold text-black transition-transform disabled:opacity-50"
             >
               <Icon name="spark" className="size-3.5" />
               Use sample initiative
@@ -165,7 +165,7 @@ export function Evaluate() {
                   type="button"
                   aria-label="One hour less"
                   onClick={() => set("effort", String(Math.max(1, Math.floor(Number(effort) || 1) - 1)))}
-                  className="grid size-12 shrink-0 place-items-center rounded-2xl border border-rule bg-white text-slate transition-colors hover:border-charcoal/30 hover:text-charcoal"
+                  className="grid size-12 shrink-0 place-items-center rounded-2xl border border-rule bg-surface text-slate transition-colors hover:border-charcoal/30 hover:text-charcoal"
                 >
                   <Icon name="minus" />
                 </button>
@@ -183,7 +183,7 @@ export function Evaluate() {
                   type="button"
                   aria-label="One hour more"
                   onClick={() => set("effort", String(Math.min(80, Math.floor(Number(effort) || 0) + 1)))}
-                  className="grid size-12 shrink-0 place-items-center rounded-2xl border border-rule bg-white text-slate transition-colors hover:border-charcoal/30 hover:text-charcoal"
+                  className="grid size-12 shrink-0 place-items-center rounded-2xl border border-rule bg-surface text-slate transition-colors hover:border-charcoal/30 hover:text-charcoal"
                 >
                   <Icon name="plus" />
                 </button>
@@ -204,7 +204,7 @@ export function Evaluate() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: EASE, delay: 0.2 }}
-            className={`${card} overflow-hidden bg-charcoal p-6 text-white`}
+            className={`${card} overflow-hidden bg-raised p-6 text-white`}
           >
             <div aria-hidden className="absolute -right-12 -top-12 size-44 rounded-full bg-electric/50 blur-3xl" />
             <p className="relative text-sm font-semibold text-white/60">Preview</p>
@@ -226,7 +226,7 @@ export function Evaluate() {
               <span className="rounded-full bg-white/10 px-3 py-1.5 font-mono">
                 {effort ? `${effort} h requested` : "— h requested"}
               </span>
-              <span className="rounded-full bg-sun px-3 py-1.5 font-mono text-charcoal">{HOURS.remaining} h free</span>
+              <span className="rounded-full bg-sun px-3 py-1.5 font-mono text-black">{HOURS.remaining} h free</span>
             </div>
           </motion.div>
 
@@ -252,7 +252,7 @@ export function Evaluate() {
                     >
                       <AgentIcon role={role.toLowerCase() as ReviewerRole} className="size-9 rounded-lg" />
                       {done ? (
-                        <span className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-go text-white ring-2 ring-white">
+                        <span className="absolute -bottom-1 -right-1 grid size-4 place-items-center rounded-full bg-go text-black ring-2 ring-white">
                           <Icon name="check" className="size-2.5" />
                         </span>
                       ) : null}

@@ -31,7 +31,7 @@ export function Tilt({
   const rotateY = useSpring(useTransform(px, [0, 1], [-max, max]), spring);
   const gx = useTransform(px, (v) => `${v * 100}%`);
   const gy = useTransform(py, (v) => `${v * 100}%`);
-  const light = useMotionTemplate`radial-gradient(420px circle at ${gx} ${gy}, rgba(255,255,255,0.28), transparent 45%)`;
+  const light = useMotionTemplate`radial-gradient(420px circle at ${gx} ${gy}, rgba(255,255,255,0.08), transparent 45%)`;
   const glow = useSpring(0, { stiffness: 200, damping: 30 });
 
   const move = (e: PointerEvent<HTMLDivElement>) => {

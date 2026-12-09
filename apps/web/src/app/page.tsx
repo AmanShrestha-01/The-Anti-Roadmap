@@ -4,7 +4,7 @@ import { Home } from "@/components/home/home";
 import { modelWithProvider } from "@/lib/review/present";
 import { getAiStatus } from "@/lib/strategic-context/api-client";
 
-export const viewport: Viewport = { themeColor: "#fbfbfd", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 /** Rendered per request: the model's name comes from the API, never from this file. */
 export default async function HomePage() {

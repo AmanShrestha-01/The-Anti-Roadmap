@@ -349,10 +349,14 @@ Presentation only; no new features and no change to the API.
 
 ### 3D visuals and hardening 🔍 (built locally, awaiting review)
 
-- A real 3D week box (three.js, React Three Fiber) in the landing hero and beside the
-  Monday Sort: five tasks drop in, overflow glows red, and the sort sends some to Later.
-  It loads lazily in the browser only, pauses off screen, holds still under reduced
-  motion, and runs only on hardware-accelerated WebGL; elsewhere the dot form stays.
+- A dark monochrome theme (ADR-037): black surfaces, white text and buttons; only the
+  verdicts keep colour. Page transitions with React's `<ViewTransition>`.
+- One shared WebGL 2 dot scene behind every page that morphs between per-page forms
+  (the week box on the landing and the Monday Sort). The cursor pushes the dots and
+  dissolves the form into a dot matrix; a click scatters it. It adapts its quality,
+  pauses in hidden tabs, holds still under reduced motion and is absent on software
+  WebGL. three.js and React Three Fiber are removed.
+- The Monday Sort and review week box follows the cursor and can be dragged to turn.
 - Cards on the landing tilt toward the mouse (Motion); touch and reduced motion stay flat.
 - A Content-Security-Policy in production, `frame-ancestors 'none'`, a wider
   Permissions-Policy and `Cross-Origin-Opener-Policy: same-origin`.

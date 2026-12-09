@@ -14,7 +14,7 @@ An AI team that helps first-time founders decide what to **DO**, **DEFER** or **
 
 Built for the **HETIC AI Agents for Founders Challenge 2026**.
 
-![The Anti-Roadmap home page: "Every great company said no to almost everything", beside a 3D glass week box overflowing in red at "24 of 15 h · 9 h over"](docs/images/hero.png)
+![The Anti-Roadmap home page: "Every great company said no to almost everything", on black, beside a 3D week box made of points that dissolves into a white dot matrix](docs/images/hero.png)
 
 </div>
 
@@ -95,7 +95,7 @@ prompts are built from those files, so the rules you read are the rules the agen
 
 | Setup: each answer sets up the next question | Monday Sort: see the overload |
 | --- | --- |
-| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort for the sample company Pawtrail: six tasks, one with the founder's note and a must-do pin, totalling 19 hours against a 15-hour week, shown as an overflowing 3D box](docs/images/monday-sort.png) |
+| ![Setup step 3 of 4, "Your week", opening with "Getting from 6 paying walkers to 20 paying walkers takes time", beside the thread of earlier answers](docs/images/setup.png) | ![Monday Sort for the sample company Pawtrail: six tasks, one with the founder's note and a must-do pin, totalling 19 hours against a 15-hour week, shown as an overflowing 3D box you can drag to turn](docs/images/monday-sort.png) |
 
 ![A sorted week for the sample company Pawtrail: the bottleneck, what the week is for, and the numbered steps the four agents took, beside the 3D week box at 10 of 15 hours with two tasks moved to Later](docs/images/sorted.png)
 
@@ -133,11 +133,11 @@ flowchart LR
 | Layer | Technology |
 | --- | --- |
 | **Frontend** | Next.js 16 (App Router, Server Components, Server Actions), React 19, TypeScript (strict), Tailwind CSS v4 |
-| **Motion and visuals** | Motion (Framer Motion) for transitions; three.js with React Three Fiber for the 3D week box (lazy-loaded, hardware WebGL only); a custom Canvas 2D ray-marched dot-matrix renderer as its fallback; 3D tilt cards |
+| **Motion and visuals** | Motion (Framer Motion) and React `<ViewTransition>` for transitions; one raw WebGL 2 point-cloud scene shared by every page (hardware WebGL only, adaptive quality); GPU ray-marched dot fields; a draggable CSS 3D week box; 3D tilt cards |
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface. Gemini (`gemini-3.5-flash-lite`, a week sorted in about 25 s), Groq (`openai/gpt-oss-120b`) or OpenAI, chosen by environment variables, with no automatic fallback between them |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (534 tests, with fake models), `node --test` (112 web unit tests), Playwright (27 browser tests against the real API and web app); `npm audit` and `pip-audit` in CI |
+| **Testing** | pytest (534 tests, with fake models), `node --test` (117 web unit tests), Playwright (27 browser tests against the real API and web app); `npm audit` and `pip-audit` in CI |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 

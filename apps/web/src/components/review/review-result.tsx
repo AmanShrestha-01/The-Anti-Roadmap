@@ -74,7 +74,7 @@ export function ReviewResult({
           {review.validation.revisions > 0 ? <Pill>Revised once after failing a check</Pill> : null}
         </div>
         {r.uncertainty.reasons.length ? <Bullets items={r.uncertainty.reasons} className="mt-4" /> : null}
-        <p className="mt-6 rounded-2xl bg-white/70 px-4 py-3 text-sm text-slate">{review.disclaimer}</p>
+        <p className="mt-6 rounded-2xl bg-surface/70 px-4 py-3 text-sm text-slate">{review.disclaimer}</p>
         {children}
       </motion.section>
 
@@ -117,7 +117,7 @@ export function ReviewResult({
 
       <Reviewers review={review} />
 
-      <details className="group rounded-[28px] bg-white/40 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8">
+      <details className="group rounded-[28px] bg-surface/40 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
           <span>
             <span className="block text-xl font-semibold tracking-tight">The full reasoning</span>
@@ -352,7 +352,7 @@ function Bullets({ items, className = "" }: { items: readonly string[]; classNam
     <ul className={`space-y-2 text-[15px] leading-relaxed text-slate ${className}`}>
       {items.map((item, i) => (
         <li key={i} className="flex gap-2.5">
-          <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-charcoal/30" />
+          <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-raised/30" />
           <span className="min-w-0">{item}</span>
         </li>
       ))}

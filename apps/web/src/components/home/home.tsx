@@ -19,7 +19,6 @@ import {
   workingToday,
   type MondayPile,
 } from "@/content/home";
-import { HeroVisual } from "@/components/three/hero-visual";
 import { DotField } from "@/components/visual/dot-field";
 import { Depth, Tilt } from "@/components/visual/tilt";
 
@@ -34,8 +33,8 @@ import { SectionLink, SiteShell } from "./shell";
 
 const PLACE: Record<MondayPile, CubePlace> = { "this-week": "in", later: "aside", drop: "gone" };
 const ALL = mondayExample.tasks.map((t) => t.id);
-const PILE_TONE: Record<MondayPile, string> = { "this-week": "bg-go text-white", later: "bg-sun text-charcoal", drop: "bg-cut text-white" };
-const VERB_TONE = { DO: "bg-go text-white", DEFER: "bg-sun text-charcoal", DROP: "bg-cut text-white" } as const;
+const PILE_TONE: Record<MondayPile, string> = { "this-week": "bg-go text-black", later: "bg-sun text-black", drop: "bg-cut text-black" };
+const VERB_TONE = { DO: "bg-go text-black", DEFER: "bg-sun text-black", DROP: "bg-cut text-black" } as const;
 
 function MondayCube() {
   const [ids, setIds] = useState<string[]>([]);
@@ -80,7 +79,7 @@ function MondayCube() {
                   whileHover={{ scale: 1.05, rotate: on ? 0 : -1.5 }}
                   whileTap={{ scale: 0.9 }}
                   className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
-                    on ? "border-charcoal bg-charcoal text-white" : "border-charcoal/10 bg-white text-charcoal hover:border-charcoal/40"
+                    on ? "border-charcoal bg-raised text-white" : "border-charcoal/10 bg-surface text-charcoal hover:border-charcoal/40"
                   }`}
                 >
                   <span className={`size-2.5 rounded-full ${FLAT_TONE[t.tone]}`} aria-hidden />
@@ -128,7 +127,7 @@ function MondayCube() {
             {mondayExample.tasks
               .filter((t) => ids.includes(t.id))
               .map((t) => (
-                <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-white/90 px-3.5 py-2.5 text-left ring-1 ring-charcoal/[0.06] backdrop-blur">
+                <li key={t.id} className="flex items-center gap-3 rounded-2xl bg-surface/90 px-3.5 py-2.5 text-left ring-1 ring-charcoal/[0.06] backdrop-blur">
                   <span className={`size-2.5 shrink-0 rounded-full ${FLAT_TONE[t.tone]}`} aria-hidden />
                   <span className="min-w-0 flex-1 text-sm font-medium text-charcoal">{t.label}</span>
                   <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${PILE_TONE[t.pile]}`}>
@@ -145,57 +144,62 @@ function MondayCube() {
 
 function Hero({ model }: { model: string | null }) {
   return (
-    <section className="px-3 pt-4 sm:px-5">
-      <div className="relative mx-auto min-h-[min(880px,94svh)] max-w-[1400px] overflow-hidden rounded-[36px] bg-[#07090b] text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
-        <div aria-hidden className="absolute -right-40 top-10 size-[560px] rounded-full bg-electric/10 blur-[120px]" />
-        <HeroVisual className="absolute inset-x-0 top-0 h-[48svh] sm:h-[60svh] lg:inset-y-0 lg:left-[50%] lg:right-0 lg:h-auto" />
-
-        <div className="pointer-events-none absolute inset-x-6 top-6 flex justify-between text-sm font-semibold text-white/45 sm:inset-x-8">
-          <span>The Anti-Roadmap</span>
-          <span className="hidden sm:inline">4 AI agents · DO / DEFER / DROP</span>
-        </div>
-
-        <div className="relative z-10 flex min-h-[min(880px,94svh)] flex-col justify-end px-6 pb-10 pt-[44svh] sm:px-10 sm:pt-[58svh] sm:pb-14 md:pt-28 lg:w-[58%] lg:justify-center lg:px-14">
-          <h1 className="text-[clamp(2.6rem,5.6vw,5.4rem)] font-bold leading-[0.98] tracking-[-0.012em]">
+    <section className="relative px-6 sm:px-10">
+      {/* The dot form itself is the site-wide scene (components/scene), drawn behind this. */}
+      <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-[1320px] flex-col justify-end pb-14 pt-[46svh] sm:pt-[52svh] md:justify-center md:pt-16 lg:pb-24">
+        <div className="lg:max-w-[46%]">
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: EASE, delay: 0.05 }}
+            className="flex items-center gap-2 text-sm font-medium text-white/60"
+          >
+            <span className="font-semibold text-white">The Anti-Roadmap</span>
+            <span aria-hidden>×</span>
+            <span>4 AI agents</span>
+          </motion.p>
+          <h1 className="mt-5 text-[clamp(2.6rem,5.4vw,5rem)] font-semibold leading-[1.02] tracking-[-0.035em]">
             <MaskLine delay={0.15}>Every great company</MaskLine>{" "}
             <MaskLine delay={0.27}>
-              said <span className="text-[#ff6a55] [text-shadow:0_0_40px_rgba(224,68,47,0.5)]">no</span> to
+              said <span className="text-[#ff6a55]">no</span> to
             </MaskLine>{" "}
             <MaskLine delay={0.39}>
-              <span className="text-white/45">almost everything.</span>
+              <span className="text-white/40">almost everything.</span>
             </MaskLine>
           </h1>
 
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.6 }}>
-            <p className="mt-7 max-w-md text-xl leading-snug text-white/75 sm:text-2xl">
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.6 }}>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-white/60">
               Build yours, one focused week at a time. Your 4 AI agents help you cut the rest.
             </p>
-            <p className="mt-8 flex flex-wrap items-center gap-2 text-white/70">
+            <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-white/60">
               <span className="sr-only">Every new idea gets one answer: </span>
               {(["DO", "DEFER", "DROP"] as const).map((v) => (
-                <span key={v} className={`rounded-full px-3.5 py-1 text-sm font-extrabold tracking-wide ${VERB_TONE[v]}`}>
+                <span key={v} className={`rounded-full px-3 py-0.5 text-xs font-bold tracking-wide ${VERB_TONE[v]}`}>
                   {v}
                 </span>
               ))}
               <span className="ml-1">You decide.</span>
             </p>
-            <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <div className="mt-9 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
               <Link href="/intake" className={btnHero}>
                 Get started
-                <Icon name="arrow" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
+                <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
               </Link>
               <SectionLink id="team" className={ghost}>
                 Meet your AI agents
               </SectionLink>
             </div>
-            <p className="mt-8 flex items-center gap-2 text-sm font-semibold text-white/45">
-              <span className={`size-2 rounded-full ${model ? "animate-pulse bg-electric" : "bg-white/30"}`} aria-hidden />
-              {model ? <span>Live AI · {model}</span> : <span className="normal-case tracking-normal">The AI review is switched off on this server right now.</span>}
+            <p className="mt-8 flex items-center gap-2 text-xs font-medium text-white/40">
+              <span className={`size-1.5 rounded-full ${model ? "animate-pulse bg-white" : "bg-white/30"}`} aria-hidden />
+              {model ? <span>Live AI · {model}</span> : <span>The AI review is switched off on this server right now.</span>}
             </p>
           </motion.div>
         </div>
       </div>
+      <p className="pointer-events-none absolute bottom-6 right-6 hidden text-xs text-white/30 lg:block sm:right-10">
+        Move the cursor across the form. Click empty space to scatter it.
+      </p>
     </section>
   );
 }
@@ -242,10 +246,11 @@ function Team() {
   );
 }
 
+// Dark cards; the verdict's colour is only on its word and its light, like the theme.
 const ANSWERS = [
-  { v: "DO", line: "Worth it. Now.", tone: "bg-go text-white" },
-  { v: "DEFER", line: "Good idea. Later.", tone: "bg-sun text-charcoal" },
-  { v: "DROP", line: "Not worth your week.", tone: "bg-cut text-white" },
+  { v: "DO", line: "Worth it. Now.", tone: "text-go", glow: "bg-[radial-gradient(circle_at_20%_0%,rgba(74,222,128,0.16),transparent_60%)]" },
+  { v: "DEFER", line: "Good idea. Later.", tone: "text-sun", glow: "bg-[radial-gradient(circle_at_20%_0%,rgba(250,204,21,0.14),transparent_60%)]" },
+  { v: "DROP", line: "Not worth your week.", tone: "text-cut", glow: "bg-[radial-gradient(circle_at_20%_0%,rgba(248,113,113,0.16),transparent_60%)]" },
 ] as const;
 
 function Answers() {
@@ -256,14 +261,14 @@ function Answers() {
           <Reveal as="li" key={a.v} delay={i * 0.08} className="h-full">
             <Tilt className="h-full" rounded="rounded-[32px]" max={11}>
               <div
-                className={`flex h-full flex-col justify-between gap-16 rounded-[32px] p-8 shadow-[0_30px_60px_-30px_rgba(23,25,35,0.45)] [transform-style:preserve-3d] sm:p-10 ${a.tone}`}
+                className={`relative flex h-full flex-col justify-between gap-16 overflow-hidden rounded-[32px] bg-surface p-8 ring-1 ring-white/10 [transform-style:preserve-3d] sm:p-10 ${a.glow}`}
               >
                 <Depth z={50}>
-                  <VerdictGlyph verdict={a.v} className="size-10 drop-shadow-[0_8px_12px_rgba(0,0,0,0.25)]" />
+                  <VerdictGlyph verdict={a.v} className="size-10" />
                 </Depth>
                 <Depth z={30}>
-                  <p className="font-display text-5xl font-bold tracking-[-0.022em] sm:text-6xl">{a.v}</p>
-                  <p className="mt-2 text-lg">{a.line}</p>
+                  <p className={`font-display text-5xl font-semibold tracking-[-0.035em] sm:text-6xl ${a.tone}`}>{a.v}</p>
+                  <p className="mt-2 text-lg text-white/60">{a.line}</p>
                 </Depth>
               </div>
             </Tilt>
@@ -280,7 +285,7 @@ const STEP_LOOK: Record<(typeof howItWorks)[number]["step"], { icon: IconName; t
   "02": { icon: "calendar", tone: "bg-go-soft text-go" },
   "03": { icon: "users", tone: "bg-lavender-soft text-charcoal" },
   "04": { icon: "question", tone: "bg-sun-soft text-charcoal" },
-  "05": { icon: "check", tone: "bg-charcoal text-electric" },
+  "05": { icon: "check", tone: "bg-raised text-electric" },
 };
 
 function HowItWorks() {
@@ -297,7 +302,7 @@ function HowItWorks() {
           {howItWorks.map((item, i) => (
             <Reveal as="li" key={item.step} delay={i * 0.08} className="h-full">
               <Tilt className="h-full">
-                <div className="flex h-full flex-col rounded-[28px] bg-white p-7 shadow-[0_24px_50px_-30px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] [transform-style:preserve-3d]">
+                <div className="flex h-full flex-col rounded-[28px] bg-surface p-7 shadow-[0_24px_50px_-30px_rgba(23,25,35,0.35)] ring-1 ring-charcoal/[0.06] [transform-style:preserve-3d]">
                   <Depth z={40} className="flex items-center justify-between">
                     <span className={`grid size-12 place-items-center rounded-2xl shadow-[0_10px_20px_-10px_rgba(23,25,35,0.4)] ${STEP_LOOK[item.step].tone}`}>
                       <Icon name={STEP_LOOK[item.step].icon} className="size-5" />
@@ -352,7 +357,7 @@ function UnderTheHood() {
                 viewport={{ once: true, margin: "-60px" }}
                 transition={{ duration: 0.5, ease: EASE, delay: i * 0.06 }}
                 className={`relative flex flex-col rounded-[24px] p-5 ring-1 ${
-                  node.who === "you" ? "bg-electric text-charcoal ring-electric" : "bg-white/[0.05] ring-white/10"
+                  node.who === "you" ? "bg-electric text-black ring-electric" : "bg-white/[0.05] ring-white/10"
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -360,17 +365,17 @@ function UnderTheHood() {
                     <AgentIcon role={node.who} className="size-10 rounded-xl" />
                   ) : (
                     <span
-                      className={`grid size-10 place-items-center rounded-xl ${node.who === "you" ? "bg-charcoal text-electric" : "bg-white/10 text-electric"}`}
+                      className={`grid size-10 place-items-center rounded-xl ${node.who === "you" ? "bg-black text-white" : "bg-white/10 text-electric"}`}
                     >
                       {icon ? <Icon name={icon} className="size-5" /> : null}
                     </span>
                   )}
-                  <span className={`font-mono text-xs ${node.who === "you" ? "text-charcoal" : "text-white/50"}`}>
+                  <span className={`font-mono text-xs ${node.who === "you" ? "text-black/50" : "text-white/50"}`}>
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
                 <h3 className="mt-6 text-xl font-bold tracking-[-0.015em]">{node.name}</h3>
-                <p className={`mt-1.5 text-[15px] leading-relaxed ${node.who === "you" ? "text-charcoal/75" : "text-white/60"}`}>{node.does}</p>
+                <p className={`mt-1.5 text-[15px] leading-relaxed ${node.who === "you" ? "text-black/70" : "text-white/60"}`}>{node.does}</p>
               </motion.li>
             );
           })}
@@ -393,7 +398,7 @@ function Today() {
   return (
     <section id="today" className="scroll-mt-24 px-5 pb-20 sm:pb-28">
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 lg:grid-cols-3">
-        <Reveal className="rounded-[32px] bg-charcoal p-8 text-white sm:p-10 lg:col-span-2">
+        <Reveal className="rounded-[32px] bg-raised p-8 text-white sm:p-10 lg:col-span-2">
           <Eyebrow className="text-white/50">Works today</Eyebrow>
           <ul className="mt-6 flex flex-wrap gap-2">
             {workingToday.map((title) => (
@@ -404,11 +409,11 @@ function Today() {
             ))}
           </ul>
         </Reveal>
-        <Reveal className="rounded-[32px] bg-sun p-8 sm:p-10" delay={0.1}>
-          <Eyebrow className="!text-charcoal">Coming next</Eyebrow>
+        <Reveal className="rounded-[32px] bg-surface p-8 ring-1 ring-sun/30 sm:p-10" delay={0.1}>
+          <Eyebrow className="!text-sun">Coming next</Eyebrow>
           <ul className="mt-6 flex flex-wrap gap-2">
             {comingNext.map((title) => (
-              <li key={title} className="rounded-full bg-charcoal/10 px-4 py-2 font-medium">
+              <li key={title} className="rounded-full bg-sun/10 px-4 py-2 font-medium text-sun">
                 {title}
               </li>
             ))}
@@ -422,7 +427,7 @@ function Today() {
 function Closing({ secondary }: { secondary: ReactNode }) {
   return (
     <section className="relative overflow-hidden px-5 pb-28">
-      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-charcoal px-6 py-24 text-center text-white sm:px-12 sm:py-32">
+      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-raised px-6 py-24 text-center text-white sm:px-12 sm:py-32">
         <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1.2px)] bg-[length:7px_7px]" aria-hidden />
         <DotField shape="torus" cell={6} size={0.95} className="absolute inset-0 opacity-40" speed={0.6} />
         <h2 className="relative mx-auto max-w-4xl text-[clamp(2.2rem,5vw,4.4rem)] font-bold leading-[0.95] tracking-[-0.012em]">
@@ -431,7 +436,7 @@ function Closing({ secondary }: { secondary: ReactNode }) {
         <div className="relative mt-12 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/intake"
-            className="group inline-flex items-center gap-3 rounded-full bg-electric px-9 py-5 text-[15px] caps text-charcoal ring-4 ring-electric/20 transition-transform duration-300 hover:scale-[1.03]"
+            className="group inline-flex items-center gap-3 rounded-full bg-electric px-9 py-5 text-[15px] caps text-black ring-4 ring-electric/20 transition-transform duration-300 hover:scale-[1.03]"
           >
             Get started
             <Icon name="arrow" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
@@ -443,7 +448,7 @@ function Closing({ secondary }: { secondary: ReactNode }) {
   );
 }
 
-const ghost = "rounded-full px-6 py-4 text-[13px] caps text-white ring-2 ring-white/30 transition-colors hover:bg-white/10";
+const ghost = "rounded-full px-5 py-3 text-[15px] text-white/80 ring-1 ring-white/20 transition-colors hover:bg-white/[0.06] hover:text-white";
 
 export function Home({ model }: { model: string | null }) {
   return (

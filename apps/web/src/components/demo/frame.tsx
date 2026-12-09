@@ -38,7 +38,7 @@ function JourneyNav({ pathname }: { pathname: string }) {
                 {active ? (
                   <motion.span
                     layoutId="journey-pill"
-                    className="absolute inset-0 rounded-full bg-white shadow-[0_2px_10px_-2px_rgba(23,25,35,0.18)] ring-1 ring-charcoal/5"
+                    className="absolute inset-0 rounded-full bg-surface shadow-[0_2px_10px_-2px_rgba(23,25,35,0.18)] ring-1 ring-charcoal/5"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
                   />
                 ) : null}
@@ -69,16 +69,16 @@ export function DemoFrame({ children }: { children: ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="demo-root relative isolate flex min-h-svh flex-1 flex-col bg-cloud font-sans text-charcoal antialiased">
+      <div className="demo-root relative isolate flex min-h-svh flex-1 flex-col font-sans text-charcoal antialiased">
         <a
           href="#demo-main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-charcoal focus:px-4 focus:py-2 focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-raised focus:px-4 focus:py-2 focus:text-white"
         >
           Skip to content
         </a>
 
         <header className="fixed inset-x-0 top-0 z-40 px-3 pt-3 sm:px-5">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full border border-charcoal/[0.07] bg-white/75 pl-3 pr-2 shadow-[0_12px_40px_-20px_rgba(23,25,35,0.35)] backdrop-blur-xl sm:gap-4 sm:pl-4">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 rounded-full border border-charcoal/[0.07] bg-surface/75 pl-3 pr-2 shadow-[0_12px_40px_-20px_rgba(23,25,35,0.35)] backdrop-blur-xl sm:gap-4 sm:pl-4">
             <Link href="/demo" className="flex shrink-0 items-center gap-2" aria-label="Anti-Roadmap prototype home">
               <Mark className="size-7 text-charcoal" />
               <span className="hidden sm:inline">
@@ -109,7 +109,7 @@ export function DemoFrame({ children }: { children: ReactNode }) {
               {landing ? (
                 <Link
                   href="/demo/dashboard"
-                  className="rounded-full bg-charcoal px-4 py-2 text-[12px] caps text-white transition-colors hover:bg-electric hover:text-charcoal"
+                  className="rounded-full bg-white px-4 py-2 text-[12px] caps text-black transition-colors hover:bg-neutral-200 hover:text-black"
                 >
                   Open prototype
                 </Link>

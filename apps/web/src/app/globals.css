@@ -1,54 +1,56 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. One bright theme across the site (ADR-025): the "paper" names used by
- * the setup and capacity pages now hold the bright palette's values, so every page reads
- * as the same product. Three semantic colours are reserved for DO / DEFER / DROP.
+ * Design tokens: a dark, monochrome theme (ADR-037). White on black, greys for
+ * hierarchy, and colour only where it carries meaning: DO / DEFER / DROP (green, yellow,
+ * red) and form errors. The token names are the old light theme's, kept so every page
+ * changed at once; their values are now the dark ones.
  */
 @theme {
-  --color-paper: #fbfbfd;
-  --color-paper-2: #f4f3ef;
-  --color-ink: #171923;
-  --color-ink-soft: #464c61;
-  --color-muted: #5f6578;
-  --color-line: #e4e4ec;
+  /* Surfaces, darkest to lightest. */
+  --color-paper: #000000;
+  --color-paper-2: #0a0a0a;
+  --color-surface: #0b0b0b;
+  --color-raised: #161616;
 
-  --color-do: #1d6b45;
-  --color-do-soft: #e2efe6;
-  --color-defer: #855600;
-  --color-defer-soft: #f5e8cc;
-  --color-drop: #a8241b;
-  --color-drop-soft: #f6dfdb;
-  --color-drop-bright: #e0442f;
+  /* Text and lines. */
+  --color-ink: #ededed;
+  --color-ink-soft: #b4b4b4;
+  --color-muted: #8f8f8f;
+  --color-line: #242424;
+
+  --color-do: #4ade80;
+  --color-do-soft: #0e2618;
+  --color-defer: #facc15;
+  --color-defer-soft: #2a230a;
+  --color-drop: #f87171;
+  --color-drop-soft: #2c1111;
+  --color-drop-bright: #ef4444;
 
   /* Form errors. Deliberately not the DROP red: verdict colours carry meaning. */
-  --color-error: #9b1c4a;
-  --color-error-soft: #f7e1e9;
+  --color-error: #fb7185;
+  --color-error-soft: #2b1019;
 
-  /*
-   * Prototype (/demo): a bright, editorial theme. Separate names, so nothing else
-   * changes. Verdict colours always travel with an icon, a shape and a word.
-   */
-  --color-cloud: #fbfbfd;
-  --color-shell: #f4f3ef;
-  --color-charcoal: #171923;
-  --color-slate: #464c61;
-  --color-quiet: #5f6578;
-  --color-rule: #e4e4ec;
-  /* Brand: a bright green. Text in green uses electric-ink, which keeps AA contrast. */
-  --color-electric: #1ccf6a;
-  --color-electric-deep: #12b158;
-  --color-electric-ink: #0a7a3f;
-  --color-electric-soft: #dcfae8;
-  /* Was purple; now aqua. The token keeps its name so the cube's tones stay stable. */
-  --color-lavender: #6ee7d2;
-  --color-lavender-soft: #d9faf3;
-  --color-sun: #f9d66b;
-  --color-sun-soft: #fdf3d3;
-  --color-go: #15803d;
-  --color-go-soft: #dcf5e4;
-  --color-cut: #c9302c;
-  --color-cut-soft: #ffe3df;
+  /* The same roles under the prototype's names. */
+  --color-cloud: #000000;
+  --color-shell: #0f0f0f;
+  --color-charcoal: #ededed;
+  --color-slate: #b4b4b4;
+  --color-quiet: #8f8f8f;
+  --color-rule: #242424;
+  /* The accent is white: primary buttons are white with black text. */
+  --color-electric: #ffffff;
+  --color-electric-deep: #d4d4d4;
+  --color-electric-ink: #e5e5e5;
+  --color-electric-soft: #1a1a1a;
+  --color-lavender: #9a9a9a;
+  --color-lavender-soft: #171717;
+  --color-sun: #facc15;
+  --color-sun-soft: #2a230a;
+  --color-go: #4ade80;
+  --color-go-soft: #0e2618;
+  --color-cut: #f87171;
+  --color-cut-soft: #2c1111;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-marquee: marquee 40s linear infinite;
@@ -92,7 +94,41 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  background: #000;
+  /* Only the page content takes part in view transitions; the dot scene keeps running. */
+  view-transition-name: none;
+}
+
+/*
+ * Page transitions: the old page fades down and out, the new one rises in, slightly
+ * blurred at first. Runs through React's <ViewTransition> on every navigation.
+ */
+::view-transition-old(.page) {
+  animation: page-out 240ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(.page) {
+  animation: page-in 520ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.995);
+    filter: blur(4px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation: none;
+  }
 }
 
 body {
@@ -108,14 +144,14 @@ body {
 }
 
 ::selection {
-  background: var(--color-defer-soft);
-  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
 
 /* In the base layer, so a field's own focus style (a green ring) can replace it. */
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid #fff;
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -144,18 +180,18 @@ textarea {
   }
 }
 
-/* The prototype is bright from edge to edge, including overscroll. */
+/* The prototype is dark from edge to edge, including overscroll. */
 html:has(.demo-root) {
   background: var(--color-cloud);
 }
 
 .demo-root :focus-visible {
-  outline-color: var(--color-electric-ink);
+  outline-color: #fff;
 }
 
 .demo-root ::selection {
-  background: var(--color-sun);
-  color: var(--color-charcoal);
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
 }
 
 /*
@@ -167,8 +203,8 @@ html:has(.demo-root) {
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.03em;
   }
 }
 
@@ -177,15 +213,16 @@ html:has(.demo-root) {
  * (`caps`). Everything else stays in sentence case, so capitals keep their weight.
  */
 @utility kicker {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   line-height: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.16em;
 }
 
+/* Buttons and badges: sentence case, medium weight. The theme is quiet; emphasis comes
+   from the white fill, not from capitals. */
 @utility caps {
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-weight: 500;
+  letter-spacing: -0.005em;
 }

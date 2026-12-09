@@ -22,8 +22,8 @@ export const AGENT_SHAPE: Record<ReviewerRole, DotShape> = {
 /** "AGENT 01" and so on. */
 export const agentTag = (role: ReviewerRole) => `Agent 0${AGENT_ORDER.indexOf(role) + 1}`;
 
-/** The motion graphics' palette, dark to light, without its pink accent. */
-const DOTS = ["#0f9f5a", "#1ccf6a", "#2fd6c1", "#8ef5d0", "#f2fffa"];
+/** The motion graphics' greys, dark to light. */
+const DOTS = ["#3d3d3d", "#6b6b6b", "#a3a3a3", "#d6d6d6", "#ffffff"];
 const GRID = 11;
 
 type Dot = { x: number; y: number; light: number };
@@ -86,7 +86,7 @@ export function AgentIcon({ role, className = "size-10" }: { role: ReviewerRole;
       className={`relative grid shrink-0 place-items-center overflow-hidden rounded-xl bg-[#07090b] ring-1 ring-white/10 ${className}`}
       aria-hidden
     >
-      <span className="absolute inset-0 bg-[radial-gradient(circle_at_35%_30%,rgba(28,207,106,0.28),transparent_65%)]" />
+      <span className="absolute inset-0 bg-[radial-gradient(circle_at_35%_30%,rgba(255,255,255,0.08),transparent_65%)]" />
       <svg viewBox="0 0 36 36" className="relative size-[82%]">
         {Array.from({ length: GRID * GRID }, (_, i) => (
           <circle key={`g${i}`} cx={pad + (i % GRID) * step} cy={pad + Math.floor(i / GRID) * step} r={0.35} fill="rgba(255,255,255,0.08)" />

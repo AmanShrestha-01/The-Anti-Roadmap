@@ -17,9 +17,9 @@ const VERDICTS: readonly Verdict[] = ["DO", "DEFER", "DROP"];
 export function Backdrop() {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div className="absolute -right-[10%] -top-[20%] size-[70vw] max-w-[900px] rounded-full bg-[radial-gradient(closest-side,rgba(110,231,210,0.55),transparent)] blur-2xl" />
-      <div className="absolute -left-[15%] top-[35%] size-[55vw] max-w-[700px] rounded-full bg-[radial-gradient(closest-side,rgba(249,214,107,0.45),transparent)] blur-2xl" />
-      <div className="absolute right-[15%] top-[45%] size-[40vw] max-w-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(28,207,106,0.18),transparent)] blur-2xl" />
+      <div className="absolute -right-[10%] -top-[20%] size-[70vw] max-w-[900px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.08),transparent)] blur-2xl" />
+      <div className="absolute -left-[15%] top-[35%] size-[55vw] max-w-[700px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.05),transparent)] blur-2xl" />
+      <div className="absolute right-[15%] top-[45%] size-[40vw] max-w-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(255,255,255,0.08),transparent)] blur-2xl" />
       <div className="absolute inset-0 bg-[radial-gradient(rgba(23,25,35,0.09)_1px,transparent_1px)] bg-[length:26px_26px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,black,transparent)]" />
     </div>
   );
@@ -100,7 +100,7 @@ function Hero() {
               type="button"
               aria-pressed={added}
               onClick={() => setAdded((v) => !v)}
-              className="group inline-flex items-center gap-2 rounded-full border border-charcoal/15 bg-white/80 px-4 py-2 text-[12px] caps backdrop-blur transition-[border-color,transform] hover:border-charcoal/40"
+              className="group inline-flex items-center gap-2 rounded-full border border-charcoal/15 bg-surface/80 px-4 py-2 text-[12px] caps backdrop-blur transition-[border-color,transform] hover:border-charcoal/40"
             >
               <Icon name={added ? "minus" : "plus"} className="size-4" />
               {added ? "Take the migration back out" : `Try adding a ${HOURS.proposal} h backend migration`}
@@ -119,7 +119,7 @@ function FloatingChip({ className, verdict, text }: { className: string; verdict
   return (
     <div
       aria-hidden
-      className={`absolute hidden animate-float items-center gap-2 rounded-full border border-charcoal/[0.06] bg-white/85 py-1.5 pl-1.5 pr-4 text-xs font-medium text-slate shadow-[0_18px_40px_-20px_rgba(23,25,35,0.45)] backdrop-blur-md md:flex ${className}`}
+      className={`absolute hidden animate-float items-center gap-2 rounded-full border border-charcoal/[0.06] bg-surface/85 py-1.5 pl-1.5 pr-4 text-xs font-medium text-slate shadow-[0_18px_40px_-20px_rgba(23,25,35,0.45)] backdrop-blur-md md:flex ${className}`}
     >
       <VerdictBadge verdict={verdict} />
       {text}
@@ -139,7 +139,7 @@ const TICKER = [
 export function Ticker() {
   const items = [...TICKER, ...TICKER];
   return (
-    <div aria-hidden className="relative overflow-hidden border-y border-charcoal/[0.07] bg-white py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
+    <div aria-hidden className="relative overflow-hidden border-y border-charcoal/[0.07] bg-surface py-4 [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)]">
       <div className="flex w-max animate-marquee gap-10">
         {items.map(([verdict, text], i) => (
           <span key={i} className="flex items-center gap-3 whitespace-nowrap text-lg font-medium tracking-tight text-slate">
@@ -233,7 +233,7 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
                       whileInView={{ opacity: 1, x: 0 }}
                       viewport={{ once: true, margin: "-20% 0px" }}
                       transition={{ duration: 0.7, ease: EASE, delay: i * 0.1 }}
-                      className="flex items-center gap-4 rounded-2xl border border-charcoal/[0.06] bg-white px-4 py-3"
+                      className="flex items-center gap-4 rounded-2xl border border-charcoal/[0.06] bg-surface px-4 py-3"
                     >
                       <AgentIcon role={role.toLowerCase() as ReviewerRole} className="size-10" />
                       <span className="min-w-0">
@@ -271,8 +271,8 @@ export function Story({ live }: { live?: { model: string | null } } = {}) {
                       onClick={() => setChoice(verdict)}
                       className={`flex items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-[border-color,background-color,transform,box-shadow] duration-300 sm:flex-col sm:items-start ${
                         on
-                          ? "border-charcoal bg-white shadow-[0_18px_40px_-22px_rgba(23,25,35,0.6)]"
-                          : "border-charcoal/10 bg-white/60 hover:border-charcoal/30"
+                          ? "border-charcoal bg-surface shadow-[0_18px_40px_-22px_rgba(23,25,35,0.6)]"
+                          : "border-charcoal/10 bg-surface/60 hover:border-charcoal/30"
                       }`}
                     >
                       <VerdictGlyph verdict={verdict} className="size-8" />
@@ -309,7 +309,7 @@ function RealVersusSample() {
   return (
     <section className="px-5 py-24 sm:py-32">
       <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-5 lg:grid-cols-2">
-        <Reveal className="rounded-[32px] bg-charcoal p-8 text-white sm:p-12">
+        <Reveal className="rounded-[32px] bg-raised p-8 text-white sm:p-12">
           <Eyebrow className="text-white/60">Working today</Eyebrow>
           <ul className="mt-8 space-y-6">
             {real.map(([title, body]) => (
@@ -325,12 +325,12 @@ function RealVersusSample() {
             ))}
           </ul>
         </Reveal>
-        <Reveal className="rounded-[32px] bg-sun p-8 sm:p-12" delay={0.1}>
-          <Eyebrow className="!text-charcoal">Scripted in this prototype</Eyebrow>
+        <Reveal className="rounded-[32px] bg-surface p-8 ring-1 ring-sun/30 sm:p-12" delay={0.1}>
+          <Eyebrow className="!text-sun">Scripted in this prototype</Eyebrow>
           <ul className="mt-8 space-y-6">
             {sample.map(([title, body]) => (
               <li key={title} className="flex gap-4">
-                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-charcoal text-sun">
+                <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-sun/15 text-sun">
                   <Icon name="flask" className="size-4" />
                 </span>
                 <span>
@@ -349,7 +349,7 @@ function RealVersusSample() {
 function Closing() {
   return (
     <section className="relative overflow-hidden px-5 pb-28">
-      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-electric px-6 py-20 text-center text-charcoal sm:px-12 sm:py-28">
+      <Reveal className="relative mx-auto max-w-[1320px] overflow-hidden rounded-[40px] bg-electric px-6 py-20 text-center text-black sm:px-12 sm:py-28">
         <div aria-hidden className="absolute -right-24 -top-24 size-96 rounded-full bg-lavender/60 blur-3xl" />
         <div aria-hidden className="absolute -bottom-32 -left-16 size-96 rounded-full bg-sun/40 blur-3xl" />
         <h2 className="relative mx-auto max-w-4xl text-[clamp(2.5rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.012em]">
@@ -361,14 +361,14 @@ function Closing() {
         <div className="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Link
             href="/demo/dashboard"
-            className="group inline-flex items-center gap-2 rounded-full bg-white px-7 py-4 text-[12px] caps text-charcoal shadow-[0_18px_40px_-16px_rgba(23,25,35,0.6)] transition-transform duration-300"
+            className="group inline-flex items-center gap-2 rounded-full bg-surface px-7 py-4 text-[12px] caps text-charcoal shadow-[0_18px_40px_-16px_rgba(23,25,35,0.6)] transition-transform duration-300"
           >
             Open the prototype
             <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
           </Link>
           <Link
             href="/intake"
-            className="rounded-full px-7 py-4 text-[12px] caps text-charcoal ring-2 ring-charcoal/25 transition-colors hover:bg-charcoal hover:text-white"
+            className="rounded-full px-7 py-4 text-[12px] caps text-charcoal ring-2 ring-charcoal/25 transition-colors hover:bg-raised hover:text-white"
           >
             Try it with your company
           </Link>
