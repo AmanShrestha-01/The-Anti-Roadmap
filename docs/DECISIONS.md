@@ -913,3 +913,39 @@ Status values: Accepted, Superseded, Proposed.
   fine at demo traffic. This is not Milestone 4's database: there are still no accounts,
   and the random id in the link remains the only key to a setup. The UI no longer says
   data is lost on restart; it says there are no accounts and the link is the key.
+
+## ADR-037: A dark monochrome theme with one shared WebGL dot scene
+
+- **Status:** Accepted, 2026-12-08.
+- **Context:** The owner found the 3D landing laggy, not interactive enough and present on
+  one page only, and asked for a minimal black theme with transitions (reference: a
+  black page where a form dissolves into an animated white dot matrix). The lag came from
+  three sources: Canvas 2D dot fields ray-marched on the CPU, a three.js scene with
+  transmission glass and shadows, and CSS blur on top of both.
+- **Decision:**
+  - **One WebGL 2 canvas for the whole site**, mounted once in the root layout
+    (`components/scene`). It draws a point cloud and morphs it from one page's form to the
+    next on navigation: the week box with its task slabs on the landing and the Monday
+    Sort, rings on How it works, a cube on setup, an octahedron on reviews, a torus in the
+    demo. Text-heavy pages keep the form small and dim at the bottom right
+    (`lib/scene/shapes.ts`, tested).
+  - **Interactive:** the cursor pushes the dots aside and moves a dissolve line; to its
+    right the form snaps to a pulsing screen grid. A click on empty space scatters the
+    dots. Scroll turns the form and fades the hero form out.
+  - **Cheap by construction:** no three.js (three, @react-three/fiber and @types/three are
+    removed). Points are sampled once on the CPU; every frame is one draw call. It drops
+    to fewer points and a lower pixel ratio after repeated slow frames, pauses in a hidden
+    tab, draws still frames under reduced motion, and is absent on software WebGL.
+    The remaining dot fields ray-march on the GPU at 30 fps and pause off screen.
+  - **Dark monochrome tokens:** the token names stay; their values become black
+    surfaces, white text and a white accent with white pill buttons. Only the verdicts
+    keep colour (green This week, yellow Later, red Drop). Headings use Geist.
+  - **Page transitions** use React's `<ViewTransition>`: the old page fades and blurs
+    out, the new one rises in. Reduced motion turns them off.
+  - The CSS week box in the Monday Sort and the review follows the cursor and can be
+    dragged to turn.
+- **Consequences:** Every page measured 60 fps (worst frame 17 ms) on an Apple GPU, and
+  the browser test run is much faster than with the three.js scene. Browsers without
+  hardware WebGL 2 see the same pages with no background form. The visuals are
+  decorative: they are hidden from assistive technology and never take a click from a
+  control.

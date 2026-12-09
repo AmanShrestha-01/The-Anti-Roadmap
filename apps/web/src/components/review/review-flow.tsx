@@ -381,7 +381,7 @@ export function ReviewFlow({
                           <button
                             type="button"
                             onClick={() => setValues((v) => ({ ...v, existing: v.existing.filter((_, i) => i !== index) }))}
-                            className="mb-1 grid size-10 shrink-0 place-items-center rounded-full text-quiet transition-colors hover:bg-white hover:text-cut"
+                            className="mb-1 grid size-10 shrink-0 place-items-center rounded-full text-quiet transition-colors hover:bg-surface hover:text-cut"
                             aria-label={`Remove task ${index + 1}`}
                           >
                             <Icon name="x" />
@@ -660,7 +660,7 @@ function Progress({ step }: { step: Step }) {
             <li key={s.n} className="flex flex-1 items-center gap-2" aria-current={current ? "step" : undefined}>
               <span
                 className={`grid size-8 shrink-0 place-items-center rounded-full font-mono text-sm font-semibold transition-colors duration-300 ${
-                  current ? "bg-charcoal text-white" : done ? "bg-electric text-charcoal" : "bg-shell text-quiet"
+                  current ? "bg-raised text-white" : done ? "bg-electric text-black" : "bg-shell text-quiet"
                 }`}
               >
                 {done ? <Icon name="check" /> : s.n}
@@ -724,8 +724,8 @@ function Chip({ children, onClick, pressed, tone = "shell" }: { children: ReactN
       aria-pressed={pressed}
       className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors ${
         pressed
-          ? "border-electric bg-electric text-charcoal"
-          : `${tone === "white" ? "bg-white" : "bg-shell/70"} border-rule text-charcoal hover:border-charcoal/30`
+          ? "border-electric bg-electric text-black"
+          : `${tone === "white" ? "bg-surface" : "bg-shell/70"} border-rule text-charcoal hover:border-charcoal/30`
       }`}
     >
       {children}
@@ -740,7 +740,7 @@ function StepperButton({ label, icon, onClick }: { label: string; icon: IconName
       whileTap={{ scale: 0.88 }}
       onClick={onClick}
       aria-label={label}
-      className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-charcoal ring-1 ring-rule transition-colors hover:ring-charcoal/30"
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-charcoal ring-1 ring-rule transition-colors hover:ring-charcoal/30"
     >
       <Icon name={icon} />
     </motion.button>

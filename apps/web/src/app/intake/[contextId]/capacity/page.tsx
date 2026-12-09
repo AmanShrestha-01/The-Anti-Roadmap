@@ -46,7 +46,7 @@ export default async function CapacityPage({ params }: PageProps<"/intake/[conte
         title="Does a new commitment fit this week?"
         intro={`Using your confirmed capacity of ${context.details.weekly_capacity_hours} hours a week. List what you have already committed to, then the new work you are considering.`}
       />
-      <p className="mt-4 inline-flex rounded-full bg-white/70 px-3 py-1.5 text-sm text-slate ring-1 ring-charcoal/[0.06]">
+      <p className="mt-4 inline-flex rounded-full bg-surface/70 px-3 py-1.5 text-sm text-slate ring-1 ring-charcoal/[0.06]">
         Your goal: {context.details.primary_goal}
       </p>
       <div className="mt-10">

@@ -12,14 +12,14 @@ import {
 import { capitalizeField } from "@/lib/text";
 
 const inputClass =
-  "mt-2.5 block w-full rounded-2xl border bg-white/70 px-4 py-3 text-lg font-medium tracking-[-0.015em] text-charcoal transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_5px_rgba(28,207,106,0.15)] focus:outline-none focus-visible:outline-none disabled:opacity-60";
+  "mt-2.5 block w-full rounded-2xl border bg-surface/70 px-4 py-3 text-lg font-medium tracking-[-0.015em] text-charcoal transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:bg-surface focus:shadow-[0_0_0_5px_rgba(255,255,255,0.15)] focus:outline-none focus-visible:outline-none disabled:opacity-60";
 
 function borderFor(error: string | undefined) {
   return error ? "border-error" : "border-charcoal/10";
 }
 
 const legendClass = "font-display text-2xl font-bold tracking-[-0.015em] text-charcoal";
-const sectionClass = "rounded-[28px] bg-white/80 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
+const sectionClass = "rounded-[28px] bg-surface/80 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
 
 type FieldProps = {
   name: FieldName;
@@ -134,7 +134,7 @@ function StageField({ value, error }: { value: string; error?: string }) {
         {STAGES.map((stage, index) => (
           <label
             key={stage}
-            className={`flex cursor-pointer items-start gap-2.5 rounded-2xl border bg-white/70 px-3 py-2.5 text-sm font-semibold text-charcoal transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft/70 ${borderFor(error)}`}
+            className={`flex cursor-pointer items-start gap-2.5 rounded-2xl border bg-surface/70 px-3 py-2.5 text-sm font-semibold text-charcoal transition-colors hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft/70 ${borderFor(error)}`}
           >
             <input
               type="radio"

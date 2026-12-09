@@ -93,7 +93,7 @@ export function DecisionPanel({
   };
 
   return (
-    <section id="decide" aria-labelledby={`${id}-title`} className={`${card} scroll-mt-24 bg-charcoal p-6 text-white sm:p-9`}>
+    <section id="decide" aria-labelledby={`${id}-title`} className={`${card} scroll-mt-24 bg-raised p-6 text-white sm:p-9`}>
       <p className="text-sm font-semibold text-white/60">Your call · not the AI&apos;s</p>
       <h2 id={`${id}-title`} className="mt-2 text-3xl font-bold tracking-tight">
         Make your decision
@@ -120,7 +120,7 @@ export function DecisionPanel({
               <label
                 key={v}
                 className={`relative flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition-colors ${
-                  selected ? "border-white bg-white text-charcoal" : "border-white/20 hover:border-white/50"
+                  selected ? "border-white bg-surface text-charcoal" : "border-white/20 hover:border-white/50"
                 }`}
               >
                 <input type="radio" name={`${id}-verdict`} value={v} checked={selected} onChange={() => choose(v)} className="sr-only" />
@@ -205,7 +205,7 @@ export function DecisionPanel({
           type="button"
           onClick={record}
           disabled={pending || (askAck && !acknowledge)}
-          className={`${btnPrimary} bg-white !text-charcoal hover:!text-white`}
+          className={`${btnPrimary} bg-surface !text-charcoal hover:!text-white`}
         >
           <Icon name="check" /> {pending ? "Recording…" : override ? `Record my decision: ${verdict}` : `Accept the AI's ${verdict}`}
         </button>
@@ -220,7 +220,7 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
   const c = decision.capacity;
   const bar = planBar(c);
   const headline = PLAN_HEADLINE[c.state](c);
-  const stateTone = c.state === "over" ? "bg-cut text-white" : c.state === "fits" ? "bg-go text-white" : "bg-charcoal text-white";
+  const stateTone = c.state === "over" ? "bg-cut text-black" : c.state === "fits" ? "bg-go text-black" : "bg-raised text-white";
   const changed = decision.ai_verdict !== decision.original_ai_verdict;
   const paused = c.paused_commitment_ids.map((cid) => commitmentName(session.review, cid));
   // Take focus once when the outcome appears, so keyboard and screen reader users land on it.
@@ -252,7 +252,7 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
             </motion.div>
           </div>
           <div className="min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1 text-xs font-semibold text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 text-xs font-semibold text-white">
               <Icon name="check" className="size-3.5" /> Recorded · your decision
             </span>
             <h2
@@ -314,7 +314,7 @@ export function DecisionOutcome({ session, decision }: { session: ReviewSession;
           </div>
         </section>
 
-        <section aria-labelledby="recorded-title" className={`${card} bg-charcoal p-6 text-white sm:p-8`}>
+        <section aria-labelledby="recorded-title" className={`${card} bg-raised p-6 text-white sm:p-8`}>
           <h3 id="recorded-title" className="kicker font-sans text-white/60">
             Suggested next steps (yours to do)
           </h3>

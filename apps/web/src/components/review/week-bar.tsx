@@ -84,7 +84,7 @@ export function WeekBar({
   if (assessment === null) {
     return (
       <figure className="rounded-2xl bg-shell/70 p-4">
-        <WeekCube capacity={capacityHours} blocks={[]} className={CUBE_BOX} sceneClassName={CUBE_SCENE} />
+        <WeekCube playful capacity={capacityHours} blocks={[]} className={CUBE_BOX} sceneClassName={CUBE_SCENE} />
         <figcaption className="mt-2 text-sm text-quiet" aria-live="polite">
           {checking ? "Checking your week…" : `This box is your ${capacityHours} h week. Add a task with hours to see it fill up.`}
         </figcaption>
@@ -122,7 +122,7 @@ export function WeekBar({
 
   return (
     <figure className="rounded-2xl bg-shell/70 p-4">
-      <WeekCube capacity={capacity} blocks={cubeBlocks} status={pill(assessment, withIdea)} className={CUBE_BOX} sceneClassName={CUBE_SCENE} />
+      <WeekCube playful capacity={capacity} blocks={cubeBlocks} status={pill(assessment, withIdea)} className={CUBE_BOX} sceneClassName={CUBE_SCENE} />
       <div className="relative mt-2 pt-6">
         <div className="flex h-11 w-full gap-1 overflow-hidden rounded-xl" role="img" aria-label={text}>
           <AnimatePresence initial={false}>
@@ -163,7 +163,7 @@ export function WeekBar({
           transition={{ duration: 0.5, ease: EASE }}
         >
           <span className={`absolute -top-1 whitespace-nowrap ${limitAt > 0.85 ? "-translate-x-full" : "-translate-x-1/2"}`}>
-            <span className="whitespace-nowrap rounded-full bg-charcoal px-2 py-0.5 font-mono text-[10px] text-white">
+            <span className="whitespace-nowrap rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-white">
               your {capacity} h
             </span>
           </span>

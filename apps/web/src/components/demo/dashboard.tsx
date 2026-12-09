@@ -10,7 +10,7 @@ import { CURRENT_WEEK } from "./weeks";
 import { CapacityBar, card, surface, CountUp, EASE, Eyebrow, Icon, Reveal, VerdictBadge } from "./ui";
 
 const METRICS = [
-  { label: "Weekly capacity", value: HOURS.capacity, suffix: " h", note: "Your hours for building", tone: "bg-white" },
+  { label: "Weekly capacity", value: HOURS.capacity, suffix: " h", note: "Your hours for building", tone: "bg-surface" },
   { label: "Committed", value: HOURS.committed, suffix: " h", note: `${COMMITMENTS.length} commitments`, tone: "bg-lavender-soft" },
   { label: "Still free", value: HOURS.remaining, suffix: " h", note: "Before anything new", tone: "bg-sun-soft" },
 ] as const;
@@ -51,7 +51,7 @@ export function Dashboard() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: EASE, delay: 0.34 }}
           whileHover={{ y: -4 }}
-          className={`${card} col-span-3 bg-electric p-6 text-charcoal lg:col-span-1`}
+          className={`${card} col-span-3 bg-electric p-6 text-black lg:col-span-1`}
         >
           <p className="text-sm font-medium text-charcoal/80">Current goal</p>
           <p className="mt-5 font-display text-2xl font-bold leading-tight tracking-[-0.015em]">{COMPANY.goal}</p>
@@ -96,14 +96,14 @@ export function Dashboard() {
           </p>
         </Reveal>
 
-        <Reveal className={`${card} flex flex-col overflow-hidden bg-charcoal p-6 text-white sm:p-8`} delay={0.1}>
+        <Reveal className={`${card} flex flex-col overflow-hidden bg-raised p-6 text-white sm:p-8`} delay={0.1}>
           <div aria-hidden className="absolute -right-16 -top-16 size-56 rounded-full bg-lavender/40 blur-3xl" />
           <h2 className="relative text-xl font-bold tracking-tight">Something new competing for your week?</h2>
           <p className="relative mt-3 text-white/70">
             Describe it and get a sample DO, DEFER or DROP call with the trade-off spelled out.
           </p>
           <div className="relative mt-auto pt-8">
-            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-[12px] caps text-charcoal transition-[background-color,transform] duration-300 hover:bg-sun">
+            <Link href="/demo/evaluate" className="group inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3.5 text-[12px] caps text-black transition-[background-color,transform] duration-300 hover:bg-sun">
               {initiative ? "Evaluate another initiative" : "Evaluate an initiative"}
               <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>

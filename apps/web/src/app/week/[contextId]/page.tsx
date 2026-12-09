@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { btnSecondary, Icon } from "@/components/demo/ui";
-import { HeroVisual } from "@/components/three/hero-visual";
 import { MondaySort } from "@/components/week/monday-sort";
 import { modelDisplayName } from "@/lib/review/present";
 import { getAiStatus, getStrategicContext } from "@/lib/strategic-context/api-client";
@@ -44,13 +43,13 @@ export default async function WeekPage({ params }: PageProps<"/week/[contextId]"
     <>
       <Heading title="Too much to do? Let's find a week that fits." visual>
         <ul className="mt-6 flex flex-wrap items-center gap-2" aria-label="Where tasks can go">
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-go px-3.5 py-1.5 text-sm font-bold text-white">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-go px-3.5 py-1.5 text-sm font-bold text-black">
             <Icon name="calendar" className="size-3.5" /> This week
           </li>
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-sm font-bold text-charcoal">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-sun px-3.5 py-1.5 text-sm font-bold text-black">
             <Icon name="clock" className="size-3.5" /> Later
           </li>
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-cut px-3.5 py-1.5 text-sm font-bold text-white">
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-cut px-3.5 py-1.5 text-sm font-bold text-black">
             <Icon name="x" className="size-3.5" /> Drop
           </li>
           <li className="ml-1 text-white/60">You decide.</li>
@@ -92,7 +91,7 @@ function Fact({ label, icon, children }: { label: string; icon: "target" | "cloc
   );
 }
 
-/** A dark panel like the home hero, so the Monday Sort opens in the same style. */
+/** The page title over the site's dot scene, which sits top right on this page. */
 function Heading({
   title,
   intro,
@@ -102,23 +101,16 @@ function Heading({
   title: string;
   intro?: string;
   children?: ReactNode;
-  /** The 3D week box beside the title (decorative; the page's own box shows the data). */
+  /** Leave room on the right for the dot scene's week (decorative; the page's own box shows the data). */
   visual?: boolean;
 }) {
   return (
     <div className="mx-auto w-full max-w-[1320px] px-4 pt-24 sm:px-8 sm:pt-32">
-      <section className="relative overflow-hidden rounded-[32px] bg-[#07090b] px-6 py-9 text-white sm:rounded-[36px] sm:px-12 sm:py-14">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.07)_1px,transparent_1.2px)] bg-[length:14px_14px]" />
-        <div aria-hidden className="absolute -right-20 -top-28 size-[26rem] rounded-full bg-electric/25 blur-[110px]" />
-        <div aria-hidden className="absolute -bottom-36 right-1/3 size-80 rounded-full bg-sun/15 blur-[110px]" />
-        <div aria-hidden className="absolute -bottom-24 -right-10 size-72 rounded-full bg-cut/15 blur-[100px]" />
-        {visual ? <HeroVisual caption={false} distance={1.35} className="absolute inset-y-0 -right-6 hidden w-[42%] lg:block" /> : null}
-        <div className="relative">
-          <p className="kicker text-electric">Monday Sort</p>
-          <h1 className={`mt-3 max-w-4xl ${visual ? "lg:max-w-[60%]" : ""} text-[clamp(2.4rem,5.2vw,4.6rem)] font-bold leading-[0.98] tracking-[-0.012em]`}>{title}</h1>
-          {intro ? <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/70">{intro}</p> : null}
-          {children}
-        </div>
+      <section className="relative py-6 text-white sm:py-10">
+        <p className="kicker text-white/50">Monday Sort</p>
+        <h1 className={`mt-3 max-w-4xl ${visual ? "lg:max-w-[62%]" : ""} text-[clamp(2.4rem,5vw,4.4rem)] font-semibold leading-[1.02] tracking-[-0.035em]`}>{title}</h1>
+        {intro ? <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/60">{intro}</p> : null}
+        {children}
       </section>
     </div>
   );

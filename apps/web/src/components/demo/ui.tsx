@@ -9,21 +9,21 @@ import type { InitiativeValues, Verdict } from "@/lib/demo/scenario";
 export const EASE = [0.16, 1, 0.3, 1] as const;
 
 export const btnPrimary =
-  "group relative inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-6 py-3.5 text-[13px] caps text-white shadow-[0_10px_30px_-12px_rgba(23,25,35,0.6)] transition-[background-color,transform,box-shadow] duration-300 hover:bg-electric hover:text-charcoal hover:shadow-[0_18px_40px_-14px_rgba(28,207,106,0.7)] active:translate-y-0 disabled:pointer-events-none disabled:opacity-60";
+  "group relative inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm text-black transition-[background-color,transform] duration-300 hover:bg-neutral-200 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
-/** The main call to action: larger, brighter and lifting off the page. */
+/** The main call to action: the one white pill on the page. */
 export const btnHero =
-  "group relative inline-flex items-center justify-center gap-3 rounded-full bg-electric px-9 py-5 text-[15px] caps text-charcoal shadow-[0_22px_50px_-16px_rgba(28,207,106,0.85)] ring-4 ring-electric/15 transition-[background-color,transform,box-shadow] duration-300 hover:scale-[1.03] hover:bg-charcoal hover:text-white hover:shadow-[0_28px_60px_-18px_rgba(23,25,35,0.7)] active:translate-y-0 active:scale-100";
+  "group relative inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-[15px] text-black transition-[background-color,transform] duration-300 hover:bg-neutral-200 active:scale-[0.98]";
 
 export const btnSecondary =
-  "group inline-flex items-center justify-center gap-2 rounded-full border-2 border-charcoal/15 bg-white px-6 py-3.5 text-[13px] caps text-charcoal transition-[border-color,transform,background-color] duration-300 hover:border-charcoal/50 active:translate-y-0";
+  "group inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-charcoal transition-[border-color,background-color] duration-300 hover:border-white/35 hover:bg-white/[0.04] active:scale-[0.98]";
 
 /** Shape and shadow only, so a card can take any fill without conflicting classes. */
-export const card = "relative rounded-[28px] shadow-[0_1px_0_rgba(23,25,35,0.04),0_24px_48px_-32px_rgba(23,25,35,0.25)]";
-export const surface = `${card} border border-rule bg-white`;
+export const card = "relative rounded-[20px]";
+export const surface = `${card} border border-rule bg-surface`;
 
 export const field =
-  "block w-full rounded-2xl border border-rule bg-white px-4 py-3 text-[15px] text-charcoal shadow-[inset_0_1px_2px_rgba(23,25,35,0.04)] transition-[border-color,box-shadow] duration-200 placeholder:text-quiet/70 hover:border-charcoal/25 focus:border-electric focus:shadow-[0_0_0_4px_rgba(28,207,106,0.15)] focus:outline-none aria-[invalid=true]:border-cut aria-[invalid=true]:shadow-[0_0_0_4px_rgba(201,48,44,0.12)]";
+  "block w-full rounded-xl border border-rule bg-white/[0.03] px-4 py-3 text-[15px] text-charcoal transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-quiet/70 hover:border-white/25 focus:border-white/60 focus:bg-white/[0.05] focus:shadow-[0_0_0_4px_rgba(255,255,255,0.08)] focus:outline-none aria-[invalid=true]:border-error aria-[invalid=true]:shadow-[0_0_0_4px_rgba(251,113,133,0.15)]";
 
 export type IconName =
   | "arrow"
@@ -152,7 +152,7 @@ export const FIELD_LABELS: Record<keyof InitiativeValues, string> = {
 /** States plainly that what follows is scripted sample output. */
 export function DemoLabel({ children = "Demo · sample AI output", className = "" }: { children?: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border border-charcoal/10 bg-sun px-3 py-1 text-xs font-semibold text-charcoal ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border border-charcoal/10 bg-sun px-3 py-1 text-xs font-semibold text-black ${className}`}>
       <Icon name="flask" className="size-3.5" />
       {children}
     </span>
@@ -193,9 +193,9 @@ export function VerdictGlyph({ verdict, className = "size-6" }: { verdict: Verdi
 
 // Solid traffic-light colours: green go, yellow wait, red stop.
 const BADGE_TONE: Record<Verdict, string> = {
-  DO: "bg-go text-white shadow-[0_6px_16px_-8px_var(--color-go)]",
-  DEFER: "bg-sun text-charcoal shadow-[0_6px_16px_-8px_var(--color-sun)]",
-  DROP: "bg-cut text-white shadow-[0_6px_16px_-8px_var(--color-cut)]",
+  DO: "bg-go text-black shadow-[0_6px_16px_-8px_var(--color-go)]",
+  DEFER: "bg-sun text-black shadow-[0_6px_16px_-8px_var(--color-sun)]",
+  DROP: "bg-cut text-black shadow-[0_6px_16px_-8px_var(--color-cut)]",
 };
 
 export function VerdictBadge({ verdict, size = "sm" }: { verdict: Verdict; size?: "sm" | "lg" }) {
@@ -280,10 +280,10 @@ export function CountUp({ value, suffix = "" }: { value: number; suffix?: string
 export type Tone = "blue" | "lavender" | "sun" | "ink" | "free" | "over" | "paused";
 
 export const TONE_CLASS: Record<Tone, string> = {
-  blue: "bg-electric text-charcoal",
-  lavender: "bg-lavender text-charcoal",
-  sun: "bg-sun text-charcoal",
-  ink: "bg-charcoal text-white",
+  blue: "bg-electric text-black",
+  lavender: "bg-lavender text-black",
+  sun: "bg-sun text-black",
+  ink: "bg-raised text-white",
   free: "bg-[repeating-linear-gradient(135deg,transparent_0_6px,rgba(23,25,35,0.07)_6px_12px)] text-quiet ring-1 ring-inset ring-charcoal/10",
   over: "bg-[repeating-linear-gradient(135deg,var(--color-cut)_0_6px,#e8625e_6px_12px)] text-white",
   paused: "bg-shell text-quiet line-through decoration-charcoal/40 border border-dashed border-charcoal/30",
@@ -328,7 +328,7 @@ export function CapacityBar({
         </div>
         {capacity < scale ? (
           <div aria-hidden className="pointer-events-none absolute -bottom-3 -top-3 border-l-2 border-dashed border-charcoal" style={{ left: `${(capacity / scale) * 100}%` }}>
-            <span className="absolute -top-6 -translate-x-1/2 whitespace-nowrap rounded-full bg-charcoal px-2 py-0.5 font-mono text-[10px] text-white">
+            <span className="absolute -top-6 -translate-x-1/2 whitespace-nowrap rounded-full bg-raised px-2 py-0.5 font-mono text-[10px] text-white">
               {capacity} h limit
             </span>
           </div>

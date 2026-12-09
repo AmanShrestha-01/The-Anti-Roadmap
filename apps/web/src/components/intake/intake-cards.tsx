@@ -41,7 +41,7 @@ import { capitalizeField } from "@/lib/text";
 const initialState: FormState = { message: null, fieldErrors: {}, values: null, outcomeUnknown: false };
 
 const fieldBase =
-  "block w-full rounded-2xl border border-charcoal/[0.09] bg-white/70 px-5 font-medium tracking-[-0.015em] text-charcoal shadow-[inset_0_1px_2px_rgba(23,25,35,0.04)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/50 hover:border-charcoal/25 focus:border-electric focus:bg-white focus:shadow-[0_0_0_5px_rgba(28,207,106,0.14)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-cut";
+  "block w-full rounded-2xl border border-charcoal/[0.09] bg-surface/70 px-5 font-medium tracking-[-0.015em] text-charcoal shadow-[inset_0_1px_2px_rgba(23,25,35,0.04)] transition-[border-color,box-shadow,background-color] duration-200 placeholder:font-normal placeholder:text-quiet/50 hover:border-charcoal/25 focus:border-electric focus:bg-surface focus:shadow-[0_0_0_5px_rgba(255,255,255,0.14)] focus:outline-none focus-visible:outline-none aria-[invalid=true]:border-cut";
 const fieldBig = `${fieldBase} py-4 text-2xl sm:text-[1.7rem]`;
 const fieldSmall = `${fieldBase} py-3.5 text-lg`;
 
@@ -174,7 +174,7 @@ export function IntakeCards() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -12, scale: 0.985 }}
                 transition={{ duration: 0.4, ease: EASE }}
-                className="rounded-[32px] bg-white/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_40px_80px_-48px_rgba(23,25,35,0.45)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-10"
+                className="rounded-[32px] bg-surface/80 p-6 shadow-[0_1px_0_rgba(23,25,35,0.04),0_40px_80px_-48px_rgba(23,25,35,0.45)] ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-10"
               >
                 {current ? (
                   <StepBody step={current} index={step} values={values} onChange={set} errorFor={errorFor} onBack={() => go(step - 1)} />
@@ -200,7 +200,7 @@ export function IntakeCards() {
 const navBtn =
   "inline-flex items-center gap-2 rounded-full px-5 py-3 text-[13px] caps text-slate transition-colors hover:bg-shell hover:text-charcoal";
 const nextBtn =
-  "group inline-flex items-center gap-2 rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-[background-color,color,transform] duration-300 hover:bg-electric hover:text-charcoal active:scale-[0.98] disabled:opacity-60";
+  "group inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-[13px] caps text-black shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-[background-color,color,transform] duration-300 hover:bg-neutral-200 hover:text-black active:scale-[0.98] disabled:opacity-60";
 
 function StepBody({
   step,
@@ -295,7 +295,7 @@ function MobileThread({ step, values }: { step: number; values: FormValues }) {
       {done.map((d, i) => (
         <span key={d.title} className="inline-flex items-center gap-1.5">
           {i > 0 ? <span aria-hidden className="h-px w-3 bg-electric" /> : null}
-          <span className="max-w-[14rem] truncate rounded-full bg-charcoal px-2.5 py-1 font-semibold text-white">{d.recap}</span>
+          <span className="max-w-[14rem] truncate rounded-full bg-raised px-2.5 py-1 font-semibold text-white">{d.recap}</span>
         </span>
       ))}
     </p>
@@ -338,7 +338,7 @@ function KeyHint({ long }: { long: boolean }) {
 }
 
 const kbd =
-  "inline-flex items-center gap-1 rounded-md border border-charcoal/15 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-charcoal shadow-[0_1px_0_rgba(23,25,35,0.12)]";
+  "inline-flex items-center gap-1 rounded-md border border-charcoal/15 bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-charcoal shadow-[0_1px_0_rgba(23,25,35,0.12)]";
 
 function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) => void; errors: FormState["fieldErrors"] }) {
   return (
@@ -358,7 +358,7 @@ function Progress({ step, onJump, errors }: { step: number; onJump: (i: number) 
               >
                 <span
                   className={`block h-1 rounded-full transition-colors duration-500 ${
-                    bad ? "bg-cut" : i < step ? "bg-electric" : i === step ? "bg-charcoal" : "bg-charcoal/10 group-hover:bg-charcoal/25"
+                    bad ? "bg-cut" : i < step ? "bg-electric" : i === step ? "bg-raised" : "bg-raised/10 group-hover:bg-raised/25"
                   }`}
                 />
                 <span
@@ -426,7 +426,7 @@ function CardInput({
           {STAGES.map((stage) => (
             <label
               key={stage}
-              className="relative flex cursor-pointer flex-col gap-0.5 rounded-2xl border border-charcoal/[0.09] bg-white/70 p-4 transition-[border-color,box-shadow,background-color] hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft/70 has-[:checked]:shadow-[0_0_0_4px_rgba(28,207,106,0.12)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal"
+              className="relative flex cursor-pointer flex-col gap-0.5 rounded-2xl border border-charcoal/[0.09] bg-surface/70 p-4 transition-[border-color,box-shadow,background-color] hover:border-charcoal/30 has-[:checked]:border-electric has-[:checked]:bg-electric-soft/70 has-[:checked]:shadow-[0_0_0_4px_rgba(255,255,255,0.12)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-charcoal"
             >
               <input
                 type="radio"
@@ -487,7 +487,7 @@ function CardInput({
               aria-pressed={value === pick}
               // On phones the picks share one row; on wider screens they keep their own width.
               className={`min-w-10 flex-1 rounded-full py-2 text-sm font-semibold tabular-nums ring-1 transition-colors sm:min-w-12 sm:flex-none sm:px-4 ${
-                value === pick ? "bg-charcoal text-white ring-charcoal" : "bg-white/70 text-charcoal ring-charcoal/10 hover:ring-charcoal/40"
+                value === pick ? "bg-raised text-white ring-charcoal" : "bg-surface/70 text-charcoal ring-charcoal/10 hover:ring-charcoal/40"
               }`}
             >
               {pick}
@@ -541,7 +541,7 @@ function Summary({
                 <button
                   type="button"
                   onClick={() => onEdit(i)}
-                  className="rounded-full px-3 py-1 text-sm font-semibold text-electric-ink transition-colors hover:bg-white"
+                  className="rounded-full px-3 py-1 text-sm font-semibold text-electric-ink transition-colors hover:bg-surface"
                 >
                   Edit<span className="sr-only">: {s.title}</span>
                 </button>

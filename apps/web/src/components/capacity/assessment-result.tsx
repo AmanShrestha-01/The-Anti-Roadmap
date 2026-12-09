@@ -27,7 +27,7 @@ export function AssessmentResult({ assessment, stale }: { assessment: CapacityAs
     <section
       aria-labelledby="result-heading"
       aria-describedby={stale ? "result-stale" : undefined}
-      className={`rounded-[28px] bg-white/80 p-6 ring-1 backdrop-blur-xl sm:p-8 ${stale ? "ring-charcoal/30" : "ring-charcoal/[0.06]"}`}
+      className={`rounded-[28px] bg-surface/80 p-6 ring-1 backdrop-blur-xl sm:p-8 ${stale ? "ring-charcoal/30" : "ring-charcoal/[0.06]"}`}
     >
       {stale ? (
         <p

@@ -37,10 +37,10 @@ export function SectionLink({ id, className, children }: { id: string; className
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="demo-root relative isolate flex min-h-svh flex-1 flex-col bg-cloud font-sans text-charcoal antialiased">
+      <div className="demo-root relative isolate flex min-h-svh flex-1 flex-col font-sans text-charcoal antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-charcoal focus:px-4 focus:py-2 focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-raised focus:px-4 focus:py-2 focus:text-white"
         >
           Skip to content
         </a>
@@ -64,7 +64,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         >
           <Link
             href="/intake"
-            className="rounded-full bg-charcoal px-4 py-2 text-[12px] caps text-white transition-colors hover:bg-electric hover:text-charcoal"
+            className="rounded-full bg-white px-4 py-2 text-[12px] caps text-black transition-colors hover:bg-neutral-200 hover:text-black"
           >
             Get started
           </Link>

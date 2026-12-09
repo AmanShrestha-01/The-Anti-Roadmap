@@ -56,7 +56,7 @@ function Panel({ title, icon, items, delay }: { title: string; icon: ReactNode; 
       <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-slate">
         {items.map((item, i) => (
           <li key={i} className="flex gap-2.5">
-            <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-charcoal/30" />
+            <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-raised/30" />
             <span className="min-w-0">{item}</span>
           </li>
         ))}
@@ -213,7 +213,7 @@ function Challenge() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="mt-5 flex items-start gap-2 rounded-2xl bg-white px-4 py-3 text-sm text-slate"
+              className="mt-5 flex items-start gap-2 rounded-2xl bg-surface px-4 py-3 text-sm text-slate"
             >
               <Icon name="info" className="mt-0.5 size-4 shrink-0 text-electric-ink" />
               <span>
@@ -251,7 +251,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
   };
 
   return (
-    <section aria-labelledby="decide-title" className={`${card} bg-charcoal p-6 text-white sm:p-8`}>
+    <section aria-labelledby="decide-title" className={`${card} bg-raised p-6 text-white sm:p-8`}>
       <h2 id="decide-title" className="text-2xl font-bold tracking-tight">
         Your call
       </h2>
@@ -271,7 +271,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
                 <label
                   key={verdict}
                   className={`relative flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition-[border-color,background-color] duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sun ${
-                    on ? "border-white bg-white text-charcoal" : "border-white/15 bg-white/[0.04] hover:border-white/40"
+                    on ? "border-white bg-surface text-charcoal" : "border-white/15 bg-white/[0.04] hover:border-white/40"
                   }`}
                 >
                   <input
@@ -332,7 +332,7 @@ function Decide({ recommendation }: { recommendation: Recommendation }) {
           </p>
           <button
             type="submit"
-            className="group inline-flex items-center justify-center gap-2 rounded-full bg-sun px-6 py-3.5 text-sm font-semibold text-charcoal transition-transform duration-300"
+            className="group inline-flex items-center justify-center gap-2 rounded-full bg-sun px-6 py-3.5 text-sm font-semibold text-black transition-transform duration-300"
           >
             Record my decision
             <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -366,7 +366,7 @@ function VerdictHero({ recommendation, challengeResult }: { recommendation: Reco
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.4, duration: 0.6, ease: EASE }}
-          className="mb-8 rounded-2xl bg-white/80 p-4 sm:p-5"
+          className="mb-8 rounded-2xl bg-surface/80 p-4 sm:p-5"
         >
           <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-quiet">
             What changed · simulated re-evaluation

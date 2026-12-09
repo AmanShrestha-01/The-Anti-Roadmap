@@ -46,7 +46,7 @@ export function SortThinking({ modelOn, elapsed }: { modelOn: string; elapsed: n
       className="relative mt-5 overflow-hidden rounded-[28px] bg-[#07090b] p-6 text-white sm:p-8"
       aria-live="polite"
     >
-      <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-electric/20 blur-[80px]" />
+      <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-white/[0.08] blur-[80px]" />
       <div className="relative flex items-baseline justify-between gap-4">
         <p className="font-display text-2xl font-bold tracking-[-0.015em]">Your 4 AI agents are on it.</p>
         <span aria-hidden className="text-sm tabular-nums text-white/50">
@@ -88,8 +88,8 @@ function Label({ children, className = "text-quiet" }: { children: ReactNode; cl
 export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string }) {
   const { strategist } = sort.team;
   return (
-    <div className="relative mt-5 overflow-hidden rounded-[32px] bg-white/70 p-6 shadow-[0_30px_60px_-40px_rgba(28,207,106,0.6)] ring-1 ring-go/20 backdrop-blur-xl sm:p-8">
-      <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-electric/20 blur-[70px]" />
+    <div className="relative mt-5 overflow-hidden rounded-[32px] bg-surface/70 p-6 shadow-[0_30px_60px_-40px_rgba(255,255,255,0.6)] ring-1 ring-go/20 backdrop-blur-xl sm:p-8">
+      <div aria-hidden className="absolute -right-10 -top-16 size-56 rounded-full bg-white/[0.08] blur-[70px]" />
       <p className="relative flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium text-electric-ink">
         <Icon name="spark" className="size-4" />
         <span className="whitespace-nowrap">Proposed by your 4 AI agents</span>
@@ -97,7 +97,7 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
         <span className="whitespace-nowrap text-quiet">{modelOn}</span>
       </p>
 
-      <div className="relative mt-6 rounded-2xl bg-charcoal p-5 text-white sm:p-6">
+      <div className="relative mt-6 rounded-2xl bg-raised p-5 text-white sm:p-6">
         <Label className="text-electric">The bottleneck</Label>
         <p className="font-display mt-2 text-xl font-bold leading-snug tracking-[-0.015em] sm:text-2xl">{strategist.bottleneck}</p>
       </div>
@@ -126,7 +126,7 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
 
       <div className="relative mt-7 grid gap-3 lg:grid-cols-2 lg:items-start">
         <div className="flex gap-3 rounded-2xl bg-sun-soft/70 p-4 ring-1 ring-sun/40">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-charcoal">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-black">
             <Icon name="check" className="size-4" />
           </span>
           <div>
@@ -136,7 +136,7 @@ export function SortVerdict({ sort, modelOn }: { sort: WeekSort; modelOn: string
         </div>
         {sort.watch_for.length ? (
           <div className="flex gap-3 rounded-2xl bg-cut-soft/50 p-4 ring-1 ring-cut/15">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-cut text-white">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-cut text-black">
               <Icon name="flag" className="size-4" />
             </span>
             <div>
@@ -227,7 +227,7 @@ function Turn({
               <span className="hidden group-open:inline">Hide task by task</span>
               <Icon name="arrow" className="size-3.5 rotate-90 transition-transform group-open:-rotate-90" />
             </summary>
-            <div className="mt-3 rounded-2xl bg-white/80 p-4 text-[15px] leading-relaxed text-slate ring-1 ring-charcoal/[0.06]">
+            <div className="mt-3 rounded-2xl bg-surface/80 p-4 text-[15px] leading-relaxed text-slate ring-1 ring-charcoal/[0.06]">
               {details}
             </div>
           </details>
@@ -283,7 +283,7 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
     <MotionConfig reducedMotion="user">
       <section
         aria-labelledby="team-title"
-        className="mt-6 rounded-[32px] bg-white/60 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8"
+        className="mt-6 rounded-[32px] bg-surface/60 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8"
       >
         <p className="kicker text-electric-ink">Four agents, one after another</p>
         <h3 id="team-title" className="mt-1 text-3xl font-bold tracking-[-0.022em] text-charcoal">
@@ -325,7 +325,7 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
               {strategist.links.map((l) => (
                 <li
                   key={l.id}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/80 py-1 pl-3 pr-1 text-sm text-charcoal ring-1 ring-charcoal/[0.06]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface/80 py-1 pl-3 pr-1 text-sm text-charcoal ring-1 ring-charcoal/[0.06]"
                 >
                   {title(l.id)}
                   <ImpactChip impact={l.impact} />
@@ -350,7 +350,7 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
                 <Label className="text-charcoal">What can wait</Label>
                 <ul className="mt-2 space-y-3">
                   {skeptic.cuts.map((c) => (
-                    <li key={c.id} className="rounded-2xl bg-white/80 p-4 ring-1 ring-charcoal/[0.06]">
+                    <li key={c.id} className="rounded-2xl bg-surface/80 p-4 ring-1 ring-charcoal/[0.06]">
                       <p className="font-display text-[17px] font-bold text-charcoal">{title(c.id)}</p>
                       <p className="mt-1 text-[15px] leading-relaxed text-slate">{c.case}</p>
                       <p className="mt-2 text-sm leading-relaxed text-charcoal">
@@ -387,7 +387,7 @@ export function SortStory({ sort, titles }: { sort: WeekSort; titles: Record<str
           </Turn>
           <Turn
             icon={
-              <span className="grid size-10 place-items-center rounded-full bg-charcoal text-white">
+              <span className="grid size-10 place-items-center rounded-full bg-raised text-white">
                 <Icon name="lock" className="size-[18px]" />
               </span>
             }

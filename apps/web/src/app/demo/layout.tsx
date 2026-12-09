@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export const viewport: Viewport = { themeColor: "#fbfbfd", colorScheme: "light" };
+export const viewport: Viewport = { themeColor: "#000000", colorScheme: "dark" };
 
 /** The provider lives in the layout so the session survives moving between screens. */
 export default function DemoLayout({ children }: LayoutProps<"/demo">) {

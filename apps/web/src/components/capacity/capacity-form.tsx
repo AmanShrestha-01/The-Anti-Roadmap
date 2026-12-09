@@ -19,9 +19,9 @@ import { AssessmentResult } from "./assessment-result";
 const initialState: CapacityState = { values: null, fieldErrors: {}, message: null, assessment: null, run: 0 };
 
 const inputClass =
-  "block w-full rounded-xl border bg-white/80 px-4 py-3 text-base font-medium text-charcoal transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:shadow-[0_0_0_4px_rgba(28,207,106,0.14)] focus:outline-none focus-visible:outline-none";
+  "block w-full rounded-xl border bg-surface/80 px-4 py-3 text-base font-medium text-charcoal transition-[border-color,box-shadow] placeholder:font-normal placeholder:text-quiet/60 hover:border-charcoal/25 focus:border-electric focus:shadow-[0_0_0_4px_rgba(255,255,255,0.14)] focus:outline-none focus-visible:outline-none";
 const border = (error: string | undefined) => (error ? "border-error" : "border-charcoal/10");
-const card = "rounded-[28px] bg-white/75 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
+const card = "rounded-[28px] bg-surface/75 p-6 ring-1 ring-charcoal/[0.06] backdrop-blur-xl sm:p-8";
 
 function ErrorText({ id, error }: { id: string; error: string | undefined }) {
   if (!error) return null;
@@ -178,7 +178,7 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
           ))}
         </fieldset>
 
-        <fieldset className={`${card} space-y-3 shadow-[0_0_0_1.5px_rgba(28,207,106,0.55),0_24px_48px_-32px_rgba(28,207,106,0.6)] ring-0`}>
+        <fieldset className={`${card} space-y-3 shadow-[0_0_0_1.5px_rgba(255,255,255,0.55),0_24px_48px_-32px_rgba(255,255,255,0.6)] ring-0`}>
           <legend className="sr-only">The new commitment you are considering</legend>
           <p aria-hidden className="text-lg font-semibold tracking-[-0.02em] text-charcoal">
             The new commitment you are considering
@@ -197,7 +197,7 @@ export function CapacityForm({ contextId, contextVersion }: { contextId: string;
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex w-full items-center justify-center rounded-full bg-charcoal px-7 py-3.5 text-[13px] caps text-white shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-colors hover:bg-electric hover:text-charcoal disabled:opacity-60 sm:w-auto"
+            className="inline-flex w-full items-center justify-center rounded-full bg-white px-7 py-3.5 text-[13px] caps text-black shadow-[0_14px_30px_-16px_rgba(23,25,35,0.8)] transition-colors hover:bg-neutral-200 hover:text-black disabled:opacity-60 sm:w-auto"
           >
             {pending ? "Checking…" : "Check capacity"}
           </button>
