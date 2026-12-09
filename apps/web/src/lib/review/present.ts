@@ -76,6 +76,15 @@ export function modelWithProvider(id: string, provider: string | null): string {
 }
 
 export function modelDisplayName(id: string): string {
+  // "gemini-3.5-flash-lite, gemini-3.6-flash": a backup answered part of the run (ADR-038).
+  if (id.includes(",")) {
+    return id
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map(modelDisplayName)
+      .join(" + ");
+  }
   const bare = id.trim().split("/").pop() ?? "";
   const parts = bare.split("-").filter(Boolean);
   if (parts.length === 0) return id;

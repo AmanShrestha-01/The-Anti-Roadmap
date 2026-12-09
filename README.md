@@ -137,7 +137,7 @@ flowchart LR
 | **Backend** | FastAPI, Pydantic v2, pydantic-settings, Uvicorn (Python 3.12) |
 | **AI orchestration** | LangGraph state machines behind a provider-independent `StructuredModel` interface. Gemini (`gemini-3.5-flash-lite`, a week sorted in about 25 s), Groq (`openai/gpt-oss-120b`) or OpenAI, chosen by environment variables, with no automatic fallback between them |
 | **Domain logic** | Pure Python: capacity engine, review rules, decision rules, week plans (no I/O, fully unit-tested) |
-| **Testing** | pytest (534 tests, with fake models), `node --test` (117 web unit tests), Playwright (27 browser tests against the real API and web app); `npm audit` and `pip-audit` in CI |
+| **Testing** | pytest (547 tests, with fake models), `node --test` (118 web unit tests), Playwright (27 browser tests against the real API and web app); `npm audit` and `pip-audit` in CI |
 | **Quality** | mypy `--strict`, Ruff (lint and format), ESLint, TypeScript strict mode |
 | **CI** | GitHub Actions: Web, API and end-to-end jobs on every push and pull request |
 
@@ -210,7 +210,7 @@ python3.12 -m venv .venv
 .venv/bin/uvicorn anti_roadmap_api.main:app --reload
 ```
 
-The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `GROQ_API_KEY`, `GEMINI_API_KEY` and
+The API reads `API_*`, `AI_PROVIDER`, `AI_MODEL`, `AI_BACKUP_MODELS`, `GROQ_API_KEY`, `GEMINI_API_KEY` and
 `OPENAI_API_KEY`
 from the process environment; `make dev-api`
 exports the root `.env` for you. The web app reads `API_BASE_URL` (default
@@ -223,7 +223,9 @@ without a key. For the AI features we recommend Gemini, which has a free tier:
 1. Create a key at https://aistudio.google.com/apikey.
 2. In the root `.env` (git-ignored), set `AI_PROVIDER=gemini` and `GEMINI_API_KEY`. The
    default model is `gemini-3.5-flash-lite`, which sorts a week in about 25 seconds;
-   choose another with `AI_MODEL`. See `.env.example` for timeouts and token caps.
+   choose another with `AI_MODEL`. When Gemini says that model is busy, the call moves
+   to `gemini-3.6-flash` on the same key (`AI_BACKUP_MODELS`, comma-separated; set it
+   empty to turn this off). See `.env.example` for timeouts and token caps.
 3. Restart `make dev-api`. One review or Monday Sort makes five to seven model calls, and
    one challenge makes three to five. If a free-tier limit is hit, the app says so and
    nothing is saved.

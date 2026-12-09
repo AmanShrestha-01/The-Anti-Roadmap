@@ -27,6 +27,9 @@ DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 # missed a 90-second deadline on one call (ADR-032). A larger model can be chosen with
 # AI_MODEL.
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Asked when the main Gemini model answers "busy" (ADR-038): another model has its own
+# capacity and its own free-tier quota. Same provider and key; never another provider.
+DEFAULT_GEMINI_BACKUP_MODELS = ("gemini-3.6-flash",)
 
 
 class Settings(BaseSettings):
@@ -53,6 +56,11 @@ class Settings(BaseSettings):
     # review_model for OpenAI).
     ai_model: str | None = Field(
         default=None, min_length=1, max_length=100, validation_alias="AI_MODEL"
+    )
+    # Comma-separated Gemini models to ask when the main one is busy. Unset: the default
+    # backups; empty ("AI_BACKUP_MODELS=") turns the hand-over off.
+    ai_backup_models: str | None = Field(
+        default=None, max_length=300, validation_alias="AI_BACKUP_MODELS"
     )
     groq_api_key: SecretStr | None = Field(default=None, validation_alias="GROQ_API_KEY")
     gemini_api_key: SecretStr | None = Field(default=None, validation_alias="GEMINI_API_KEY")
@@ -106,6 +114,18 @@ class Settings(BaseSettings):
         if self.provider == "gemini":
             return DEFAULT_GEMINI_MODEL
         return self.review_model
+
+    @property
+    def backup_models(self) -> tuple[str, ...]:
+        """Gemini models to ask when the main one is busy; none for other providers."""
+        if self.provider != "gemini":
+            return ()
+        if self.ai_backup_models is None:
+            listed: tuple[str, ...] = DEFAULT_GEMINI_BACKUP_MODELS
+        else:
+            listed = tuple(m.strip() for m in self.ai_backup_models.split(",") if m.strip())
+        main = self.model.removeprefix("gemini/")
+        return tuple(m for m in dict.fromkeys(listed) if m.removeprefix("gemini/") != main)
 
     @property
     def api_key(self) -> str | None:

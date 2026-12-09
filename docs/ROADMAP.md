@@ -365,6 +365,16 @@ Presentation only; no new features and no change to the API.
   protection (no accounts, and Fluid compute keeps one count per instance).
 - CI runs `npm audit --omit=dev --audit-level=high` and `pip-audit`.
 
+### Busy-model hand-over ✅ (ADR-038)
+
+- When Gemini answers that the main model is busy (503 overload, or 429 when that
+  model's free quota is used up), the call moves to a backup Gemini model
+  (`gemini-3.6-flash`, same key) after one quick retry, and the busy model is skipped for
+  a minute. Before, one overloaded call retried the same model up to four times and a
+  live sort failed after two minutes.
+- The answer names the model that produced it ("Gemini 3.5 Flash Lite + Gemini 3.6
+  Flash" when a backup helped). Never another provider.
+
 ### Next in Milestone 3 (not started; needs approval)
 
 - Persistence for reviews, decisions and saved weeks (planned with Milestone 4).

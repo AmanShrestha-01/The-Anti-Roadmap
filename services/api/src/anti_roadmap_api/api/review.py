@@ -8,13 +8,14 @@ when the API restarts.
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter
 
 from anti_roadmap_api.api.dependencies import Services, ServicesDep
-from anti_roadmap_api.core.ai_metrics import metered_run
+from anti_roadmap_api.core.ai_metrics import answered_by, metered_run
 from anti_roadmap_api.domain.capacity import CommitmentStatus
 from anti_roadmap_api.domain.decision import FounderDecision, check_decision, follows_ai
 from anti_roadmap_api.domain.errors import (
@@ -83,6 +84,7 @@ def review_initiative(
             deadline_seconds=services.review_limits.deadline_seconds,
         )
         run.details["verdict"] = result.recommendation.verdict
+    result = replace(result, model=answered_by(run, result.model))
     review_id = uuid4()
     services.reviews.add(ReviewSession(id=review_id, request=request, review=result))
     return InitiativeReviewOut.from_result(result, review_id=review_id)
@@ -179,6 +181,7 @@ def reconsider_review(
             )
             run.details["verdict"] = result.recommendation.verdict
             run.details["verdict_changed"] = str(result.verdict_changed).lower()
+        result = replace(result, model=answered_by(run, result.model))
     except BaseException:
         services.reviews.finish_challenge(context_id, review_id, None)
         raise

@@ -10,12 +10,13 @@ Nothing is stored. A sort or a guess is a proposal; only the founder's own edits
 back to ``assessment``, ever count.
 """
 
+from dataclasses import replace
 from uuid import UUID
 
 from fastapi import APIRouter
 
 from anti_roadmap_api.api.dependencies import Services, ServicesDep
-from anti_roadmap_api.core.ai_metrics import metered_run
+from anti_roadmap_api.core.ai_metrics import answered_by, metered_run
 from anti_roadmap_api.domain import week_plan as domain
 from anti_roadmap_api.domain.errors import ContextNotFoundError
 from anti_roadmap_api.domain.strategic_context import StrategicContext
@@ -122,6 +123,7 @@ def guess_week_estimates(
             limits=_step_limits(services),
         )
         run.details["guesses"] = str(len(result.guesses))
+    result = replace(result, model=answered_by(run, result.model))
     return EstimateGuessesOut.from_result(context.id, context.version, result)
 
 
@@ -151,4 +153,5 @@ def sort_week_plan(context_id: UUID, body: WeekPlanRequest, services: ServicesDe
         f = result.assessment.figures
         run.details["tasks"] = str(len(items))
         run.details["fits"] = str(f.fits)
+    result = replace(result, model=answered_by(run, result.model))
     return WeekSortOut.from_result(result)
