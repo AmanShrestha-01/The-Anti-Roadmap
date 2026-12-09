@@ -53,8 +53,10 @@ Added by M2.1, accepted for local demo use only:
 - **In-memory storage.** Contexts are lost when the API restarts, are not shared between
   Uvicorn workers, and the oldest are evicted beyond 1,000. PostgreSQL arrives in
   Milestone 4.
-- **No API request-size limit or rate limiting.** Field limits bound what is accepted, not
-  the raw body size; Next.js caps Server Action bodies at 1 MB. Planned for Milestone 5.
+- **No API request-size limit, and only a light rate limit.** Field limits bound what is
+  accepted, not the raw body size; Next.js caps Server Action bodies at 1 MB. Since the
+  hardening work, AI runs are capped per visitor per server instance; other requests are
+  not. Full rate limiting is planned for Milestone 5.
 
 Added by M2.2, accepted as low priority (cosmetic; none gives a wrong figure or blocks a
 workflow):
@@ -335,6 +337,29 @@ Presentation only; no new features and no change to the API.
   Numbers, dates and hours are left as typed.
 - [RESPONSIBLE_AI.md](RESPONSIBLE_AI.md) and a rewritten [HACKATHON.md](HACKATHON.md)
   for the submission.
+
+### Deployment ✅ (ADR-036)
+
+- Live on Vercel at https://the-anti-roadmap.vercel.app: one project, a public Next.js
+  service and a private FastAPI service reached through a binding.
+- `API_STORAGE=blob` keeps setups and reviews in a private Vercel Blob store as
+  append-only versions, so several serverless instances behave as one API. Memory stays
+  the default locally.
+- A store outage answers 503 `storage_unavailable` ("nothing was changed").
+
+### 3D visuals and hardening 🔍 (built locally, awaiting review)
+
+- A real 3D week box (three.js, React Three Fiber) in the landing hero and beside the
+  Monday Sort: five tasks drop in, overflow glows red, and the sort sends some to Later.
+  It loads lazily in the browser only, pauses off screen, holds still under reduced
+  motion, and runs only on hardware-accelerated WebGL; elsewhere the dot form stays.
+- Cards on the landing tilt toward the mouse (Motion); touch and reduced motion stay flat.
+- A Content-Security-Policy in production, `frame-ancestors 'none'`, a wider
+  Permissions-Policy and `Cross-Origin-Opener-Policy: same-origin`.
+- An AI run limit: 12 guesses, sorts, reviews or challenges per visitor per 10 minutes,
+  per server instance. This bounds accidental cost on a public demo; it is not abuse
+  protection (no accounts, and Fluid compute keeps one count per instance).
+- CI runs `npm audit --omit=dev --audit-level=high` and `pip-audit`.
 
 ### Next in Milestone 3 (not started; needs approval)
 

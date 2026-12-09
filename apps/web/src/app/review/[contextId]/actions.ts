@@ -20,6 +20,7 @@ import {
   type DecisionDraft,
 } from "@/lib/review/session";
 import type { ReviewSession, Verdict } from "@/lib/review/types";
+import { aiRunRefusal } from "@/lib/ai-guard";
 import { assessCapacity, challengeReview, decideReview, reviewInitiative } from "@/lib/strategic-context/api-client";
 import { isContextId } from "@/lib/strategic-context/types";
 
@@ -27,7 +28,7 @@ import { isContextId } from "@/lib/strategic-context/types";
  * Live AI review, challenge and decision. Public POST endpoints like every Server Action,
  * so everything they are given is re-checked. They call the API and return its answer:
  * nothing is approved here, no commitment is changed, and the model key never leaves the
- * API. The review session lives in the API's memory until it restarts.
+ * API. The review session lives on the server under the page's private link.
  */
 
 export type ReviewOutcome =
@@ -41,6 +42,12 @@ const INVALID: Extract<ReviewOutcome, { ok: false }> = {
   retryable: false,
   fieldErrors: {},
 };
+
+/** Too many AI runs from this visitor just now: say so instead of calling the model. */
+async function limited(): Promise<Extract<ReviewOutcome, { ok: false }> | null> {
+  const refusal = await aiRunRefusal();
+  return refusal === null ? null : { ok: false, message: refusal, code: "rate_limited", retryable: true, fieldErrors: {} };
+}
 
 const validRef = (contextId: string, contextVersion: number, reviewId: string) =>
   isContextId(contextId) && isContextId(reviewId) && Number.isInteger(contextVersion) && contextVersion >= 1;
@@ -73,6 +80,8 @@ export async function reviewInitiativeAction(
     return INVALID;
   }
 
+  const refused = await limited();
+  if (refused) return refused;
   const { body, rowOfExisting } = requestFromValues(values, contextVersion);
   const result = await reviewInitiative(contextId, body);
   if (result.ok) return { ok: true, session: sessionFromReview(result.data) };
@@ -108,6 +117,8 @@ export async function challengeReviewAction(
   if (text.length < CHALLENGE_MIN || text.length > CHALLENGE_MAX) {
     return { ...INVALID, message: "Check your challenge.", fieldErrors: { counterevidence: `Use ${CHALLENGE_MIN} to ${CHALLENGE_MAX} characters.` } };
   }
+  const refused = await limited();
+  if (refused) return refused;
   const result = await challengeReview(contextId, reviewId, { context_version: contextVersion, counterevidence: text });
   return result.ok ? { ok: true, session: result.data } : failed(result);
 }

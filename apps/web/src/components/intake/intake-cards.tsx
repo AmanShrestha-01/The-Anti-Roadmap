@@ -184,7 +184,7 @@ export function IntakeCards() {
               </motion.section>
             </AnimatePresence>
           </div>
-          <p className="mt-4 text-center text-xs text-quiet">Kept until the server restarts. Nothing confidential, please.</p>
+          <p className="mt-4 text-center text-xs text-quiet">No accounts yet: your link is the only key. Nothing confidential, please.</p>
         </form>
 
         <div className="order-first hidden lg:order-none lg:block">

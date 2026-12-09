@@ -75,8 +75,8 @@ test("a review the API no longer has is explained, and a new one can start", asy
   // A well-formed id the API never issued: the same as a review lost on an API restart.
   await page.goto(`/review/${context.id}?review=00000000-0000-4000-8000-000000000000`);
 
-  await expect(page.getByRole("status").filter({ hasText: "That review is no longer available" })).toContainText(
-    "kept only until the API restarts",
+  await expect(page.getByRole("status").filter({ hasText: "That review can't be found" })).toContainText(
+    "server was reset",
   );
   await expect(page.getByRole("button", { name: /Next: your idea/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Make your decision" })).toHaveCount(0);

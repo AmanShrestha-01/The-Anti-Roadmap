@@ -10,9 +10,8 @@ export default function ContextNotFound() {
         This strategic context doesn&apos;t exist.
       </h1>
       <p className="mt-4 text-lg leading-relaxed text-ink-soft">
-        The link may be wrong, or it was lost: strategic contexts, drafts and confirmed ones
-        alike, are kept only in the API&apos;s memory in this early version, so they disappear
-        when it restarts.
+        The link may be wrong, or the server was reset. There are no accounts yet, so a setup
+        can only be reached through its own link.
       </p>
       <Link
         href="/intake"

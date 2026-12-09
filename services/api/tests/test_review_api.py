@@ -211,7 +211,7 @@ class TestModelFailures:
 
         assert response.status_code == 503
         assert error_code(response) == "ai_not_configured"
-        assert "OPENAI_API_KEY" in response.json()["error"]["message"]
+        assert "GEMINI_API_KEY" in response.json()["error"]["message"]
 
     @pytest.mark.parametrize(
         ("error", "status", "code"),

@@ -375,8 +375,8 @@ class TestDecision:
         body = ai.get(url(context, rid)).json()
 
         assert body["review_id"] == rid
-        assert body["storage"] == "memory"
-        assert "lost when the API restarts" in body["storage_note"]
+        assert body["storage"] == "server"
+        assert "no accounts yet" in body["storage_note"]
         assert body["decision"]["verdict"] == "DEFER"
 
 

@@ -185,7 +185,17 @@ Planned request path for a commitment review:
 - Directories for local founder data (`local-data/`, `uploads/`) git-ignored.
 - Strict settings validation; production disables API docs.
 - Health response exposes no configuration.
-- Baseline HTTP security headers on the web app.
+- HTTP security headers on the web app, including a production Content-Security-Policy
+  that allows only this origin (no third-party scripts, fonts or connections; the 3D
+  scene generates its own lighting), `frame-ancestors 'none'` and
+  `Cross-Origin-Opener-Policy: same-origin`.
+- **The API is private when deployed** (ADR-036): on Vercel it has no public route and
+  is reached only by the web app's server through a service binding.
+- **A per-visitor limit on AI runs** (12 per 10 minutes, per server instance) in the
+  Server Actions that call the model, so one visitor cannot use up the shared free
+  quota. The free parts of the app are never limited.
+- CI fails on known vulnerabilities: `npm audit --omit=dev --audit-level=high` and
+  `pip-audit`.
 - Strict request schemas: unknown fields rejected, strict integers, length limits, and
   error bodies that never echo input. Founder text is rendered as React text, never HTML.
 - Draft ids, the only key to a draft, are shortened in API access logs and web error logs.
@@ -196,17 +206,21 @@ Planned request path for a commitment review:
 ### Known limitations
 
 - No authentication or authorisation. A strategic context's random UUID is the only key
-  to it; anyone with the link or network access to the API can read, edit or confirm it.
-  Acceptable for a local demo with synthetic data only.
-- No Content-Security-Policy on the web app yet; to be added before user content or
-  third-party scripts are rendered.
+  to it; anyone with the link can read, edit or confirm it. Acceptable for a demo with
+  synthetic data only.
+- The CSP allows `'unsafe-inline'` scripts (Next.js's inline bootstrap, without nonces).
+  Nonces would make every page dynamic; worth it once real user content is rendered.
 - No CORS configuration on the API, so browsers on other origins cannot call it. This is
   intentional: the web app calls the API from its server (ADR-013).
-- No rate limiting or API request-size limit (field limits bound accepted values, not raw
-  body size; Next.js caps Server Action bodies at 1 MB). No uploads exist yet.
-- Strategic contexts live in process memory: lost on restart, not shared between workers.
-- No automated secret scanning or dependency auditing in CI yet; a manual review was done
-  for Milestone 1.
+- The AI-run limit is per serverless instance, so it slows abuse rather than stopping
+  it; a platform rate limit (Vercel Firewall) would be shared. No API request-size limit
+  (field limits bound accepted values; Next.js caps Server Action bodies at 1 MB). No
+  uploads exist yet.
+- Locally, setups live in process memory (lost on restart); deployed, in a private Blob
+  store (ADR-036). Vercel's own request logs show full paths, which include setup ids:
+  they are visible only to the project's owners.
+- No automated secret scanning in CI yet (a manual scan of the code and history found no
+  keys on 2026-12-08).
 - No Python lockfile: only direct dependencies are pinned, so transitive versions resolve
   at install time.
 - GitHub Actions are pinned to mutable `@v7` tags rather than commit SHAs.
@@ -216,5 +230,6 @@ Planned request path for a commitment review:
   This reduces the risk but cannot rule it out: a manipulated review is still only a
   proposal that the founder must judge.
 - Each live review sends the founder's context and proposal to the selected provider:
-  Groq, or OpenAI (with `store=False`). Only use synthetic or non-confidential data until the owner accepts
-  this.
+  Gemini (default), Groq, or OpenAI (with `store=False`). Free tiers may let the provider
+  use requests to improve its models. Only use synthetic or non-confidential data until
+  the owner accepts this.

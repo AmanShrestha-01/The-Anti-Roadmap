@@ -18,7 +18,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/r
   const { contextId } = await params;
   const query = await searchParams;
   const fromMonday = isFromMonday(query);
-  // `?review=<id>` restores an active review (kept in the API's memory until it restarts).
+  // `?review=<id>` restores an active review (kept on the server under its private link).
   const reviewId = reviewIdFrom(query);
   if (!isContextId(contextId)) notFound();
 

@@ -23,12 +23,18 @@ from anti_roadmap_api.core.config import Settings, get_settings
 from anti_roadmap_api.core.log_redaction import install_access_log_redaction
 from anti_roadmap_api.core.logging_setup import configure_logging
 from anti_roadmap_api.domain.repository import StrategicContextRepository
+from anti_roadmap_api.infrastructure.blob_store import (
+    BlobReviewStore,
+    BlobStrategicContextRepository,
+    VercelBlobClient,
+)
 from anti_roadmap_api.infrastructure.gemini_model import GeminiStructuredModel
 from anti_roadmap_api.infrastructure.groq_model import GroqStructuredModel
 from anti_roadmap_api.infrastructure.memory_repository import InMemoryStrategicContextRepository
 from anti_roadmap_api.infrastructure.openai_model import OpenAIStructuredModel
 from anti_roadmap_api.infrastructure.review_store import InMemoryReviewStore
 from anti_roadmap_api.orchestration.llm import StructuredModel
+from anti_roadmap_api.orchestration.review.session import ReviewStore
 
 FROM_SETTINGS: Literal["from_settings"] = "from_settings"
 
@@ -65,17 +71,28 @@ def _model_from_settings(settings: Settings) -> StructuredModel | None:
     )
 
 
+def _stores_from_settings(
+    settings: Settings,
+) -> tuple[StrategicContextRepository, ReviewStore]:
+    if settings.storage == "blob":
+        client = VercelBlobClient()
+        return BlobStrategicContextRepository(client), BlobReviewStore(client)
+    return InMemoryStrategicContextRepository(), InMemoryReviewStore()
+
+
 def create_app(
     settings: Settings | None = None,
     *,
     strategic_contexts: StrategicContextRepository | None = None,
     clock: Clock | None = None,
     reasoning_model: StructuredModel | Literal["from_settings"] | None = FROM_SETTINGS,
+    reviews: ReviewStore | None = None,
 ) -> FastAPI:
     """Build the application.
 
     Tests pass explicit settings, storage, a fixed clock and a fake model (or ``None``
-    for "not configured"); production reads the environment and uses in-memory storage.
+    for "not configured"); production reads the environment, which also picks the storage
+    (process memory, or Vercel Blob on a serverless host).
     """
     resolved = settings or get_settings()
     configure_logging(resolved.log_level)
@@ -89,8 +106,10 @@ def create_app(
         redoc_url=None,
         openapi_url=openapi_url,
     )
+    default_contexts, default_reviews = _stores_from_settings(resolved)
     app.state.services = Services(
-        strategic_contexts=strategic_contexts or InMemoryStrategicContextRepository(),
+        strategic_contexts=strategic_contexts or default_contexts,
+        reviews=reviews or default_reviews,
         clock=clock or _utc_now,
         reasoning_model=(
             _model_from_settings(resolved) if reasoning_model == FROM_SETTINGS else reasoning_model
@@ -100,7 +119,6 @@ def create_app(
             deadline_seconds=resolved.review_deadline_seconds,
             model_attempts=resolved.review_max_retries + 1,
         ),
-        reviews=InMemoryReviewStore(),
     )
     register_error_handlers(app)
     # Uvicorn configures logging before it imports the app, so the filter added here stays.

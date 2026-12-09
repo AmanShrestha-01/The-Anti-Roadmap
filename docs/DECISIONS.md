@@ -885,3 +885,31 @@ Status values: Accepted, Superseded, Proposed.
   pin is absolute for the AI but not for the founder, who can still move the task by
   hand. Whether an agent weighed a note well is judged by Hufflepuff and the founder, not
   by code.
+
+## ADR-036: Deploy on Vercel as one project; durable setups in a private Blob store
+
+- **Status:** Accepted, 2026-12-08.
+- **Context:** The hackathon needs a public link. The API kept setups and reviews in
+  process memory (ADR-005), which only works with one long-running process. Vercel runs
+  functions on Fluid compute, which can start more than one instance, so a setup made on
+  one instance could be missing on the next click. The owner's Vercel account was
+  available; a separate container host was not.
+- **Decision:**
+  - **One Vercel project, two services** (`vercel.json`): the Next.js app is public; the
+    FastAPI app has no public route and is reached only through a service binding that
+    Vercel injects as `API_BASE_URL`. The architecture is unchanged: the browser talks to
+    the web app, the web app's server talks to the API.
+  - **`API_STORAGE=blob`** stores setups and reviews in a private Vercel Blob store as
+    append-only versions (`contexts/<id>/<version>.json`, `reviews/<id>/<sequence>.json`).
+    Nothing is overwritten, so no cache can serve an old copy, and creating the next
+    version fails if another request created it first, which keeps the compare-and-set
+    rules of the in-memory stores. Records are serialised with Pydantic's `TypeAdapter`
+    over the domain dataclasses, so the domain has no storage code.
+  - **Memory stays the default** for local runs, tests and single containers.
+  - The Blob credential is injected by Vercel when the store is connected; code never
+    reads or logs it. The Gemini key is added by the owner in the dashboard.
+- **Consequences:** Setups survive restarts and instance changes on the deployment. Each
+  read lists a record's versions and fetches the newest (two Blob operations), which is
+  fine at demo traffic. This is not Milestone 4's database: there are still no accounts,
+  and the random id in the link remains the only key to a setup. The UI no longer says
+  data is lost on restart; it says there are no accounts and the link is the key.

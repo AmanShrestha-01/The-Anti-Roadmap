@@ -88,7 +88,7 @@ async function Confirmed({ context }: { context: StrategicContext }) {
           />
           <NextStep href={`/intake/${context.id}/capacity`} icon="clock" title="Just check my hours (no AI)" body="Does one more thing fit?" />
           <NextStep href="/intake" icon="plus" title="Set up another company" body="Start again with new answers." />
-          <p className="px-1 pt-2 text-sm text-quiet">The AI suggests. You decide. Kept until the server restarts.</p>
+          <p className="px-1 pt-2 text-sm text-quiet">The AI suggests. You decide. No accounts yet: keep this page&apos;s link.</p>
         </div>
       </div>
     </>

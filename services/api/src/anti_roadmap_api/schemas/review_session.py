@@ -40,8 +40,8 @@ RECONSIDER_DISCLAIMER = (
     "approved, changed or saved."
 )
 STORAGE_NOTE = (
-    "Kept in the API's memory for this session only: it is lost when the API restarts and "
-    "is not saved anywhere permanent."
+    "Kept on this server under this page's private link, for this demo only. There are no "
+    "accounts yet, so it is not saved to any account."
 )
 DECISION_NOTE = (
     "Recorded as your decision for this review only. Nothing was changed: no commitment was "
@@ -189,7 +189,8 @@ class ReviewSessionOut(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     review_id: UUID
-    storage: Literal["memory"] = "memory"
+    # Process memory locally, a private Blob store when deployed (ADR-036); same rules.
+    storage: Literal["server"] = "server"
     storage_note: str = STORAGE_NOTE
     review: InitiativeReviewOut
     reconsiderations: list[ReconsiderationOut]

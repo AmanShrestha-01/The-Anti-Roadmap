@@ -104,3 +104,10 @@ class ReviewBusyError(DomainError):
 
 class DecisionRecordedError(DomainError):
     """The founder's decision is final for this review; it cannot be challenged or redone."""
+
+
+class StorageUnavailableError(Exception):
+    """The durable store could not be reached or answered inconsistently.
+
+    Not a ``DomainError``: no rule was broken, and the founder's request was not applied.
+    """

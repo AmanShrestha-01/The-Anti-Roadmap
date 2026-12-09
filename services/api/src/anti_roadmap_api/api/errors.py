@@ -26,6 +26,7 @@ from anti_roadmap_api.domain.errors import (
     ReviewBusyError,
     ReviewNotFoundError,
     RuleViolationError,
+    StorageUnavailableError,
     VersionConflictError,
 )
 from anti_roadmap_api.orchestration.llm import (
@@ -211,8 +212,8 @@ async def _model_not_configured(_: Request, exc: Exception) -> JSONResponse:
     return _envelope(
         503,
         "ai_not_configured",
-        "AI review is not configured on this server. Set GROQ_API_KEY (with "
-        "AI_PROVIDER=groq) or OPENAI_API_KEY for the API and restart it.",
+        "The AI is not configured on this server. Set GEMINI_API_KEY (free tier) or "
+        "GROQ_API_KEY for the API and restart it.",
     )
 
 
@@ -242,6 +243,15 @@ async def _model_output(_: Request, exc: Exception) -> JSONResponse:
     return _envelope(502, "ai_output_invalid", message)
 
 
+async def _storage_unavailable(_: Request, exc: Exception) -> JSONResponse:
+    logger.warning("storage unavailable: %r", exc.__cause__)
+    return _envelope(
+        503,
+        "storage_unavailable",
+        "Your setup could not be reached right now, and nothing was changed. Try again.",
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(RequestValidationError, _request_validation)
     # Covers ContextValidationError and CommitmentValidationError.
@@ -260,3 +270,4 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ModelUnavailableError, _model_unavailable)
     # Covers RecommendationRejectedError.
     app.add_exception_handler(ModelOutputError, _model_output)
+    app.add_exception_handler(StorageUnavailableError, _storage_unavailable)

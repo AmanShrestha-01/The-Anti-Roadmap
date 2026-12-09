@@ -18,9 +18,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function sessionFromReview(review: InitiativeReview): ReviewSession {
   return {
     review_id: review.review_id,
-    storage: "memory",
+    storage: "server",
     storage_note:
-      "Kept in the API's memory for this session only: it is lost when the API restarts and is not saved anywhere permanent.",
+      "Kept on this server under this page's private link, for this demo only. There are no accounts yet, so it is not saved to any account.",
     review,
     reconsiderations: [],
     challenges_left: MAX_CHALLENGES,
