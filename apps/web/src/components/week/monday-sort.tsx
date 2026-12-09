@@ -26,7 +26,7 @@ import {
   MAX_NOTE,
   withAnswer,
 } from "@/lib/week-plan/form";
-import { REVIEWERS } from "@/lib/review/present";
+import { modelDisplayName, REVIEWERS } from "@/lib/review/present";
 import { saveHandoff } from "@/lib/review/prefill";
 import {
   PILES,
@@ -536,7 +536,7 @@ export function MondaySort({
               </h2>
               {sort ? (
                 <>
-                  <SortVerdict sort={sort} modelOn={modelName ? modelOn : sort.model} />
+                  <SortVerdict sort={sort} modelOn={answeredOn(sort.model, modelName, modelOn)} />
                 </>
               ) : (
                 <p className="mt-2 text-lg text-slate">Move what doesn&apos;t fit.</p>
@@ -1055,4 +1055,10 @@ function Stepper({ label, icon, onClick, small = false }: { label: string; icon:
       <Icon name={icon} className={small ? "size-3.5" : "size-4"} />
     </motion.button>
   );
+}
+
+/** Which model the sorted week names: the configured one, unless a backup answered. */
+function answeredOn(sortModel: string, configured: string | null, configuredOn: string): string {
+  const answered = modelDisplayName(sortModel);
+  return configured && answered === configured ? configuredOn : answered;
 }

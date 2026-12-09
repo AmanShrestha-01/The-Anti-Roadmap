@@ -9,13 +9,17 @@ message that contains neither founder text nor the key. Prompts and outputs are 
 logged: only the role, the configured and provider-reported model, the outcome, token
 counts and duration. Each call is counted against the active run.
 
-This adapter only ever talks to Gemini. If Gemini fails, the error goes to the founder; it
-never retries the call with another provider (ADR-028, ADR-031).
+This adapter only ever talks to Gemini; it never retries a call with another provider
+(ADR-028, ADR-031). Within Gemini, a model that answers "busy" (503 overload, or 429 when
+its per-model free-tier quota is used up) hands the call to the next configured backup
+model after one short retry, and is skipped for a minute (ADR-038). Each call records the
+model that answered, so the founder is told which one it was.
 """
 
 import logging
 import math
 import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -52,6 +56,13 @@ _THINKING_LEVELS: dict[str, types.ThinkingLevel] = {
 _RETRIED_STATUS_CODES = [408, 429, 500, 502, 503]
 _RETRY_FIRST_WAIT_SECONDS = 2.0
 _RETRY_LONGEST_WAIT_SECONDS = 10.0
+# A model with a backup gets one quick retry: waiting out an overload costs far more time
+# than asking another model.
+_ATTEMPTS_BEFORE_BACKUP = 2
+# How long a model that answered "busy" is skipped in favour of its backup.
+_BUSY_SECONDS = 60.0
+# Backups think less, so the hand-over does not cost the time it was meant to save.
+_BACKUP_THINKING = types.ThinkingLevel.LOW
 _BLOCKED = {
     types.FinishReason.SAFETY,
     types.FinishReason.BLOCKLIST,
@@ -61,8 +72,17 @@ _BLOCKED = {
 }
 
 
+class _BusyError(Exception):
+    """This model is overloaded or out of quota; a backup may answer instead."""
+
+    def __init__(self, error: ModelError) -> None:
+        super().__init__(str(error))
+        self.error = error
+
+
 @dataclass(slots=True)
 class _Usage:
+    model: str | None = None
     provider_model: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -82,22 +102,25 @@ class GeminiStructuredModel:
         reasoning_effort: ReasoningEffort,
         max_output_tokens: int,
         max_retries: int,
+        backup_models: Sequence[str] = (),
         client: Any | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if not api_key:
             raise ModelNotConfiguredError("GEMINI_API_KEY is not set.")
         # "gemini/gemini-3.8-flash" is how several tools spell it; Gemini wants the bare id.
         self._model = model.removeprefix("gemini/")
-        # Gemini 1.x and 2.x take a token budget instead of a level; leave them to decide.
-        self._thinking = (
-            None
-            if self._model.startswith(("gemini-1", "gemini-2"))
-            else _THINKING_LEVELS[reasoning_effort]
-        )
+        backups = (b.removeprefix("gemini/") for b in backup_models)
+        self._models = tuple(dict.fromkeys((self._model, *backups)))
+        self._effort = reasoning_effort
         self._max_output_tokens = max_output_tokens
         self._max_retries = max_retries
         # Tests pass a stand-in client with ``models.generate_content``.
         self._client = client or genai.Client(api_key=api_key)
+        self._clock = clock
+        # Shared by the requests one server instance handles: a busy model stays skipped
+        # for every founder, not just the one who met the overload.
+        self._busy_until: dict[str, float] = {}
 
     @property
     def name(self) -> str:
@@ -106,6 +129,19 @@ class GeminiStructuredModel:
     @property
     def provider(self) -> ProviderName:
         return "Gemini"
+
+    @property
+    def backup_models(self) -> tuple[str, ...]:
+        return self._models[1:]
+
+    def _thinking(self, model: str, *, backup: bool) -> types.ThinkingLevel | None:
+        # Gemini 1.x and 2.x take a token budget instead of a level; leave them to decide.
+        if model.startswith(("gemini-1", "gemini-2")):
+            return None
+        level = _THINKING_LEVELS[self._effort]
+        if backup and self._effort in ("medium", "high"):
+            return _BACKUP_THINKING
+        return level
 
     def generate(
         self,
@@ -133,6 +169,7 @@ class GeminiStructuredModel:
                 role=role,
                 seconds=seconds,
                 ok=ok,
+                model=usage.model,
                 provider_model=usage.provider_model,
                 input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens,
@@ -142,7 +179,7 @@ class GeminiStructuredModel:
             "ai call role=%s provider=gemini model=%s provider_model=%s outcome=%s "
             "input_tokens=%s output_tokens=%s seconds=%.1f",
             role,
-            self._model,
+            usage.model or self._model,
             usage.provider_model or "?",
             outcome,
             "?" if usage.input_tokens is None else usage.input_tokens,
@@ -151,7 +188,13 @@ class GeminiStructuredModel:
         )
 
     def _config(
-        self, instructions: str, output_type: type[BaseModel], timeout_seconds: float
+        self,
+        instructions: str,
+        output_type: type[BaseModel],
+        timeout_seconds: float,
+        *,
+        thinking: types.ThinkingLevel | None,
+        attempts: int,
     ) -> types.GenerateContentConfig:
         return types.GenerateContentConfig(
             system_instruction=instructions,
@@ -159,14 +202,12 @@ class GeminiStructuredModel:
             response_json_schema=response_schema(output_type),
             max_output_tokens=self._max_output_tokens,
             thinking_config=(
-                None
-                if self._thinking is None
-                else types.ThinkingConfig(thinking_level=self._thinking)
+                None if thinking is None else types.ThinkingConfig(thinking_level=thinking)
             ),
             http_options=types.HttpOptions(
                 timeout=int(timeout_seconds * 1000),
                 retry_options=types.HttpRetryOptions(
-                    attempts=self._max_retries + 1,
+                    attempts=attempts,
                     # About 2, 4 and 8 s apart: Gemini's overload spikes outlast a 1 s retry.
                     initial_delay=_RETRY_FIRST_WAIT_SECONDS,
                     max_delay=_RETRY_LONGEST_WAIT_SECONDS,
@@ -174,6 +215,13 @@ class GeminiStructuredModel:
                 ),
             ),
         )
+
+    def _order(self) -> list[str]:
+        """Models that are not marked busy first, in configured order; busy ones last, so
+        a call is still tried when every model has been busy."""
+        now = self._clock()
+        free = [m for m in self._models if self._busy_until.get(m, 0.0) <= now]
+        return free + [m for m in self._models if m not in free]
 
     def _generate(
         self,
@@ -184,16 +232,77 @@ class GeminiStructuredModel:
         timeout_seconds: float,
         usage: _Usage,
     ) -> OutputT:
+        order = self._order()
+        first_busy: ModelError | None = None
+        for n, model in enumerate(order):
+            last = n == len(order) - 1
+            usage.model = model
+            try:
+                response = self._ask(
+                    model,
+                    role,
+                    instructions,
+                    data,
+                    output_type,
+                    timeout_seconds,
+                    backup=model != self._model,
+                    last=last,
+                )
+            except _BusyError as busy:
+                self._busy_until[model] = self._clock() + _BUSY_SECONDS
+                first_busy = first_busy or busy.error
+                if last:
+                    raise first_busy from None
+                logger.warning(
+                    "ai model busy role=%s provider=gemini model=%s next=%s",
+                    role,
+                    model,
+                    order[n + 1],
+                )
+                continue
+            except ModelUnavailableError:
+                # A backup that cannot answer at all (an unknown id, for one) must not
+                # hide why the main model was skipped.
+                if first_busy is not None:
+                    raise first_busy from None
+                raise
+            return self._parse(role, response, output_type, usage)
+        raise AssertionError("unreachable: the last model always returns or raises")
+
+    def _ask(
+        self,
+        model: str,
+        role: str,
+        instructions: str,
+        data: str,
+        output_type: type[BaseModel],
+        timeout_seconds: float,
+        *,
+        backup: bool,
+        last: bool,
+    ) -> Any:
+        attempts = self._max_retries + 1
+        if not last:
+            attempts = min(_ATTEMPTS_BEFORE_BACKUP, attempts)
+        config = self._config(
+            instructions,
+            output_type,
+            timeout_seconds,
+            thinking=self._thinking(model, backup=backup),
+            attempts=attempts,
+        )
         try:
-            response = self._client.models.generate_content(
-                model=self._model,
-                contents=data,
-                config=self._config(instructions, output_type, timeout_seconds),
-            )
+            return self._client.models.generate_content(model=model, contents=data, config=config)
         except errors.ClientError as exc:
-            raise self._client_error(role, exc) from None
+            error = self._client_error(role, model, exc)
+            if exc.code == 429:
+                raise _BusyError(error) from None
+            raise error from None
         except errors.ServerError as exc:
-            raise self._server_error(role, exc, timeout_seconds) from None
+            error = self._server_error(role, model, exc, timeout_seconds)
+            if exc.code == 503:
+                raise _BusyError(error) from None
+            raise error from None
         except errors.APIError:
             raise ModelUnavailableError("Gemini returned an error.") from None
         except Exception as exc:
@@ -203,6 +312,9 @@ class GeminiStructuredModel:
                 raise ModelTimeoutError(f"The {role} call timed out.") from None
             raise ModelUnavailableError("Gemini could not be reached.") from None
 
+    def _parse(
+        self, role: str, response: Any, output_type: type[OutputT], usage: _Usage
+    ) -> OutputT:
         usage.provider_model = getattr(response, "model_version", None) or None
         meta = getattr(response, "usage_metadata", None)
         if meta is not None:
@@ -227,13 +339,13 @@ class GeminiStructuredModel:
             ) from None
 
     def _server_error(
-        self, role: str, exc: errors.ServerError, timeout_seconds: float
+        self, role: str, model: str, exc: errors.ServerError, timeout_seconds: float
     ) -> ModelError:
         # Only the status is logged: Gemini's message can echo parts of the request.
         logger.warning(
             "ai server error role=%s provider=gemini model=%s code=%s status=%s",
             role,
-            self._model,
+            model,
             exc.code,
             exc.status or "?",
         )
@@ -248,7 +360,7 @@ class GeminiStructuredModel:
             )
         return ModelUnavailableError("Gemini returned a server error. Try again.")
 
-    def _client_error(self, role: str, exc: errors.ClientError) -> ModelError:
+    def _client_error(self, role: str, model: str, exc: errors.ClientError) -> ModelError:
         code = exc.code
         if code in (401, 403):
             return ModelUnavailableError(
@@ -258,7 +370,7 @@ class GeminiStructuredModel:
             logger.warning(
                 "ai rate limited role=%s provider=gemini model=%s status=%s",
                 role,
-                self._model,
+                model,
                 exc.status or "?",
             )
             return ModelUnavailableError(
@@ -266,10 +378,12 @@ class GeminiStructuredModel:
                 "day). Wait a minute and try again."
             )
         if code == 404:
-            return ModelUnavailableError(f'Gemini has no model "{self._model}". Check AI_MODEL.')
+            return ModelUnavailableError(
+                f'Gemini has no model "{model}". Check AI_MODEL and AI_BACKUP_MODELS.'
+            )
         if code == 408:
             return ModelTimeoutError(f"The {role} call timed out.")
         return ModelUnavailableError(
-            f'Gemini rejected the request for "{self._model}". Check that AI_MODEL supports '
+            f'Gemini rejected the request for "{model}". Check that the model supports '
             "JSON schema output."
         )

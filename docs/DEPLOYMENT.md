@@ -37,7 +37,8 @@ the old behaviour.
 | `API_BASE_URL` | The API's private URL | Injected by the service binding, `web` only |
 | `GEMINI_API_KEY` | Your Gemini key (secret) | **You**, in the dashboard: Settings → Environment Variables, type Sensitive, Production and Preview |
 
-Optional: `AI_PROVIDER`, `AI_MODEL`, `API_REVIEW_MAX_RETRIES` and the timeouts in
+Optional: `AI_PROVIDER`, `AI_MODEL`, `AI_BACKUP_MODELS` (Gemini models to ask when the
+main one is busy; default `gemini-3.6-flash`, empty turns it off), `API_REVIEW_MAX_RETRIES` and the timeouts in
 `.env.example`. Without an AI key the site still works: setup, hand sorting, the
 code-checked totals and the demo. The header says the AI is off.
 

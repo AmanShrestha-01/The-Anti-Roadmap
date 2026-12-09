@@ -53,15 +53,19 @@ def _model_from_settings(settings: Settings) -> StructuredModel | None:
     api_key = settings.api_key
     if api_key is None:
         return None
-    model_class: (
-        type[GroqStructuredModel] | type[GeminiStructuredModel] | type[OpenAIStructuredModel]
+    if settings.provider == "gemini":
+        # Backups are other Gemini models on the same key, never another provider.
+        return GeminiStructuredModel(
+            api_key=api_key,
+            model=settings.model,
+            reasoning_effort=settings.review_reasoning_effort,
+            max_output_tokens=settings.review_max_output_tokens,
+            max_retries=settings.review_max_retries,
+            backup_models=settings.backup_models,
+        )
+    model_class: type[GroqStructuredModel] | type[OpenAIStructuredModel] = (
+        GroqStructuredModel if settings.provider == "groq" else OpenAIStructuredModel
     )
-    if settings.provider == "groq":
-        model_class = GroqStructuredModel
-    elif settings.provider == "gemini":
-        model_class = GeminiStructuredModel
-    else:
-        model_class = OpenAIStructuredModel
     return model_class(
         api_key=api_key,
         model=settings.model,

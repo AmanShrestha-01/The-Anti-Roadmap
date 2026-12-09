@@ -949,3 +949,36 @@ Status values: Accepted, Superseded, Proposed.
   hardware WebGL 2 see the same pages with no background form. The visuals are
   decorative: they are hidden from assistive technology and never take a click from a
   control.
+
+## ADR-038: A busy Gemini model hands the call to a backup Gemini model
+
+- **Status:** Accepted, 2026-12-09.
+- **Context:** The first live sort on the deployed site failed. The run log shows the
+  first four calls answered in 5 to 12 seconds each. Then `gemini-3.5-flash-lite` started
+  answering 503 ("high demand"). Each call retried the same model up to four times with
+  growing waits, so one call took 28 seconds and the next 33, and after two minutes and
+  seven calls the founder saw "Gemini is overloaded". Gemini's overloads and free-tier
+  quotas are per model: another Gemini model usually has capacity at the same moment.
+- **Decision:**
+  - `GeminiStructuredModel` takes backup models (`AI_BACKUP_MODELS`, comma-separated;
+    default `gemini-3.6-flash`; empty turns it off). A 503, or a 429 (that model's
+    quota), from a model with a backup gets one quick retry; then the same call goes to
+    the next model, with the full retries.
+  - A model that answered busy is skipped for 60 seconds by every request on that server
+    instance, so the rest of a sort does not meet the same overload call after call.
+  - Backups think at the low level when the configured effort is medium or high, so the
+    hand-over saves time instead of costing it.
+  - Other errors (a bad key, a 500, a timeout, an invalid answer) never reach a backup.
+    A backup that cannot answer at all (an unknown model id) reports the original
+    overload, so the founder is told the real reason.
+  - Each call records which model answered. The sort, guesses, review and challenge
+    results name the model or models that produced them, and the page shows them
+    ("Gemini 3.5 Flash Lite + Gemini 3.6 Flash").
+  - This is not a fallback between providers: ADR-028 and ADR-031 stand. Only Gemini is
+    called, with the founder's one key.
+- **Consequences:** A busy period costs about three seconds and a hand-over instead of up
+  to half a minute per call, and a sort finishes unless both models are busy at once.
+  Answers can mix two models within one sort. The backup's quality was not measured
+  against the main model in a live run before this shipped, and its name may need
+  updating when Google retires it: `AI_BACKUP_MODELS` changes it without a code change.
+

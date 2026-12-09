@@ -152,6 +152,14 @@ describe("model name", () => {
     assert.equal(modelDisplayName("openai/gpt-oss-20b"), "GPT-OSS 20B");
   });
 
+  test("a run a backup model helped with names both models", () => {
+    assert.equal(modelDisplayName("gemini-3.6-flash"), "Gemini 3.6 Flash");
+    assert.equal(
+      modelDisplayName("gemini-3.5-flash-lite, gemini-3.6-flash"),
+      "Gemini 3.5 Flash Lite + Gemini 3.6 Flash",
+    );
+  });
+
   test("the provider is named once", () => {
     assert.equal(modelWithProvider("openai/gpt-oss-120b", "Groq"), "GPT-OSS 120B · Groq");
     assert.equal(modelWithProvider("gemini-3.8-flash", "Gemini"), "Gemini 3.8 Flash");

@@ -34,6 +34,8 @@ class CallRecord:
     provider_model: str | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    # The model id that was asked, which can be a backup of the configured one (ADR-038).
+    model: str | None = None
 
 
 @dataclass(slots=True)
@@ -49,6 +51,11 @@ class RunMetrics:
     @property
     def failed_calls(self) -> int:
         return sum(1 for c in self.calls if not c.ok)
+
+    @property
+    def models_used(self) -> list[str]:
+        """The models whose answers were used, in the order they first answered."""
+        return list(dict.fromkeys(c.model for c in self.calls if c.ok and c.model))
 
     @property
     def provider_models(self) -> list[str]:
@@ -67,6 +74,7 @@ class RunMetrics:
             "kind": self.kind,
             "outcome": outcome,
             "model": self.model,
+            "models_used": ",".join(self.models_used) or "none",
             "provider_models": ",".join(self.provider_models) or "none",
             "calls": len(self.calls),
             "failed_calls": self.failed_calls,
@@ -105,6 +113,12 @@ def note_revision() -> None:
     run = _current.get()
     if run is not None:
         run.revisions += 1
+
+
+def answered_by(run: RunMetrics, configured: str) -> str:
+    """The model or models whose answers a result is made of, for the founder to see:
+    the configured one unless a backup stepped in (ADR-038)."""
+    return ", ".join(run.models_used) or configured
 
 
 def outcome_of(exc: BaseException) -> str:
